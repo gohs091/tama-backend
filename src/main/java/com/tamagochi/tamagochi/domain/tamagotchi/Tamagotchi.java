@@ -714,6 +714,7 @@ public class Tamagotchi {
 
     public void evolve(EvolutionStage nextStage) {
         ensureLevel();
+        traceEvolution(nextStage);       // 무엇이든 바꾸기 전에: 이번 진화의 잉크 칸과 스탯을 적어 둔다 (pet_form 기록용. 읽기만 한다)
         // 이번 단계에 친구와 배틀을 잘했으면 진화하며 위력을 더 받는다 (전적은 아래에서 0으로 돌린다)
         if (this.evolutionStage != EvolutionStage.EGG) {
             this.might = this.might + BattleRules.championMightBonus(championTier());
@@ -727,6 +728,39 @@ public class Tamagotchi {
         setInkLoadout(null, null, null); // 대표 잉크는 진화마다 새로 고른다
         this.battleWins = 0;             // 배틀 전적은 단계마다 새로 센다
         this.battleLosses = 0;
+    }
+
+    // 이번 요청에서 일어난 진화(부화 포함)의 원재료. DB 에 두지 않는다 — 진화가 칸을 비우기 전에 evolve 가 적고,
+    // 같은 요청에서 PetFormRecorder 가 꺼내 pet_form 에 남긴다 (leftBecause 와 같은 방식). 한 요청에 두 번 진화할 수도 있어 목록이다
+    @Transient
+    @Getter(AccessLevel.NONE)
+    private java.util.List<EvolutionTrace> evolutionTraces;
+
+    /**
+     * 진화 직전 값을 읽어 둔다. 읽기만 하고, 무슨 일이 있어도 진화를 막지 않도록 예외를 삼킨다.
+     */
+    private void traceEvolution(EvolutionStage nextStage) {
+        try {
+            EvolutionTrace trace = new EvolutionTrace(
+                    this.evolutionStage, nextStage, this.publicId,
+                    this.inkMain, this.inkFamily1, this.inkFamily2,
+                    this.level, this.exp, this.stageStartLevel, evolutionLevel(), evolutionEndLevel(),
+                    isInEvolutionZone(), evolutionEndLevel() > 0 && this.level > evolutionEndLevel(),
+                    this.might, this.weightDg, this.strength, satiety(), this.poopCount, this.feedCount, this.faction,
+                    legendGlow(), championTier(), wins(), losses());
+            if (this.evolutionTraces == null) this.evolutionTraces = new java.util.ArrayList<>();
+            this.evolutionTraces.add(trace);
+        } catch (RuntimeException ignored) {
+            // 기록용 값을 못 읽어도 진화는 그대로 한다
+        }
+    }
+
+    /** 이번 요청에서 적어 둔 진화 원재료를 꺼낸다 (꺼내면 비운다. 없으면 빈 목록) */
+    public java.util.List<EvolutionTrace> takeEvolutionTraces() {
+        if (this.evolutionTraces == null || this.evolutionTraces.isEmpty()) return java.util.List.of();
+        java.util.List<EvolutionTrace> taken = java.util.List.copyOf(this.evolutionTraces);
+        this.evolutionTraces.clear();
+        return taken;
     }
 
     /** 이번 진화에 넣은 잉크(한 칸, 예전 데이터면 첫 계열 칸)가 전설이면 반짝이를 켠다 */

@@ -21,6 +21,7 @@ public class EvolutionGaugeClaimService {
 
     private final TamagotchiRepository tamagotchiRepository;
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder;
+    private final PetFormRecorder petFormRecorder; // 모습 기록 (pet_form)
 
     @Transactional
     public Tamagotchi claim(User user) {
@@ -36,6 +37,7 @@ public class EvolutionGaugeClaimService {
         com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stageBefore = tamagotchi.getEvolutionStage();
         int levelsUp = tamagotchi.claimExp();
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore); // 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
+        petFormRecorder.record(user.getId(), tamagotchi);
         log.info("경험치 받기 - userId: {}, exp: +{}, levelUp: {}, level: {}", user.getId(), pending, levelsUp, tamagotchi.level());
         return tamagotchi;
     }

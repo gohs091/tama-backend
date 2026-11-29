@@ -40,6 +40,7 @@ public class HuntService {
     private final FarmService farmService;
     private final PainterMembershipService membershipService;
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder;
+    private final com.tamagochi.tamagochi.service.tamagotchi.PetFormRecorder petFormRecorder; // 모습 기록 (pet_form)
 
     /** 사냥할 수 있으면 null, 아니면 이유(dead/away/asleep/egg/hungry/weak). 조건은 스파링과 같다(TrainBlock) */
     public static String status(Tamagotchi t) {
@@ -70,6 +71,7 @@ public class HuntService {
             exp *= 2;
         }
         usageRecorder.stageChanged(userId, t, stageBefore);   // 사냥 경험치로 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
+        petFormRecorder.record(userId, t);
         int ink = painter ? INK_PER_KILL * 2 : INK_PER_KILL;
         pointService.earnPoint(user, ink, "hunt-" + userId + "-" + UUID.randomUUID());   // 마리마다 다른 키
         if (questTick) farmService.progress(user, FarmCatalog.Quest.TRAIN, 1);
