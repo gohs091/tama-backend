@@ -39,6 +39,7 @@ public class TamagotchiService {
     private final com.tamagochi.tamagochi.service.tower.ExpeditionGuard expeditionGuard; // 탑 원정 중에는 집에서 포만감을 채울 수 없다
     private final com.tamagochi.tamagochi.service.quest.StarterQuestService starterQuestService; // 첫걸음 퀘스트: 처음 해 본 것을 적는다
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder; // 사용자 수치용 기록: 부화 · 진화 · 다시 시작
+    private final PetFormRecorder petFormRecorder; // 모습 기록: 부화 · 진화 때의 잉크 칸과 스탯 (pet_form)
 
     /**
      * 한 판만큼 회복: 고기·알약을 각각 최대 4개(+12)까지 한꺼번에 먹이고, 실제로 먹인 만큼만 잉크를 받는다(최대 40).
@@ -110,6 +111,7 @@ public class TamagotchiService {
         }
         tamagotchi.hatch(); // 알 두드리기는 클라이언트 연출. 서버는 낙서로 올린다
         usageRecorder.petEvent(user.getId(), tamagotchi.getPublicId(), com.tamagochi.tamagochi.domain.usage.PetEventType.HATCH, tamagotchi.getEvolutionStage(), null);
+        petFormRecorder.record(user.getId(), tamagotchi);
         log.info("부화 - tamagotchi: {}", tamagotchi.getName());
     }
 
@@ -121,6 +123,7 @@ public class TamagotchiService {
         EvolutionStage from = tamagotchi.getEvolutionStage();
         tamagotchi.evolveIfReady();
         usageRecorder.stageChanged(user.getId(), tamagotchi, from);
+        petFormRecorder.record(user.getId(), tamagotchi);
         log.info("진화! {} -> {}", from, tamagotchi.getEvolutionStage());
         return tamagotchi;
     }
@@ -187,6 +190,7 @@ public class TamagotchiService {
         EvolutionStage from = tamagotchi.getEvolutionStage();
         tamagotchi.evolve(next);
         usageRecorder.stageChanged(user.getId(), tamagotchi, from);
+        petFormRecorder.record(user.getId(), tamagotchi);
         log.info("[TEST] 강제 진화: {} -> {}", tamagotchi.getEvolutionStage(), next);
         return tamagotchi;
     }
@@ -322,6 +326,7 @@ public class TamagotchiService {
         Tamagotchi.TrainingGain gain = tamagotchi.train(taps, win);
         if (painter) tamagotchi.claimExp(); // 화가 회원: 광고 없이 경험치 2배 (광고로 받던 몫을 바로 받는다)
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore); // 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
+        petFormRecorder.record(user.getId(), tamagotchi);
 
         // 완성작의 트레이닝 결과는 프로모션 대상 여부를 판정한다 (꺼져 있으면 null)
         PromotionOutcome promotion = tamagotchi.getEvolutionStage() == EvolutionStage.ADULT
@@ -364,6 +369,7 @@ public class TamagotchiService {
         EvolutionStage stageBefore = tamagotchi.getEvolutionStage();
         tamagotchi.addExp(tamagotchi.expToNext() - tamagotchi.exp());
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore);
+        petFormRecorder.record(user.getId(), tamagotchi);
         log.info("[TEST] 레벨 업: Lv.{}", tamagotchi.level());
         return tamagotchi;
     }

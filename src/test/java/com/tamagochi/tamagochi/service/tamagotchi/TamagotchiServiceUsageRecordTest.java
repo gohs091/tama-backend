@@ -34,6 +34,7 @@ class TamagotchiServiceUsageRecordTest {
     private final TamagotchiRepository repository = mock(TamagotchiRepository.class);
     private final PointService pointService = mock(PointService.class);
     private final UsageRecorder recorder = mock(UsageRecorder.class);
+    private final PetFormRecorder formRecorder = mock(PetFormRecorder.class);
     private final User user = mock(User.class);
     private TamagotchiService service;
 
@@ -48,7 +49,7 @@ class TamagotchiServiceUsageRecordTest {
                 mock(com.tamagochi.tamagochi.service.spar.SparDropService.class), mock(PromotionService.class),
                 mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(ExpeditionGuard.class),
-                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), usageRecorder);
+                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), usageRecorder, formRecorder);
     }
 
     private Tamagotchi keep(Tamagotchi pet) {
@@ -76,6 +77,7 @@ class TamagotchiServiceUsageRecordTest {
         service.hatch(user, "k", true);
 
         verify(recorder).petEvent(1L, pet.getPublicId(), PetEventType.HATCH, EvolutionStage.BABY, null);
+        verify(formRecorder).record(1L, pet);
     }
 
     @Test
@@ -84,13 +86,14 @@ class TamagotchiServiceUsageRecordTest {
         Tamagotchi pet = keep(egg());
         service.hatch(user, "k1", true);
         service.reset(user);
-        org.mockito.Mockito.clearInvocations(recorder);
+        org.mockito.Mockito.clearInvocations(recorder, formRecorder);
         doThrow(new IllegalStateException("붉은 잉크가 부족합니다.")).when(pointService).useRedInk(any(), anyInt(), any());
 
         assertThatThrownBy(() -> service.hatch(user, "k2", true)).isInstanceOf(IllegalStateException.class);
 
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
         verifyNoInteractions(recorder);
+        verifyNoInteractions(formRecorder);
     }
 
     @Test
@@ -102,6 +105,30 @@ class TamagotchiServiceUsageRecordTest {
 
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
         verify(recorder).stageChanged(1L, pet, EvolutionStage.BABY);
+        verify(formRecorder).record(1L, pet);
+    }
+
+    @Test
+    @DisplayName("모습 기록 저장소가 예외를 던져도 진화 · 부화는 그대로 된다")
+    void formRecorderFailure_doesNotBlockEvolution() {
+        com.tamagochi.tamagochi.repository.tamagotchi.PetFormRepository broken = mock(com.tamagochi.tamagochi.repository.tamagotchi.PetFormRepository.class);
+        when(broken.existsByPetPublicIdAndStage(any(), any())).thenThrow(new IllegalStateException("DB 끊김"));
+        when(broken.saveAndFlush(any())).thenThrow(new IllegalStateException("DB 끊김"));
+        PetFormRecorder real = new PetFormRecorder(broken, Clock.systemUTC(), Runnable::run, Math::random);
+        TamagotchiService withBroken = new TamagotchiService(repository, pointService, mock(TrainingSessionService.class),
+                mock(com.tamagochi.tamagochi.service.spar.SparDropService.class), mock(PromotionService.class),
+                mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
+                mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(ExpeditionGuard.class),
+                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), recorder, real);
+
+        Tamagotchi pet = keep(babyInZone());
+        assertThat(withBroken.evolve(user).getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
+
+        Tamagotchi egg = keep(egg());
+        withBroken.hatch(user, "k", true);
+        assertThat(egg.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
+        verify(broken, org.mockito.Mockito.atLeastOnce()).existsByPetPublicIdAndStage(any(), any());
+        assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
     }
 
     @Test
@@ -112,6 +139,7 @@ class TamagotchiServiceUsageRecordTest {
         assertThatThrownBy(() -> service.evolve(user)).isInstanceOf(IllegalStateException.class);
 
         verifyNoInteractions(recorder);
+        verifyNoInteractions(formRecorder);
     }
 
     @Test
@@ -169,11 +197,12 @@ class TamagotchiServiceUsageRecordTest {
         Tamagotchi pet = keep(Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(50).strength(50)
                 .level(end).exp(0).stageStartLevel(LevelRules.START_LEVEL).pendingExp(LevelRules.ZONE_EXP_PER_LEVEL)
                 .weightDg(LevelRules.START_WEIGHT_DG).might(0).build());
-        EvolutionGaugeClaimService claimService = new EvolutionGaugeClaimService(repository, recorder);
+        EvolutionGaugeClaimService claimService = new EvolutionGaugeClaimService(repository, recorder, formRecorder);
 
         claimService.claim(user);
 
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
         verify(recorder).stageChanged(1L, pet, EvolutionStage.BABY);
+        verify(formRecorder).record(1L, pet);
     }
 }
