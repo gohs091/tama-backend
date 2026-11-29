@@ -44,6 +44,7 @@ public class LunchService {
     private final HamsterReward hamsterReward;
     private final OptimisticRetry retry;
     private final Clock clock;
+    private final com.tamagochi.tamagochi.service.tamagotchi.PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 도시락으로 끝난 굶주림 (pet_grow_day)
 
     /** locked·unlock은 예전 앱이 읽는 자리라 남겨 둔다. 지금은 잠긴 도시락이 없어 locked=false, unlock=null이다 */
     public record LunchView(String id, String emoji, String name, int fruitCost, int satiety, boolean locked,
@@ -118,7 +119,9 @@ public class LunchService {
             if (pet.isFull()) throw new CodedException("FULL", "배가 불러서 더 먹을 수 없어요.");
             Pantry pantry = pantry(user);
             pantry.takeFromBag();
+            java.time.LocalDateTime starveBefore = pet.getHungryStartedAt();
             int recovered = pet.refill(box.satiety());
+            petGrowRecorder.cared(user.getId(), pet, 0, 0, starveBefore, null);
             return view(user, pantry, recovered);
         });
     }
