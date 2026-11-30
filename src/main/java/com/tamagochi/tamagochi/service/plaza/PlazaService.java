@@ -48,7 +48,7 @@ import java.util.function.LongSupplier;
  *              skill{id,x,y,tx,ty,d}, knock{id,by,kb,s}, ev{phase,now,start,next,…,players[],alive[],solo,winners[]}, out{id,left}, error{message}
  *              (room에도 ev가 들어 있다)
  *              3D 방만: room{…,v:3,now,mobs[{i,e,hp,max,at?}],hunt{ok,why?},chat,blocked[]}(members[]에 u: 유저 코드, image 는 64칸 그림), atk{id,d}, jump{id},
- *              mob{i,hp,by,at?}(맞음·죽음: at 은 다시 나올 시각) 또는 mob{i,hp,e,max}(되살아남), loot{i,exp,ink,level,stage,lvUp,drop?,hunger,power,ok,why?},
+ *              mob{i,hp,by,at?}(맞음·죽음: at 은 다시 나올 시각) 또는 mob{i,hp,e,max}(되살아남), loot{i,exp,ink,level,stage,lvUp,drop?,cp?,stk?,hunger,power,ok,why?}(cp: 주운 봉지 쿠폰 {pack,count} · stk: 떨어진 스티커 {id,name,emoji,tier,isNew,dust}),
  *              chat{id,u,text}(보낸 사람 포함 방 모두, 차단한 사람 제외), chatNo{why: fast|word|muted|off}(보낸 사람에게만)
  * 채팅(3D 방): 글은 ChatRules 로 다듬고 금칙어를 거른다. 간격 1.5초 · 10초에 5번. 차단 목록은 유저 코드(u)로 주고받고 저장은 Moderation 이 잠금 밖에서 한다.
  *   차단한 사람의 chat 과 나에게 하는 emote 는 받지 않는다. 신고는 10초에 한 번, 신고당한 사람의 최근 열 줄이 함께 간다.
@@ -117,8 +117,17 @@ public class PlazaService {
         public static final Extras NONE = new Extras(null, null, false, null, Set.of(), 0);
     }
 
-    /** 사냥 한 마리의 지급 결과 (Hunts 가 DB 에서 정해 돌려준다). ok=false 면 더는 사냥할 수 없다 (why: 이유) */
-    public record HuntResult(boolean ok, String why, int exp, int ink, int level, String stage, boolean lvUp, SparDrop drop, int satiety, int power) {}
+    /**
+     * 사냥 한 마리의 지급 결과 (Hunts 가 DB 에서 정해 돌려준다). ok=false 면 더는 사냥할 수 없다 (why: 이유).
+     * sticker: 이번 마리의 스티커 덤(봉지 쿠폰 · 스티커 한 장). 없거나 스티커 기능이 꺼져 있으면 null → loot 에 cp · stk 가 없다
+     */
+    public record HuntResult(boolean ok, String why, int exp, int ink, int level, String stage, boolean lvUp, SparDrop drop, int satiety, int power,
+                             com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop sticker) {
+        /** 스티커 덤 없이 (스티커 봉지 전의 모양 그대로) */
+        public HuntResult(boolean ok, String why, int exp, int ink, int level, String stage, boolean lvUp, SparDrop drop, int satiety, int power) {
+            this(ok, why, exp, ink, level, stage, lvUp, drop, satiety, power, null);
+        }
+    }
 
     /**
      * 몬스터를 잡은 사람에게 주는 쪽. 광장의 잠금 안에서 불리므로 DB 일은 다른 실행기에 넘기고 끝나면 done 을 부른다
@@ -615,6 +624,10 @@ public class PlazaService {
         ObjectNode out = event("loot").put("i", mobIndex).put("exp", r.exp()).put("ink", r.ink()).put("level", r.level())
                 .put("stage", r.stage()).put("lvUp", r.lvUp()).put("hunger", r.satiety()).put("power", r.power()).put("ok", r.ok());
         if (r.drop() != null) out.set("drop", om.valueToTree(r.drop()));
+        if (r.sticker() != null) {   // 스티커 덤이 있을 때만 (예전 앱은 모르는 칸을 지나친다)
+            if (r.sticker().coupon() != null) out.set("cp", om.valueToTree(r.sticker().coupon()));
+            if (r.sticker().sticker() != null) out.set("stk", om.valueToTree(r.sticker().sticker()));
+        }
         if (r.why() != null) out.put("why", r.why());
         m.peer.send(out.toString());
     }
