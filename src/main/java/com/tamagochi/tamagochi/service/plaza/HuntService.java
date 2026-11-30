@@ -71,7 +71,11 @@ public class HuntService {
         boolean painter = membershipService.isPainter(userId);
         int levelBefore = t.level();
         com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stageBefore = t.getEvolutionStage();
-        int n = dailyPlayService.addHunt(userId);   // 오늘 몇 마리째(1부터). 끄적이 · 지갑을 고치기 전에 센다 (잠금 순서)
+        // 오늘 몇 마리째(1부터). 가벼운 사냥이 켜져 있으면 상한이 읽으니 같은 트랜잭션에서, 끄적이 · 지갑을 고치기 전에 센다 (잠금 순서).
+        // 꺼져 있으면(기본) 숫자에 안 쓰이니 커밋 뒤에 따로 센다: 세기가 실패해도 사냥은 예전 규칙으로 끝난다 (n = 0)
+        int n = 0;
+        if (rules.huntLightOn()) n = dailyPlayService.addHunt(userId);
+        else dailyPlayService.addHuntLater(userId);
         int exp = t.hunt(rules.huntCost(n, Tamagotchi.HUNT_COST));
         if (painter) {   // 화가 회원: 경험치 2배
             t.addExp(exp);

@@ -93,6 +93,7 @@ class EconomyDefaultsTest {
             assertThat(r.power()).isEqualTo(80 - i);
         }
         assertThat(ink() - before).isEqualTo(3);
+        dailyPlayService.awaitWrites();   // 기본 설정이면 커밋 뒤에 따로 센다
         assertThat(dailyPlayService.today(user.getId()).hunts()).isEqualTo(3);   // 하루 칸은 쌓인다 (수집 기록)
 
         when(membershipService.isPainter(user.getId())).thenReturn(true);
@@ -112,6 +113,7 @@ class EconomyDefaultsTest {
         assertThat(t.getStrength()).isEqualTo(70);
         assertThat(r.getReward()).isEqualTo(2 + 10 / 5);
         assertThat(ink() - before).isEqualTo(r.getReward());
+        dailyPlayService.awaitWrites();
         assertThat(dailyPlayService.today(user.getId()).spars()).isEqualTo(1);
 
         JsonNode json = objectMapper.valueToTree(r);

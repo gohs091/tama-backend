@@ -72,6 +72,7 @@ class DailyPlayServiceTest {
         assertThat(service.addHunt(user.getId())).isEqualTo(2);
         assertThat(service.addSpar(user.getId())).isEqualTo(1);
         service.addCares(user.getId(), 3);
+        service.awaitWrites();
         assertThat(service.today(user.getId())).isEqualTo(new DailyPlayService.Counts(2, 1, 3));
         assertThat(repository.findAll().stream().filter(d -> d.getUserId().equals(user.getId())).count()).isEqualTo(1);
     }
@@ -99,6 +100,7 @@ class DailyPlayServiceTest {
         }
         start.countDown();
         for (Thread t : threads) t.join(60_000);
+        service.awaitWrites();
         assertThat(failure.get()).isNull();
         assertThat(service.today(user.getId())).isEqualTo(new DailyPlayService.Counts(200, 100, 100));
     }
@@ -112,6 +114,7 @@ class DailyPlayServiceTest {
         service.addSpar(user.getId());
         clock.setKst("2026-12-06T23:59:59");   // 일요일 끝
         service.addCares(user.getId(), 2);
+        service.awaitWrites();
         clock.setKst("2026-12-07T00:00:00");   // 다음 주 월요일
         service.addHunt(user.getId());
 
@@ -127,12 +130,15 @@ class DailyPlayServiceTest {
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
                 .hunger(70).strength(30).build());   // 포만감 30 · 파워 30
         tamagotchiService.feed(user, "feed-" + System.nanoTime());
+        service.awaitWrites();
         assertThat(service.today(user.getId()).cares()).isEqualTo(1);
         tamagotchiService.eatPill(user, "pill-" + System.nanoTime());
+        service.awaitWrites();
         assertThat(service.today(user.getId()).cares()).isEqualTo(2);
 
         int before = walletRepository.findByUserId(user.getId()).orElseThrow().getBalance();
         tamagotchiService.recover(user, "recover-" + System.nanoTime());
+        service.awaitWrites();
         int items = (before - walletRepository.findByUserId(user.getId()).orElseThrow().getBalance()) / 5;   // 한 개에 잉크 5
         assertThat(items).isEqualTo(8);   // 고기 4 · 알약 4
         assertThat(service.today(user.getId()).cares()).isEqualTo(2 + items);
@@ -145,6 +151,7 @@ class DailyPlayServiceTest {
         int balance = walletRepository.findByUserId(user.getId()).orElseThrow().getBalance();
         if (balance > 0) pointService.usePoint(user, balance, "drain-" + System.nanoTime());   // 잉크가 없다
         assertThatThrownBy(() -> tamagotchiService.feed(user, "feed-" + System.nanoTime())).isInstanceOf(RuntimeException.class);
+        service.awaitWrites();
         assertThat(service.today(user.getId()).cares()).isZero();
         assertThat(repository.findByUserIdAndPlayDate(user.getId(), LocalDate.parse("2026-12-02"))).isEmpty();
     }

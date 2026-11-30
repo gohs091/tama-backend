@@ -63,6 +63,15 @@ class EconomyRulesTest {
         assertThat(r.huntInk(1001, true)).isEqualTo(2);
         assertThat(r.sparCost(30)).isEqualTo(2);
         assertThat(r.sparCost(31)).isEqualTo(10);
+        // n = 0: 세지 않았다(가벼운 쪽이 꺼져 있어 커밋 뒤에 센다) → 예전 규칙
+        assertThat(r.lightHunt(0)).isFalse();
+        assertThat(r.huntInk(0, false)).isEqualTo(1);
+        assertThat(r.sparCost(0)).isEqualTo(10);
+        EconomyRules sparOnlyCost = new EconomyRules(1, 1, 0, -1, 2, 0, false, false);   // 판 수 없이 값만 바꾼 설정
+        assertThat(sparOnlyCost.sparLightOn()).isFalse();
+        assertThat(sparOnlyCost.sparCost(0)).isEqualTo(10);
+        assertThat(r.huntLightOn()).isTrue();
+        assertThat(EconomyRules.legacy().huntLightOn()).isFalse();
         assertThatThrownBy(() -> new EconomyRules(2, 0, 1000, 100, 2, 30, false, false)).isInstanceOf(IllegalArgumentException.class);
     }
 }

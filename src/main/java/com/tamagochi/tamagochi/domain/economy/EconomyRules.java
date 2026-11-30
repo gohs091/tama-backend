@@ -37,9 +37,19 @@ public record EconomyRules(int huntInkPerKill, int huntDrainEvery, int huntLight
         return new EconomyRules(LEGACY_HUNT_INK, 1, 0, -1, LEGACY_SPAR_COST, 0, false, false);
     }
 
-    /** 오늘 n 마리째(1부터)가 가벼운 사냥인가 */
+    /** 가벼운 사냥이 켜져 있는가. 꺼져 있으면 "오늘 몇 마리째"가 숫자에 쓰이지 않는다 (HuntService 가 커밋 뒤에 센다) */
+    public boolean huntLightOn() {
+        return huntLightKillsPerDay > 0;
+    }
+
+    /** 가벼운 스파링이 켜져 있는가. 꺼져 있으면 "오늘 몇 판째"가 숫자에 쓰이지 않는다 (TamagotchiService 가 커밋 뒤에 센다) */
+    public boolean sparLightOn() {
+        return sparLightRoundsPerDay > 0;
+    }
+
+    /** 오늘 n 마리째(1부터)가 가벼운 사냥인가. n 이 0 이면 모른다(세지 않았다) → 예전 규칙 */
     public boolean lightHunt(int n) {
-        return n <= huntLightKillsPerDay;
+        return n >= 1 && n <= huntLightKillsPerDay;
     }
 
     /** 오늘 n 마리째에 줄어드는 포만감 · 파워 (각각). 예전 규칙이면 매 마리 legacyCost,가벼운 사냥이면 drain-every 마리에 한 번 */
@@ -57,8 +67,8 @@ public record EconomyRules(int huntInkPerKill, int huntDrainEvery, int huntLight
         return doubled ? base * 2 : base;
     }
 
-    /** 오늘 n 판째(1부터)의 스파링 포만감 · 파워 (각각) */
+    /** 오늘 n 판째(1부터)의 스파링 포만감 · 파워 (각각). n 이 0 이면 모른다(세지 않았다) → 예전 값 */
     public int sparCost(int n) {
-        return n <= sparLightRoundsPerDay ? sparLightCost : LEGACY_SPAR_COST;
+        return n >= 1 && n <= sparLightRoundsPerDay ? sparLightCost : LEGACY_SPAR_COST;
     }
 }
