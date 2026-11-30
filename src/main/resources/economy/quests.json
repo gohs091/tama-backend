@@ -1,0 +1,16 @@
+{
+  "_doc": "잉크 퀘스트 (ink-economy-design.md 4절). metric: HUNT(광장에서 잡은 수) · SPAR(스파링 판 수) · CARE(고기+알약) · DAILY_DONE(끝낸 오늘의 퀘스트 수, DAILY_DONE 은 빼고. daily 에만) · ATTEND(이번 주 출석한 날). 오늘의 퀘스트 id 는 d-, 주간은 w- 로 시작하고 32자 이하다. go 는 앱이 데려갈 곳(plaza · train · care, 없으면 빼거나 null). 숫자를 바꾸면 version 을 올린다. 밑줄(_)로 시작하는 칸은 설명이라 서버가 읽지 않는다.",
+  "version": 1,
+  "daily": [
+    {"id": "d-hunt-30",  "emoji": "🐾", "title": "광장에서 30마리 잡기",   "metric": "HUNT", "need": 30,  "ink": 30, "go": "plaza"},
+    {"id": "d-spar-3",   "emoji": "🥊", "title": "스파링 3판 하기",        "metric": "SPAR", "need": 3,   "ink": 30, "go": "train"},
+    {"id": "d-care-5",   "emoji": "🍖", "title": "고기 · 알약 5번 먹이기",  "metric": "CARE", "need": 5,   "ink": 20, "go": "care"},
+    {"id": "d-hunt-100", "emoji": "🐗", "title": "광장에서 100마리 잡기",  "metric": "HUNT", "need": 100, "ink": 40, "go": "plaza"},
+    {"id": "d-bonus",    "emoji": "🎁", "title": "오늘의 퀘스트 3개 끝내기", "metric": "DAILY_DONE", "need": 3, "ink": 30}
+  ],
+  "weekly": [
+    {"id": "w-hunt-300", "emoji": "🐾", "title": "광장에서 300마리 잡기", "metric": "HUNT",   "need": 300, "ink": 100, "go": "plaza"},
+    {"id": "w-spar-20",  "emoji": "🥊", "title": "스파링 20판 하기",      "metric": "SPAR",   "need": 20,  "ink": 100, "go": "train"},
+    {"id": "w-attend-5", "emoji": "🗓️", "title": "5일 출석하기",          "metric": "ATTEND", "need": 5,   "ink": 100}
+  ]
+}

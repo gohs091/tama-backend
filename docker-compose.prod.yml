@@ -24,6 +24,14 @@ services:
       EVOLUTION_PROMOTION_MODE: ${EVOLUTION_PROMOTION_MODE:-off}
       EVOLUTION_PROMOTION_CODE: ${EVOLUTION_PROMOTION_CODE:-}
       ADMIN_KEY: ${ADMIN_KEY:-}
+      HUNT_INK_PER_KILL: ${HUNT_INK_PER_KILL:-1}                 # 검은 잉크 벌이 (application.yml economy.*). 비우면 지금 동작 그대로
+      HUNT_DRAIN_EVERY: ${HUNT_DRAIN_EVERY:-1}
+      HUNT_LIGHT_KILLS: ${HUNT_LIGHT_KILLS:-0}
+      HUNT_PAINTER_DOUBLE_KILLS: ${HUNT_PAINTER_DOUBLE_KILLS:--1}
+      SPAR_LIGHT_COST: ${SPAR_LIGHT_COST:-10}
+      SPAR_LIGHT_ROUNDS: ${SPAR_LIGHT_ROUNDS:-0}
+      ATTENDANCE_ENABLED: ${ATTENDANCE_ENABLED:-false}               # 출석 (/api/today)
+      INK_QUEST_ENABLED: ${INK_QUEST_ENABLED:-false}                 # 잉크 퀘스트 (/api/today)
       S3_ENABLED: ${S3_ENABLED:-false}                     # 끄적이 그림을 S3에 저장 (EC2 역할 권한 필요)
       S3_MIGRATE_EXISTING: ${S3_MIGRATE_EXISTING:-false}   # 켜면 DB에 남은 base64 그림을 S3로 옮긴다 (끝나면 다시 false)
       IMAGE_INK_STYLE: ${IMAGE_INK_STYLE:-v6}
