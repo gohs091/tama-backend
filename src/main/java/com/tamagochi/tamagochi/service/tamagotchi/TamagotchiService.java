@@ -321,9 +321,10 @@ public class TamagotchiService {
 
         // 트레이닝 소모: 오늘 몇 판째인가로 정한다 (가벼운 판이면 economy.spar.light-cost, 아니면 10씩). 세션이 받아들여진 뒤에만 센다
         // 가벼운 스파링이 켜져 있으면 상한이 읽으니 같은 트랜잭션에서, 끄적이 · 지갑을 고치기 전에 센다 (잠금 순서).
-        // 꺼져 있으면(기본) 커밋 뒤에 따로 센다: 세기가 실패해도 스파링은 예전 값으로 끝난다 (round = 0)
+        // 꺼져 있으면(기본) 커밋 뒤에 따로 센다: 세기가 실패해도 스파링은 예전 값으로 끝난다 (round = 0).
+        // 하루 칸 점검을 통과하지 못한 서버도 꺼진 쪽으로 돈다 (DailyPlayService.inlineReady: 안전판)
         int round = 0;
-        if (economyRules.sparLightOn()) round = dailyPlayService.addSpar(user.getId());
+        if (economyRules.sparLightOn() && dailyPlayService.inlineReady()) round = dailyPlayService.addSpar(user.getId());
         else dailyPlayService.addSparLater(user.getId());
         int cost = economyRules.sparCost(round);
         tamagotchi.consumeForTraining(cost, cost);
