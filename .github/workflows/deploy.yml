@@ -62,6 +62,14 @@ jobs:
             ADMIN_KEY=${{ secrets.ADMIN_KEY }}
             S3_ENABLED=${{ secrets.S3_ENABLED }}
             S3_MIGRATE_EXISTING=${{ secrets.S3_MIGRATE_EXISTING }}
+            HUNT_INK_PER_KILL=${{ vars.HUNT_INK_PER_KILL }}
+            HUNT_DRAIN_EVERY=${{ vars.HUNT_DRAIN_EVERY }}
+            HUNT_LIGHT_KILLS=${{ vars.HUNT_LIGHT_KILLS }}
+            HUNT_PAINTER_DOUBLE_KILLS=${{ vars.HUNT_PAINTER_DOUBLE_KILLS }}
+            SPAR_LIGHT_COST=${{ vars.SPAR_LIGHT_COST }}
+            SPAR_LIGHT_ROUNDS=${{ vars.SPAR_LIGHT_ROUNDS }}
+            ATTENDANCE_ENABLED=${{ vars.ATTENDANCE_ENABLED }}
+            INK_QUEST_ENABLED=${{ vars.INK_QUEST_ENABLED }}
             IMAGE_INK_STYLE=${{ vars.IMAGE_INK_STYLE }}
             PUSH_ENABLED=${{ vars.PUSH_ENABLED }}
             PUSH_CODES=${{ vars.PUSH_CODES }}

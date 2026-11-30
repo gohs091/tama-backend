@@ -53,7 +53,8 @@ class FreeHatchTest {
                 mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(com.tamagochi.tamagochi.service.tower.ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), mock(com.tamagochi.tamagochi.service.usage.UsageRecorder.class),
-                mock(PetFormRecorder.class), mock(PetGrowRecorder.class), clock);
+                mock(PetFormRecorder.class), mock(PetGrowRecorder.class), clock,
+                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy());
         redrawService = new RedrawService(repository, clock, mock(com.tamagochi.tamagochi.service.tower.ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.usage.UsageRecorder.class));
         user = mock(User.class);

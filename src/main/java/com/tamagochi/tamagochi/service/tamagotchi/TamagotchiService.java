@@ -27,7 +27,8 @@ import java.time.LocalDateTime;
 public class TamagotchiService {
     private static final int ITEM_COST = 5; // 고기·알약 1회 가격(잉크). 한 번에 포만감·파워 +3
     private static final int MAX_TRAINING_CLICKS = 60; // 5초 트레이닝에서 사람이 칠 수 있는 상한(클라이언트 값은 신뢰하지 않음)
-    private static final int TRAINING_COST = 10; // 트레이닝 1번에 줄어드는 포만감·파워 (채우는 데 고기·알약 각 4번, 잉크 40)
+    // 트레이닝 1번에 줄어드는 포만감·파워(예전 규칙). 하루 economy.spar.light-rounds-per-day 판까지는 economy.spar.light-cost 만큼 (EconomyRules.sparCost)
+    private static final int TRAINING_COST = com.tamagochi.tamagochi.domain.economy.EconomyRules.LEGACY_SPAR_COST;
 
     private final TamagotchiRepository tamagotchiRepository;
     private final PointService pointService;
@@ -42,6 +43,8 @@ public class TamagotchiService {
     private final PetFormRecorder petFormRecorder; // 모습 기록: 부화 · 진화 때의 잉크 칸과 스탯 (pet_form)
     private final PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 트레이닝 · 고기 · 알약 수 (pet_grow_day)
     private final java.time.Clock clock; // 알이 된 시각 · 무료로 깨우기 판정은 서버 시계로 본다 (기기 시계를 믿지 않는다)
+    private final com.tamagochi.tamagochi.service.economy.DailyPlayService dailyPlayService; // 하루 칸: 오늘 몇 판째 · 먹인 수 (daily_play)
+    private final com.tamagochi.tamagochi.domain.economy.EconomyRules economyRules; // 스파링 포만감 · 파워 (economy.spar.*)
 
     /**
      * 한 판만큼 회복: 고기·알약을 각각 최대 4개(+12)까지 한꺼번에 먹이고, 실제로 먹인 만큼만 잉크를 받는다(최대 40).
@@ -57,6 +60,7 @@ public class TamagotchiService {
         Tamagotchi.Recovery plan = tamagotchi.planRecovery();
         if (plan.items() == 0) throw new IllegalStateException("포만감과 파워가 이미 가득 찼어요.");
         if (plan.meats() > 0) expeditionGuard.requireHomeToFeed(user); // 고기가 들어가는 회복은 탑 원정 중에 할 수 없다 (잉크를 받기 전에 확인)
+        dailyPlayService.addCares(user.getId(), plan.items()); // 잉크 퀘스트의 먹이기 세기: 커밋된 뒤에 따로 쓴다 (실패해도 회복을 막지 않는다)
         pointService.usePoint(user, plan.items() * ITEM_COST, idempotencyKey);
         java.time.LocalDateTime starveBefore = tamagotchi.getHungryStartedAt(), exhaustBefore = tamagotchi.getStrengthEmptySince();
         tamagotchi.recover(plan);
@@ -82,6 +86,8 @@ public class TamagotchiService {
         if (tamagotchi.isFull()) {
             throw new IllegalStateException("배가 불러서 더 먹을 수 없어요.");
         }
+
+        dailyPlayService.addCares(user.getId(), 1); // 잉크 퀘스트의 먹이기 세기: 커밋된 뒤에 따로 쓴다 (실패해도 먹이기를 막지 않는다)
 
         // 1. 포인트 차감 (멱등성 처리 포함)
         pointService.usePoint(user, ITEM_COST, idempotencyKey);
@@ -313,8 +319,10 @@ public class TamagotchiService {
         double enemyPower = BattleRules.power(session.getEnemyMight(), session.getEnemyTaps(), session.getEnemyCondition(), session.getEnemyLuck());
         boolean win = myPower > enemyPower;
 
-        // 트레이닝 소모 (포만감·파워 10씩: 채우는 데 잉크 40)
-        tamagotchi.consumeForTraining(TRAINING_COST, TRAINING_COST);
+        // 트레이닝 소모: 오늘 몇 판째인가로 정한다 (가벼운 판이면 economy.spar.light-cost, 아니면 10씩). 세션이 받아들여진 뒤에만 센다
+        int round = dailyPlayService.addSpar(user.getId());   // 끄적이 · 지갑을 고치기 전에 센다 (잠금 순서)
+        int cost = economyRules.sparCost(round);
+        tamagotchi.consumeForTraining(cost, cost);
         tamagotchi.addFatigue(Tamagotchi.FATIGUE_TRAINING);
         farmService.progress(user, com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest.TRAIN, 1);
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.TRAIN);
@@ -374,6 +382,9 @@ public class TamagotchiService {
                 .inEvolutionZone(tamagotchi.isInEvolutionZone())
                 .promotion(promotion)
                 .drop(drop)
+                // 가벼운 스파링이 켜져 있을 때만 싣는다 (기본 설정이면 응답이 2026-11 과 같다)
+                .cost(economyRules.sparLightRoundsPerDay() > 0 ? cost : null)
+                .lightLeft(economyRules.sparLightRoundsPerDay() > 0 ? Math.max(0, economyRules.sparLightRoundsPerDay() - round) : null)
                 .build();
     }
 
@@ -405,6 +416,8 @@ public class TamagotchiService {
         if (tamagotchi.getStrength() >= 100) {
             throw new IllegalStateException("파워가 가득 차서 더 먹을 수 없어요.");
         }
+
+        dailyPlayService.addCares(user.getId(), 1); // 잉크 퀘스트의 먹이기 세기: 커밋된 뒤에 따로 쓴다 (실패해도 알약을 막지 않는다)
 
         // 포인트 차감
         pointService.usePoint(user, ITEM_COST, idempotencyKey);
