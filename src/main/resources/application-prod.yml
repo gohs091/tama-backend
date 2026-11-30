@@ -36,6 +36,9 @@ tamagotchi:
   admin:
     key: ${ADMIN_KEY:}                 # 비우면 관리자 API(/api/admin/**)가 아예 만들어지지 않는다
   dev-tools: false                 # 운영에서는 반드시 false
+  sticker:                         # 스티커 봉지 (sticker-pack-design.md). 꺼져 있으면 /api/stickers/** 빈이 없고 광장 사냥도 그대로다
+    enabled: ${STICKER_ENABLED:false}
+    hunt-enabled: ${STICKER_HUNT_ENABLED:false}   # 광장 사냥의 덤(봉지 쿠폰 · 스티커 한 장)을 굴린다. 꺼져 있으면 확률 0. 확률 · 하루 상한은 duel/sticker-packs.json 의 hunt
   iap:
     verify: toss                    # 토스 서버에 주문 결제 여부를 확인(mTLS 인증서 필요)
     keystore-path: ${IAP_KEYSTORE_PATH:}

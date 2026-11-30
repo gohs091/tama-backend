@@ -201,6 +201,30 @@ class PlazaHuntTest {
         assertThat(loot.path("power").asInt()).isEqualTo(9);
         assertThat(loot.path("ok").asBoolean()).isTrue();
         assertThat(loot.has("drop")).isFalse();
+        assertThat(loot.has("cp")).isFalse();    // 스티커 덤이 없으면 칸 자체가 없다 (지금 앱이 받는 모양 그대로)
+        assertThat(loot.has("stk")).isFalse();
+    }
+
+    @Test
+    void 스티커_덤이_있으면_loot_에_cp_와_stk_가_붙고_나머지_칸은_그대로다() {
+        result = new HuntResult(true, null, 2, 1, 7, "CHILD", false, null, 9, 9,
+                new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop(
+                        new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Coupon("forest", 4),
+                        new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Sticker("ice", "얼음으로 바꾸기", "🧊", "STAR", true, 0)));
+        FakePeer a = enter3(20);   // 한 방
+        goTo(a, 0);
+        atk(a, "r", 0);
+        JsonNode loot = a.last("loot");
+        assertThat(loot.path("exp").asInt()).isEqualTo(2);
+        assertThat(loot.path("ink").asInt()).isEqualTo(1);
+        assertThat(loot.path("ok").asBoolean()).isTrue();
+        assertThat(loot.path("cp").path("pack").asText()).isEqualTo("forest");
+        assertThat(loot.path("cp").path("count").asInt()).isEqualTo(4);
+        assertThat(loot.path("stk").path("id").asText()).isEqualTo("ice");
+        assertThat(loot.path("stk").path("name").asText()).isEqualTo("얼음으로 바꾸기");
+        assertThat(loot.path("stk").path("tier").asText()).isEqualTo("STAR");
+        assertThat(loot.path("stk").path("isNew").asBoolean()).isTrue();
+        assertThat(loot.path("stk").path("dust").asInt()).isZero();
     }
 
     @Test

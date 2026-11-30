@@ -47,6 +47,7 @@ public class HuntService {
     private final com.tamagochi.tamagochi.service.tamagotchi.PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 잡은 마리 수 (pet_grow_day)
     private final com.tamagochi.tamagochi.service.economy.DailyPlayService dailyPlayService; // 하루 칸: 오늘 몇 마리째 (daily_play)
     private final com.tamagochi.tamagochi.domain.economy.EconomyRules rules; // 잉크 · 포만감의 숫자 (economy.hunt.*)
+    private final com.tamagochi.tamagochi.service.sticker.StickerHuntHook stickerHuntHook; // 스티커 덤: 아주 드물게 봉지 쿠폰 · 스티커 (꺼져 있으면 아무것도 안 함)
 
     /** 사냥할 수 있으면 null, 아니면 이유(dead/away/asleep/egg/hungry/weak). 조건은 스파링과 같다(TrainBlock) */
     public static String status(Tamagotchi t) {
@@ -88,9 +89,10 @@ public class HuntService {
         if (ink > 0) pointService.earnPoint(user, ink, "hunt-" + userId + "-" + UUID.randomUUID());   // 마리마다 다른 키
         if (questTick) farmService.progress(user, FarmCatalog.Quest.TRAIN, 1);
         SparDrop drop = sparDropService.roll(user, enemyKey, DROP_CHANCE);
+        com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop sticker = stickerHuntHook.pick(userId, enemyKey);   // 스티커 덤: 새 트랜잭션 · 예외 없음
 
         log.info("광장 사냥 - user: {}, enemy: {}, n: {}, exp: {}, ink: {}, level: {}", userId, enemyKey, n, exp, ink, t.level());
         return new HuntResult(true, status(t), exp, ink, t.level(), t.getEvolutionStage().name(), t.level() > levelBefore,
-                drop, 100 - t.getHunger(), t.getStrength());
+                drop, 100 - t.getHunger(), t.getStrength(), sticker);
     }
 }

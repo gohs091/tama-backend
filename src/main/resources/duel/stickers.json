@@ -1,0 +1,42 @@
+{
+  "_note": "듀얼 스티커 34장. id · name · emoji · cost(연필심) · body(몸 전용) · faction(진영 할인) 은 프론트 src/duel/dev/duelCore.ts 의 DUEL_RULE_DRAFT.cards · DUEL_CARD_NAMES · DUEL_CARD_ICONS, group 은 stickerInfo.ts 의 STICKERS 와 맞춘다 (프론트 main 27749af). tier 는 sticker-pack-design.md 1.3절. 순서는 수첩에 보이는 순서다",
+  "stickers": [
+    {"id": "border",    "name": "테두리",         "emoji": "🖍️", "tier": "BASIC",   "cost": 5,  "group": "heart", "body": null,      "faction": "ns"},
+    {"id": "scribble",  "name": "끄적끄적",       "emoji": "✏️", "tier": "BASIC",   "cost": 5,  "group": "power", "body": null,      "faction": null},
+    {"id": "skB",       "name": "톡톡 치기",      "emoji": "👆", "tier": "BASIC",   "cost": 10, "group": "skill", "body": null,      "faction": null},
+    {"id": "shadow",    "name": "그림자",         "emoji": "🌙", "tier": "BASIC",   "cost": 5,  "group": "heart", "body": null,      "faction": "ds"},
+    {"id": "lastStand", "name": "배수진",         "emoji": "🚩", "tier": "BASIC",   "cost": 0,  "group": "power", "body": null,      "faction": null},
+    {"id": "skA",       "name": "한 방 모으기",   "emoji": "⚡", "tier": "BASIC",   "cost": 10, "group": "skill", "body": null,      "faction": null},
+    {"id": "skC",       "name": "웅크리기",       "emoji": "🦔", "tier": "BASIC",   "cost": 10, "group": "skill", "body": null,      "faction": null},
+    {"id": "stC",       "name": "공격 자세",      "emoji": "🔥", "tier": "BASIC",   "cost": 5,  "group": "pose",  "body": null,      "faction": "ds"},
+    {"id": "stB",       "name": "균형 자세",      "emoji": "🍃", "tier": "BASIC",   "cost": 5,  "group": "pose",  "body": null,      "faction": "ns"},
+    {"id": "stA",       "name": "수비 자세",      "emoji": "🛡️", "tier": "BASIC",   "cost": 15, "group": "pose",  "body": null,      "faction": "jt"},
+    {"id": "poison",    "name": "독 바르기",      "emoji": "🍄", "tier": "BASIC",   "cost": 5,  "group": "foe",   "body": null,      "faction": "ns"},
+    {"id": "sip",       "name": "쪽쪽",           "emoji": "🧃", "tier": "BASIC",   "cost": 5,  "group": "heart", "body": null,      "faction": null},
+    {"id": "blade",     "name": "검기",           "emoji": "✨", "tier": "BASIC",   "cost": 5,  "group": "power", "body": null,      "faction": "jt"},
+
+    {"id": "eraser",    "name": "지우개",         "emoji": "🧽", "tier": "STAR",    "cost": 0,  "group": "foe",   "body": null,      "faction": "me"},
+    {"id": "ice",       "name": "얼음으로 바꾸기", "emoji": "🧊", "tier": "STAR",    "cost": 0,  "group": "foe",   "body": null,      "faction": "ds"},
+    {"id": "rust",      "name": "부식 바르기",    "emoji": "🔩", "tier": "STAR",    "cost": 0,  "group": "foe",   "body": null,      "faction": "me"},
+    {"id": "confuse",   "name": "혼란 가루",      "emoji": "💫", "tier": "STAR",    "cost": 0,  "group": "foe",   "body": null,      "faction": null},
+    {"id": "collector", "name": "수집가",         "emoji": "🧺", "tier": "STAR",    "cost": 0,  "group": "heart", "body": null,      "faction": null},
+    {"id": "slide",     "name": "미끄러지기",     "emoji": "🛝", "tier": "STAR",    "cost": 0,  "group": "body",  "body": "LEGLESS", "faction": "ds"},
+    {"id": "push",      "name": "밀어붙이기",     "emoji": "🦏", "tier": "STAR",    "cost": 0,  "group": "body",  "body": "TANK",    "faction": "me"},
+    {"id": "dash",      "name": "네발 달리기",    "emoji": "🐾", "tier": "STAR",    "cost": 0,  "group": "body",  "body": "QUAD",    "faction": "ns"},
+    {"id": "tool",      "name": "도구 쓰기",      "emoji": "🔧", "tier": "STAR",    "cost": 0,  "group": "body",  "body": "HUMAN",   "faction": null},
+    {"id": "roar",      "name": "쿵쿵 포효",      "emoji": "🦖", "tier": "STAR",    "cost": 0,  "group": "body",  "body": "DINO",    "faction": null},
+
+    {"id": "hold",      "name": "버티기",         "emoji": "✊", "tier": "SHINY",   "cost": 0,  "group": "heart", "body": null,      "faction": null},
+    {"id": "shortcut",  "name": "지름길",         "emoji": "🛤️", "tier": "SHINY",   "cost": 0,  "group": "heart", "body": null,      "faction": null},
+    {"id": "sameInk",   "name": "같은 색 덧칠",   "emoji": "🎨", "tier": "SHINY",   "cost": 0,  "group": "power", "body": null,      "faction": null},
+    {"id": "bet",       "name": "한 판 걸기",     "emoji": "🎲", "tier": "SHINY",   "cost": 5,  "group": "heart", "body": null,      "faction": null},
+    {"id": "triple",    "name": "삼단 변신",      "emoji": "🦋", "tier": "SHINY",   "cost": 5,  "group": "power", "body": null,      "faction": "me"},
+    {"id": "curse",     "name": "저주 걸기",      "emoji": "🔮", "tier": "SHINY",   "cost": 10, "group": "foe",   "body": null,      "faction": "ds"},
+    {"id": "glide",     "name": "활공",           "emoji": "🪽", "tier": "SHINY",   "cost": 10, "group": "body",  "body": "FLY",     "faction": "jt"},
+
+    {"id": "mirror",    "name": "거울",           "emoji": "🪞", "tier": "RAINBOW", "cost": 10, "group": "pose",  "body": null,      "faction": null},
+    {"id": "summon",    "name": "소환",           "emoji": "📯", "tier": "RAINBOW", "cost": 15, "group": "power", "body": null,      "faction": "ns"},
+    {"id": "nemesis",   "name": "천적",           "emoji": "🎯", "tier": "RAINBOW", "cost": 15, "group": "power", "body": null,      "faction": "ds"},
+    {"id": "giant",     "name": "거인 사냥",      "emoji": "🏹", "tier": "RAINBOW", "cost": 20, "group": "power", "body": null,      "faction": "jt"}
+  ]
+}

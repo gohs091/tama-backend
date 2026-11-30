@@ -33,7 +33,8 @@ public class PointService {
     private static final String IDEMPOTENCY_KEY_PREFIX = "point:idempotency:";
     private static final String IAP_KEY_PREFIX = "iap-";
     private static final String EXCHANGE_KEY_PREFIX = "exchange-";
-    private static final String RED_USE_KEY_PREFIX = "reduse-";
+    /** 붉은 잉크를 쓴 내역의 키 앞머리 (point_transaction.idempotency_key = 이것 + useRedInk 의 key). 스티커 봉지 기록이 같은 키를 남긴다 */
+    public static final String RED_USE_KEY_PREFIX = "reduse-";
     private static final long IDEMPOTENCY_TTL = 24 * 60 * 60; // 24시간
 
     // 광고 보상은 잉크 결제를 대신할 만큼 쉽게 쌓이면 안 되므로 설정(point.ad-reward.*)으로 조절한다
