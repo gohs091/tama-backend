@@ -49,7 +49,7 @@ class TamagotchiServiceUsageRecordTest {
                 mock(com.tamagochi.tamagochi.service.spar.SparDropService.class), mock(PromotionService.class),
                 mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(ExpeditionGuard.class),
-                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), usageRecorder, formRecorder, mock(PetGrowRecorder.class));
+                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), usageRecorder, formRecorder, mock(PetGrowRecorder.class), java.time.Clock.systemDefaultZone());
     }
 
     private Tamagotchi keep(Tamagotchi pet) {
@@ -119,7 +119,7 @@ class TamagotchiServiceUsageRecordTest {
                 mock(com.tamagochi.tamagochi.service.spar.SparDropService.class), mock(PromotionService.class),
                 mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(ExpeditionGuard.class),
-                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), recorder, real, mock(PetGrowRecorder.class));
+                mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), recorder, real, mock(PetGrowRecorder.class), java.time.Clock.systemDefaultZone());
 
         Tamagotchi pet = keep(babyInZone());
         assertThat(withBroken.evolve(user).getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);

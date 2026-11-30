@@ -28,8 +28,12 @@ public class TamagotchiResponse {
     private int sleepyStartHour;    // 졸린 시간대 시작 시각(0~23시, KST). 여기서부터 8시간 졸리다
     private boolean bathing;       // 잉크통 충전 중 (돌보기·훈련 불가)
     private boolean adventuring;    // 끄적랜드 모험 중 (돌보기·훈련 불가)
-    private boolean hatchFree;      // 알일 때: 이번 알은 붉은 잉크 없이 깨운다(첫 알). 알이 아니면 뜻이 없다
+    private boolean hatchFree;      // 알일 때: 이번 알은 붉은 잉크 없이 깨운다(첫 알이거나, 알이 된 지 freeHatchAfterHours 가 지났다). 알이 아니면 뜻이 없다
     private int hatchRedInk;        // 첫 알이 아닐 때 알을 깨우는 데 드는 붉은 잉크
+    private String hatchFreeBy;     // 알일 때 무료인 까닭: FIRST_EGG(첫 알) | WAITED(알이 된 지 오래됐다). 붉은 잉크가 들거나 알이 아니면 null
+    private LocalDateTime freeHatchAt;   // 붉은 잉크가 드는 알이 무료가 되는 때 (서버 시각, KST). 첫 알 · 알이 아님 · 알이 된 시각을 모르면 null
+    private Long freeHatchInSeconds;     // freeHatchAt 까지 남은 초 (서버가 잰다. 이미 지났으면 0). freeHatchAt 이 null 이면 null
+    private int freeHatchAfterHours;     // 알이 된 뒤 이 시간이 지나면 붉은 잉크 없이 깨운다 (안내 문구용)
     private boolean dead;           // 떠난 끄적이. 완성작 전(낙서·스케치)에만 새로 true가 된다. 완성작은 떠나지 않는다 (2026-11-17)
     private java.util.List<String> debuffs; // 지금 걸린 디버프 (모든 단계): HUNGRY(포만감 20 이하) | WEAK(파워 20 미만) | DIRTY(응가 5개 이상). 없거나 알·떠난 끄적이면 빈 목록
     private int feedCount;
@@ -63,6 +67,23 @@ public class TamagotchiResponse {
     private String blessingName;       // 가호 이름 ("여신의 가호"). 가호가 없으면 null
 
     public static TamagotchiResponse from(Tamagotchi tamagotchi) {
+        return from(tamagotchi, LocalDateTime.now());
+    }
+
+    /** 남은 초 (올림: 0 이면 정말 지났다). 지났으면 0 */
+    private static long secondsUntil(LocalDateTime now, LocalDateTime at) {
+        long ms = java.time.Duration.between(now, at).toMillis();
+        return ms <= 0 ? 0 : (ms + 999) / 1000;
+    }
+
+    /** now: 서버 시각 (무료로 깨우기 판정 · 남은 초) */
+    public static TamagotchiResponse from(Tamagotchi tamagotchi, LocalDateTime now) {
+        LocalDateTime freeHatchAt = tamagotchi.freeHatchAt();
+        boolean egg = tamagotchi.getEvolutionStage() == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.EGG;
+        String hatchFreeBy = !egg ? null
+                : tamagotchi.hatchFree() ? "FIRST_EGG"
+                : tamagotchi.hatchFreeByWait(now) ? "WAITED"
+                : null;
         return TamagotchiResponse.builder()
                 .id(tamagotchi.getId())
                 .publicId(tamagotchi.getPublicId())
@@ -82,8 +103,12 @@ public class TamagotchiResponse {
                 .sleepyStartHour(tamagotchi.sleepyStartHour())
                 .bathing(tamagotchi.isBathing())
                 .adventuring(tamagotchi.isAdventuring())
-                .hatchFree(tamagotchi.hatchFree())
+                .hatchFree(tamagotchi.hatchFree(now))
                 .hatchRedInk(Tamagotchi.HATCH_RED_INK)
+                .hatchFreeBy(hatchFreeBy)
+                .freeHatchAt(freeHatchAt)
+                .freeHatchInSeconds(freeHatchAt == null ? null : secondsUntil(now, freeHatchAt))
+                .freeHatchAfterHours((int) Tamagotchi.freeHatchAfter().toHours())
                 .dead(tamagotchi.isDead())
                 .debuffs(tamagotchi.debuffs().stream().map(Enum::name).toList())
                 .feedCount(tamagotchi.getFeedCount())

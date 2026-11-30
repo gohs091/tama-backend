@@ -31,10 +31,11 @@ public class RedrawService {
     public Status redraw(User user) {
         Tamagotchi pet = pet(user);
         expeditionGuard.requireHomeToRestart(user, pet.isDead()); // 탑 원정 중에는 다시 그릴 수 없다 (횟수를 쓰기 전에 확인)
-        LocalDate today = LocalDate.now(clock);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(clock);
+        LocalDate today = now.toLocalDate();
         String oldPublicId = pet.getPublicId();   // 다시 그리면 새 ID 를 받는다. 기록에는 다시 그린 그 낙서를 남긴다
         com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage oldStage = pet.getEvolutionStage();
-        pet.redraw(today);
+        pet.redraw(today, now);   // 다시 알이 된다: 무료로 깨우기까지의 시간은 지금부터 다시 잰다
         usageRecorder.petEvent(user.getId(), oldPublicId, com.tamagochi.tamagochi.domain.usage.PetEventType.REDRAW, oldStage, null);
         return new Status(pet.redrawsLeft(today), Tamagotchi.REDRAWS_PER_DAY);
     }

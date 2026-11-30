@@ -22,6 +22,9 @@ public interface TamagotchiRepository extends JpaRepository<Tamagotchi, Long> {
 
     List<Tamagotchi> findTop500ByPublicIdIsNull();
 
+    /** 알이 된 시각이 없는 알 (예전 행 채우기용, after 보다 큰 번호부터) */
+    List<Tamagotchi> findTop500ByEvolutionStageAndEggSinceIsNullAndIdGreaterThanOrderByIdAsc(com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stage, Long after);
+
     /** DB에 base64 그림이 남아 있는 끄적이 번호 (S3로 옮기기용, after보다 큰 번호부터) */
     @org.springframework.data.jpa.repository.Query("select t.id from Tamagotchi t where t.id > :after and " +
             "(t.babyImageBase64 is not null or t.childImageBase64 is not null or t.adultImageBase64 is not null) order by t.id")
