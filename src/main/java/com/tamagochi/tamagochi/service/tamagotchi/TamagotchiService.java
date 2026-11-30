@@ -114,7 +114,7 @@ public class TamagotchiService {
         }
 
         LocalDateTime now = LocalDateTime.now(clock);
-        tamagotchi.markEggSinceIfMissing(now); // 알이 된 시각을 모르는 예전 알: 지금부터 잰다 (이번에는 무료가 아니다)
+        tamagotchi.markLegacyEggIfMissing(now); // 알이 된 시각이 없는 알 = 배포 전부터 알이던 끄적이: 이미 기다린 것으로 보고 이번은 무료
         boolean waitedFree = tamagotchi.hatchFreeByWait(now);
         if (paysRedInk && !tamagotchi.hatchFree(now)) {
             // 알마다 한 번: 끄적이 ID 는 새 알마다 새로 받는다. 모자라면 여기서 던져 깨우지 않는다
@@ -218,8 +218,8 @@ public class TamagotchiService {
     public Tamagotchi getByUserId(Long userId) {
         Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(userId)
                 .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
-        // 알이 된 시각을 모르는 예전 알 (서버가 켜질 때 채우지 못한 것): 처음 본 지금부터 무료로 깨우기까지의 시간을 잰다
-        tamagotchi.markEggSinceIfMissing(LocalDateTime.now(clock));
+        // 알이 된 시각이 없는 알 = 배포 전부터 알이던 끄적이 (서버가 켜질 때 채우지 못한 것): 이미 기다린 것으로 적어 바로 한 번 무료
+        tamagotchi.markLegacyEggIfMissing(LocalDateTime.now(clock));
         return tamagotchi;
     }
     @Transactional

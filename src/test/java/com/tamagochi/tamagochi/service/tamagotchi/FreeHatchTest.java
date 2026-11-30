@@ -4,11 +4,8 @@ import com.tamagochi.tamagochi.config.FreeHatchClockMigration;
 import com.tamagochi.tamagochi.controller.dto.TamagotchiResponse;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
-import com.tamagochi.tamagochi.domain.usage.PetEvent;
-import com.tamagochi.tamagochi.domain.usage.PetEventType;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
-import com.tamagochi.tamagochi.repository.usage.PetEventRepository;
 import com.tamagochi.tamagochi.service.point.PointService;
 import com.tamagochi.tamagochi.service.promotion.PromotionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -202,52 +199,112 @@ class FreeHatchTest {
         assertThat(baby.getFreeHatchAt()).isNull();
     }
 
-    @Test
-    @DisplayName("알이 된 시각을 모르는 예전 알: 이번에는 무료가 아니고(지금처럼 붉은 잉크), 처음 본 때부터 24시간을 잰다")
-    void legacyEgg_withoutEggSince() {
-        Tamagotchi legacy = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hatchCount(1).hunger(50).strength(50).build();
-        pet = legacy;
-        assertThat(legacy.hatchFree(now())).isFalse();
-        assertThat(legacy.freeHatchAt()).isNull();
-
-        service.getByUserId(1L);                     // 상태 조회에서 처음 본다
-        assertThat(legacy.getEggSince()).isEqualTo(now());
-        clock.advance(Duration.ofHours(24));
-        assertThat(legacy.hatchFree(now())).isTrue();
+    private Tamagotchi legacyEgg(long id) {
+        // 배포 전부터 알이던 끄적이: 첫 알이 아니고(붉은 잉크가 드는 알) 알이 된 시각이 없다
+        return Tamagotchi.builder().id(id).user(user).evolutionStage(EvolutionStage.EGG).hatchCount(1).hunger(50).strength(50).build();
     }
 
     @Test
-    @DisplayName("알이 된 시각을 모르는 예전 알을 바로 깨우면 지금처럼 붉은 잉크를 받는다")
-    void legacyEgg_hatchCharges() {
-        pet = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hatchCount(1).hunger(50).strength(50).build();
+    @DisplayName("배포 전부터 알이던 끄적이: 상태 조회에서 이미 기다린 것으로 채워 바로 무료로 보인다 (WAITED, 남은 0초)")
+    void legacyEgg_viaGet_freeRightAway() {
+        Tamagotchi legacy = legacyEgg(7L);
+        pet = legacy;
+
+        service.getByUserId(1L);
+
+        assertThat(legacy.getEggSince()).isEqualTo(now().minusHours(24));
+        assertThat(legacy.hatchFree(now())).isTrue();
+        TamagotchiResponse r = TamagotchiResponse.from(legacy, now());
+        assertThat(r.isHatchFree()).isTrue();
+        assertThat(r.getHatchFreeBy()).isEqualTo("WAITED");
+        assertThat(r.getFreeHatchInSeconds()).isZero();
+    }
+
+    @Test
+    @DisplayName("배포 전부터 알이던 끄적이를 바로 깨우면 붉은 잉크 없이 깨어나고 붉은 잉크가 줄지 않는다 (잉크가 0개여도)")
+    void legacyEgg_hatchesFreeRightAway() {
+        doThrow(new IllegalStateException("붉은 잉크가 부족합니다.")).when(pointService).useRedInk(any(), anyInt(), any());
+        pet = legacyEgg(7L);
 
         service.hatch(user, "k", true);
 
-        verify(pointService, times(1)).useRedInk(any(), anyInt(), any());
+        verify(pointService, never()).useRedInk(any(), anyInt(), any());
+        assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
     }
 
     @Test
-    @DisplayName("서버가 켜질 때 예전 알 채우기: 다시 시작 · 다시 그리기 기록이 마지막이면 그 시각, 아니면 지금, 첫 알은 만든 시각")
-    void migrationPicksKnownTime() {
-        PetEventRepository events = mock(PetEventRepository.class);
-        FreeHatchClockMigration migration = new FreeHatchClockMigration(repository, events, null, clock);
-        LocalDateTime restartAt = now().minusDays(2);
-        Tamagotchi legacy = Tamagotchi.builder().user(user).evolutionStage(EvolutionStage.EGG).hatchCount(1).hunger(50).strength(50).build();
+    @DisplayName("배포 전 알의 무료는 한 번뿐: 깨운 뒤 다시 알이 되면 24시간을 기다린다")
+    void legacyEgg_freeOnlyOnce() {
+        pet = legacyEgg(7L);
+        service.hatch(user, "k1", true);             // 무료
+        clock.advance(Duration.ofMinutes(10));
 
-        when(events.findFirstByUserIdOrderByIdDesc(1L)).thenReturn(Optional.of(new PetEvent(1L, "old", PetEventType.RESTART, "CHILD", null, restartAt)));
-        assertThat(migration.eggSince(legacy, now())).isEqualTo(restartAt);
+        service.reset(user);                          // 다시 알
+        assertThat(pet.getEggSince()).isEqualTo(now());
+        assertThat(pet.hatchFree(now())).isFalse();
+        service.getByUserId(1L);                      // 시각이 있으니 조회해도 바뀌지 않는다
+        assertThat(pet.getEggSince()).isEqualTo(now());
 
-        when(events.findFirstByUserIdOrderByIdDesc(1L)).thenReturn(Optional.of(new PetEvent(1L, "old", PetEventType.REDRAW, "BABY", null, restartAt)));
-        assertThat(migration.eggSince(legacy, now())).isEqualTo(restartAt);
+        service.hatch(user, "k2", true);
+        verify(pointService, times(1)).useRedInk(user, Tamagotchi.HATCH_RED_INK, "hatch-" + pet.getPublicId());
+    }
 
-        // 마지막 기록이 깨우기 · 떠남이면 알이 된 때를 모른다: 지금부터
-        when(events.findFirstByUserIdOrderByIdDesc(1L)).thenReturn(Optional.of(new PetEvent(1L, "old", PetEventType.HATCH, "BABY", null, restartAt)));
-        assertThat(migration.eggSince(legacy, now())).isEqualTo(now());
-        when(events.findFirstByUserIdOrderByIdDesc(1L)).thenReturn(Optional.empty());
-        assertThat(migration.eggSince(legacy, now())).isEqualTo(now());
+    @Test
+    @DisplayName("서버가 켜질 때: 시각이 없는 알은 사건 기록을 보지 않고 모두 이미 기다린 것으로 채운다 (시각이 있는 알은 그대로)")
+    void migrationFillsAllAsWaited() {
+        org.springframework.transaction.support.TransactionTemplate tx = mock(org.springframework.transaction.support.TransactionTemplate.class);
+        when(tx.execute(any())).thenAnswer(inv -> ((org.springframework.transaction.support.TransactionCallback<?>) inv.getArgument(0)).doInTransaction(null));
+        Tamagotchi a = legacyEgg(3L), b = legacyEgg(9L);
+        when(repository.findTop500ByEvolutionStageAndEggSinceIsNullAndIdGreaterThanOrderByIdAsc(EvolutionStage.EGG, 0L)).thenReturn(java.util.List.of(a, b));
+        when(repository.findTop500ByEvolutionStageAndEggSinceIsNullAndIdGreaterThanOrderByIdAsc(EvolutionStage.EGG, 9L)).thenReturn(java.util.List.of());
 
-        LocalDateTime created = now().minusDays(5);
-        Tamagotchi first = Tamagotchi.builder().user(user).evolutionStage(EvolutionStage.EGG).createdAt(created).hunger(50).strength(50).build();
-        assertThat(migration.eggSince(first, now())).isEqualTo(created);
+        int filled = new FreeHatchClockMigration(repository, tx, clock).backfill();
+
+        assertThat(filled).isEqualTo(2);
+        assertThat(a.getEggSince()).isEqualTo(now().minusHours(24));
+        assertThat(a.hatchFree(now())).isTrue();
+        assertThat(b.hatchFree(now())).isTrue();
+        // 이미 시각이 있는 알(배포 뒤에 된 알)에는 손대지 않는다
+        assertThat(pet.markLegacyEggIfMissing(now())).isFalse();
+        assertThat(pet.hatchFree(now())).isFalse();
+    }
+
+    @Test
+    @DisplayName("배포 뒤에 알이 되는 길(만들기 · 다시 시작 · 없을 때 다시 시작 · 다시 그리기)은 모두 시각을 적어, 바로 무료가 되지 않는다")
+    void newEggs_alwaysGetEggSince() {
+        // 다시 시작 (setUp 에서 이미 했다)
+        assertThat(pet.getEggSince()).isEqualTo(now());
+        assertThat(pet.hatchFree(now())).isFalse();
+
+        // 다시 그리기
+        service.hatch(user, "k1", true);
+        clock.advance(Duration.ofMinutes(1));
+        redrawService.redraw(user);
+        assertThat(pet.getEggSince()).isEqualTo(now());
+        service.getByUserId(1L);
+        assertThat(pet.hatchFree(now())).isFalse();
+
+        // 처음 만들기 · 끄적이가 없을 때 다시 시작
+        assertThat(service.create(user, null, null).getEggSince()).isEqualTo(now());
+        when(repository.findActiveByUserId(2L)).thenReturn(Optional.empty());
+        User other = mock(User.class);
+        when(other.getId()).thenReturn(2L);
+        assertThat(service.reset(other).getEggSince()).isEqualTo(now());
+    }
+
+    @Test
+    @DisplayName("알을 만드는 코드는 정해진 두 곳(만들기 · reset)뿐이다: 새 길을 더하면 egg_since 를 적고 이 목록을 고친다 (안 적으면 배포 전 알로 보여 바로 무료가 된다)")
+    void eggCreatingCodeIsKnown() throws java.io.IOException {
+        java.util.regex.Pattern makesEgg = java.util.regex.Pattern.compile(
+                "evolutionStage\\(\\s*EvolutionStage\\.EGG\\s*\\)|evolutionStage\\s*=\\s*EvolutionStage\\.EGG|evolve\\(\\s*EvolutionStage\\.EGG\\s*\\)");
+        java.util.List<String> found = new java.util.ArrayList<>();
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                for (String line : java.nio.file.Files.readAllLines(f)) {
+                    if (makesEgg.matcher(line).find()) found.add(f.getFileName().toString());
+                }
+            }
+        }
+        assertThat(found).containsExactlyInAnyOrder("TamagotchiService.java", "Tamagotchi.java");
     }
 }

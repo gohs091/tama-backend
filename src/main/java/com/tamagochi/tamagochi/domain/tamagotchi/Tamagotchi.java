@@ -107,7 +107,8 @@ public class Tamagotchi {
     /**
      * 알이 된 시각 (서버 시계). 처음 만들 때 · 다시 시작 · 다시 그리기로 알이 될 때 적고, 깨어나면 비운다.
      * 알이 된 뒤 {@link #freeHatchAfter()}(기본 24시간)가 지나면 붉은 잉크 없이 깨운다 — 알마다 한 번, 다시 알이 되면 그때부터 다시 잰다.
-     * 이 열이 생기기 전의 알은 null 이고 서버가 켜질 때 채운다 (FreeHatchClockMigration). 비어 있는 동안은 기다려서 무료가 되지 않는다.
+     * 이 열이 생기기 전(이 기능을 배포하기 전)부터 알이던 끄적이는 null 이다: 이미 기다린 것으로 보고 바로 한 번 무료로 깨운다 ({@link #markLegacyEggIfMissing}).
+     * 배포 뒤에 알이 되는 길(만들기 · 다시 시작 · 다시 그리기)은 늘 시각을 적으므로, 시각이 없는 알은 모두 배포 전부터 알이던 것이다.
      */
     @Column(name = "egg_since")
     private LocalDateTime eggSince;
@@ -840,10 +841,14 @@ public class Tamagotchi {
         return hatchFree() || hatchFreeByWait(now);
     }
 
-    /** 알이 된 시각을 모르는 알(이 열이 생기기 전 행)에 시각을 적는다. 이미 있거나 알이 아니면 그대로 둔다 */
-    public boolean markEggSinceIfMissing(LocalDateTime at) {
-        if (this.evolutionStage != EvolutionStage.EGG || this.eggSince != null || at == null) return false;
-        this.eggSince = at;
+    /**
+     * 알이 된 시각이 없는 알 = 이 기능을 배포하기 전부터 알이던 끄적이 (주인 결정 2026-11-30: "이미 알인 애들은 그냥 한 번 새로 그리게").
+     * 이미 기다린 것으로 적는다: 알이 된 시각 = now − {@link #freeHatchAfter()} 라서 지금 바로 한 번 무료로 깨운다.
+     * 깨우면 비워지고, 다시 알이 되면 그때 시각이 적혀 다시 24시간을 기다린다. 이미 있거나 알이 아니면 그대로 둔다
+     */
+    public boolean markLegacyEggIfMissing(LocalDateTime now) {
+        if (this.evolutionStage != EvolutionStage.EGG || this.eggSince != null || now == null) return false;
+        this.eggSince = now.minus(freeHatchAfter);
         return true;
     }
 
