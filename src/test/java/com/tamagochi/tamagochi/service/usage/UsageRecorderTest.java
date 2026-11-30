@@ -111,7 +111,7 @@ class UsageRecorderTest {
                 mock(com.tamagochi.tamagochi.service.tower.ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), recorder,
                 mock(com.tamagochi.tamagochi.service.tamagotchi.PetFormRecorder.class),
-                mock(com.tamagochi.tamagochi.service.tamagotchi.PetGrowRecorder.class));
+                mock(com.tamagochi.tamagochi.service.tamagotchi.PetGrowRecorder.class), java.time.Clock.systemDefaultZone());
         com.tamagochi.tamagochi.domain.user.User user = mock(com.tamagochi.tamagochi.domain.user.User.class);
         when(user.getId()).thenReturn(1L);
         Tamagotchi pet = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build();

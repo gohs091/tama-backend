@@ -41,6 +41,7 @@ public class TamagotchiService {
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder; // 사용자 수치용 기록: 부화 · 진화 · 다시 시작
     private final PetFormRecorder petFormRecorder; // 모습 기록: 부화 · 진화 때의 잉크 칸과 스탯 (pet_form)
     private final PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 트레이닝 · 고기 · 알약 수 (pet_grow_day)
+    private final java.time.Clock clock; // 알이 된 시각 · 무료로 깨우기 판정은 서버 시계로 본다 (기기 시계를 믿지 않는다)
 
     /**
      * 한 판만큼 회복: 고기·알약을 각각 최대 4개(+12)까지 한꺼번에 먹이고, 실제로 먹인 만큼만 잉크를 받는다(최대 40).
@@ -95,6 +96,8 @@ public class TamagotchiService {
 
     /**
      * 알을 깨운다. 첫 알은 그냥 깨우고, 그다음 알부터는 붉은 잉크 {@link Tamagotchi#HATCH_RED_INK}개를 받는다.
+     * 다만 알이 된 지 {@link Tamagotchi#freeHatchAfter()}(기본 24시간)가 지났으면 받지 않는다 — 앱이 붉은 잉크로 깨우겠다고 보내도
+     * 받지 않는다 (서버 시계로 본다. 이 알을 깨우면 조건이 끝나고, 다시 알이 되면 그때부터 다시 잰다).
      * paysRedInk: 붉은 잉크로 깨우는 것을 아는 앱의 요청. 예전 앱(광고를 보고 깨우던 때)의 요청에서는 받지 않는다 —
      * 그 앱 화면은 붉은 잉크를 받는다고 알린 적이 없다.
      */
@@ -110,14 +113,17 @@ public class TamagotchiService {
             throw new IllegalStateException("다마고치가 죽었어요.");
         }
 
-        if (paysRedInk && !tamagotchi.hatchFree()) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        tamagotchi.markEggSinceIfMissing(now); // 알이 된 시각을 모르는 예전 알: 지금부터 잰다 (이번에는 무료가 아니다)
+        boolean waitedFree = tamagotchi.hatchFreeByWait(now);
+        if (paysRedInk && !tamagotchi.hatchFree(now)) {
             // 알마다 한 번: 끄적이 ID 는 새 알마다 새로 받는다. 모자라면 여기서 던져 깨우지 않는다
             pointService.useRedInk(user, Tamagotchi.HATCH_RED_INK, "hatch-" + tamagotchi.getPublicId());
         }
         tamagotchi.hatch(); // 알 두드리기는 클라이언트 연출. 서버는 낙서로 올린다
         usageRecorder.petEvent(user.getId(), tamagotchi.getPublicId(), com.tamagochi.tamagochi.domain.usage.PetEventType.HATCH, tamagotchi.getEvolutionStage(), null);
         petFormRecorder.record(user.getId(), tamagotchi);
-        log.info("부화 - tamagotchi: {}", tamagotchi.getName());
+        log.info("부화 - tamagotchi: {}{}", tamagotchi.getName(), waitedFree ? " (알이 된 지 오래돼 붉은 잉크 없이)" : "");
     }
 
     /** 게이지가 가득 차고 컨디션 조건을 만족했을 때만 다음 단계로 진화시킨다. 판정은 서버가 한다. */
@@ -147,7 +153,7 @@ public class TamagotchiService {
         }
         String oldPublicId = existing.getPublicId();   // 다시 시작하면 새 ID 를 받는다. 기록에는 그만둔 끄적이를 남긴다
         EvolutionStage oldStage = existing.getEvolutionStage();
-        existing.reset();
+        existing.reset(LocalDateTime.now(clock));
         usageRecorder.petEvent(user.getId(), oldPublicId, com.tamagochi.tamagochi.domain.usage.PetEventType.RESTART, oldStage, null);
         return existing;
     }
@@ -170,6 +176,7 @@ public class TamagotchiService {
                 .name(name == null || name.isBlank() ? Tamagotchi.DEFAULT_NAME : PetNameRules.clean(name))
                 .faction(faction)
                 .evolutionStage(EvolutionStage.EGG)
+                .eggSince(LocalDateTime.now(clock))
                 .hunger(Tamagotchi.INITIAL_HUNGER)
                 .strength(Tamagotchi.INITIAL_STRENGTH)
                 .feedCount(0)
@@ -209,8 +216,11 @@ public class TamagotchiService {
 
     @Transactional()
     public Tamagotchi getByUserId(Long userId) {
-        return tamagotchiRepository.findActiveByUserId(userId)
+        Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(userId)
                 .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
+        // 알이 된 시각을 모르는 예전 알 (서버가 켜질 때 채우지 못한 것): 처음 본 지금부터 무료로 깨우기까지의 시간을 잰다
+        tamagotchi.markEggSinceIfMissing(LocalDateTime.now(clock));
+        return tamagotchi;
     }
     @Transactional
     public void sleep(User user) {

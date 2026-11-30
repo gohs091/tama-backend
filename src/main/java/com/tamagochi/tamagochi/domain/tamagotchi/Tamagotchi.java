@@ -104,6 +104,13 @@ public class Tamagotchi {
     // 이 사람이 지금까지 알을 깨운 횟수. 새 알로 다시 시작해도 이어 센다. 이 열이 생기기 전 행은 null 이다
     @Column(name = "hatch_count")
     private Integer hatchCount;
+    /**
+     * 알이 된 시각 (서버 시계). 처음 만들 때 · 다시 시작 · 다시 그리기로 알이 될 때 적고, 깨어나면 비운다.
+     * 알이 된 뒤 {@link #freeHatchAfter()}(기본 24시간)가 지나면 붉은 잉크 없이 깨운다 — 알마다 한 번, 다시 알이 되면 그때부터 다시 잰다.
+     * 이 열이 생기기 전의 알은 null 이고 서버가 켜질 때 채운다 (FreeHatchClockMigration). 비어 있는 동안은 기다려서 무료가 되지 않는다.
+     */
+    @Column(name = "egg_since")
+    private LocalDateTime eggSince;
     @Column(name = "weight_dg")
     private Integer weightDg;          // 무게 (dg, 데이터그램)
     @Column(name = "might")
@@ -354,6 +361,11 @@ public class Tamagotchi {
 
     /** 낙서일 때만, 하루 횟수 안에서 알로 되돌린다. 그림은 클라이언트가 다시 그린다 */
     public void redraw(LocalDate today) {
+        redraw(today, LocalDateTime.now());
+    }
+
+    /** now: 알이 된 시각으로 적는다 (서버 시계) */
+    public void redraw(LocalDate today, LocalDateTime now) {
         if (this.evolutionStage != EvolutionStage.BABY || isDead()) {
             throw new IllegalStateException("갓 태어난 끄적이만 다시 그릴 수 있어요.");
         }
@@ -361,7 +373,7 @@ public class Tamagotchi {
         if (left <= 0) throw new IllegalStateException("오늘은 더 다시 그릴 수 없어요. 내일 다시 해 주세요.");
         this.redrawCount = REDRAWS_PER_DAY - left + 1;
         this.redrawDate = today;
-        reset();
+        reset(now);
     }
 
     @Column(length = 50)
@@ -778,6 +790,7 @@ public class Tamagotchi {
             throw new IllegalStateException("알 상태가 아닙니다.");
         }
         this.hatchCount = hatchCount() + 1;
+        this.eggSince = null;   // 기다려서 무료로 깨울 조건은 이 알과 함께 끝난다. 다시 알이 되면 그때부터 다시 잰다
         evolve(EvolutionStage.BABY);
     }
 
@@ -790,9 +803,48 @@ public class Tamagotchi {
         return this.evolutionStage == EvolutionStage.EGG ? 0 : 1;
     }
 
-    /** 첫 알은 그냥 깨운다. 그다음 알부터 붉은 잉크({@link #HATCH_RED_INK})가 든다 */
+    /** 첫 알은 그냥 깨운다. 그다음 알부터 붉은 잉크({@link #HATCH_RED_INK})가 든다 (알이 된 지 오래되면 무료: {@link #hatchFree(LocalDateTime)}) */
     public boolean hatchFree() {
         return hatchCount() == 0;
+    }
+
+    // 알이 된 뒤 이만큼 지나면 붉은 잉크 없이 깨운다 (tamagotchi.free-hatch-after-hours). 응답 DTO(정적 from)에서도 쓰려고 정적으로 둔다
+    private static volatile Duration freeHatchAfter = Duration.ofHours(24);
+
+    public static Duration freeHatchAfter() {
+        return freeHatchAfter;
+    }
+
+    public static void setFreeHatchAfter(Duration after) {
+        if (after == null || after.isNegative()) throw new IllegalArgumentException("무료로 깨우기까지의 시간이 올바르지 않습니다.");
+        freeHatchAfter = after;
+    }
+
+    /**
+     * 붉은 잉크가 드는 알이 무료가 되는 때: 알이 된 시각 + {@link #freeHatchAfter()}.
+     * 알이 아니거나, 첫 알이라 처음부터 무료거나, 알이 된 시각을 모르면 null.
+     */
+    public LocalDateTime freeHatchAt() {
+        if (this.evolutionStage != EvolutionStage.EGG || isDead() || hatchFree() || this.eggSince == null) return null;
+        return this.eggSince.plus(freeHatchAfter);
+    }
+
+    /** 알이 된 지 {@link #freeHatchAfter()}가 지나서 이번 알은 붉은 잉크 없이 깨운다 (경계 시각부터 무료) */
+    public boolean hatchFreeByWait(LocalDateTime now) {
+        LocalDateTime at = freeHatchAt();
+        return at != null && !now.isBefore(at);
+    }
+
+    /** 지금 이 알을 붉은 잉크 없이 깨울 수 있다: 첫 알이거나, 알이 된 지 오래됐다 */
+    public boolean hatchFree(LocalDateTime now) {
+        return hatchFree() || hatchFreeByWait(now);
+    }
+
+    /** 알이 된 시각을 모르는 알(이 열이 생기기 전 행)에 시각을 적는다. 이미 있거나 알이 아니면 그대로 둔다 */
+    public boolean markEggSinceIfMissing(LocalDateTime at) {
+        if (this.evolutionStage != EvolutionStage.EGG || this.eggSince != null || at == null) return false;
+        this.eggSince = at;
+        return true;
     }
 
     // ── 레벨 ──
@@ -1152,12 +1204,18 @@ public class Tamagotchi {
     }
 
     public void reset() {
+        reset(LocalDateTime.now());
+    }
+
+    /** now: 알이 된 시각으로 적는다 (서버 시계). 무료로 깨우기까지의 시간은 여기서부터 다시 잰다 */
+    public void reset(LocalDateTime now) {
         // 새로 그린 그림은 새 끄적이다: 밖으로 보이는 ID와 이름을 새로 받는다 (예전 그림 경로와 섞이지 않게)
         this.publicId = newPublicId();
         this.name = DEFAULT_NAME;
         this.status = PetStatus.ACTIVE;
         this.hatchCount = hatchCount();   // 단계를 알로 돌리기 전에 적어 둔다 (옛 행은 지금 단계로 어림한다)
         this.evolutionStage = EvolutionStage.EGG;
+        this.eggSince = now;
         this.pendingImageKey = null;   // 지난 그림으로 만들어 둔 것은 새 끄적이에게 넘기지 않는다
         this.pendingImageStage = null;
         this.hunger = 50;
