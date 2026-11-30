@@ -15,6 +15,8 @@ tamagotchi:
   sticker:
     enabled: true        # 스티커 봉지 API(/api/stickers/**)를 켠다 (화면 개발용)
     hunt-enabled: true   # 광장 덤도 굴린다 (확률은 표의 값)
+  duel:
+    enabled: true        # 카드 듀얼 API(/api/duel/**)를 켠다 (화면 개발용)
 
 image:
   quota-enabled: false   # 이미지 생성 횟수 제한을 끈다 (실제 이미지 생성은 API 키가 있어야 동작한다)
