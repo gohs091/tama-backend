@@ -24,20 +24,20 @@ services:
       EVOLUTION_PROMOTION_MODE: ${EVOLUTION_PROMOTION_MODE:-off}
       EVOLUTION_PROMOTION_CODE: ${EVOLUTION_PROMOTION_CODE:-}
       ADMIN_KEY: ${ADMIN_KEY:-}
-      HUNT_INK_PER_KILL: ${HUNT_INK_PER_KILL:-1}                 # 검은 잉크 벌이 (application.yml economy.*). 비우면 지금 동작 그대로
-      HUNT_DRAIN_EVERY: ${HUNT_DRAIN_EVERY:-1}
-      HUNT_LIGHT_KILLS: ${HUNT_LIGHT_KILLS:-0}
-      HUNT_PAINTER_DOUBLE_KILLS: ${HUNT_PAINTER_DOUBLE_KILLS:--1}
-      SPAR_LIGHT_COST: ${SPAR_LIGHT_COST:-10}
-      SPAR_LIGHT_ROUNDS: ${SPAR_LIGHT_ROUNDS:-0}
-      ATTENDANCE_ENABLED: ${ATTENDANCE_ENABLED:-false}               # 출석 (/api/today)
-      INK_QUEST_ENABLED: ${INK_QUEST_ENABLED:-false}                 # 잉크 퀘스트 (/api/today)
+      HUNT_INK_PER_KILL: ${HUNT_INK_PER_KILL:-2}                 # 검은 잉크 벌이 (application-prod.yml economy.*). 운영은 켠 값이 기본. 되돌리려면 GitHub 변수로 1 · 1 · 0 · -1 · 10 · 0
+      HUNT_DRAIN_EVERY: ${HUNT_DRAIN_EVERY:-2}
+      HUNT_LIGHT_KILLS: ${HUNT_LIGHT_KILLS:-1000}            # 0 이면 가벼운 사냥 끔 (예전 규칙)
+      HUNT_PAINTER_DOUBLE_KILLS: ${HUNT_PAINTER_DOUBLE_KILLS:-100}
+      SPAR_LIGHT_COST: ${SPAR_LIGHT_COST:-2}
+      SPAR_LIGHT_ROUNDS: ${SPAR_LIGHT_ROUNDS:-30}              # 0 이면 가벼운 스파링 끔 (예전 값 10)
+      ATTENDANCE_ENABLED: ${ATTENDANCE_ENABLED:-true}                # 출석 (/api/today). 끄려면 GitHub 변수 ATTENDANCE_ENABLED=false
+      INK_QUEST_ENABLED: ${INK_QUEST_ENABLED:-true}                  # 잉크 퀘스트 (/api/today). 끄려면 GitHub 변수 INK_QUEST_ENABLED=false
       S3_ENABLED: ${S3_ENABLED:-false}                     # 끄적이 그림을 S3에 저장 (EC2 역할 권한 필요)
       S3_MIGRATE_EXISTING: ${S3_MIGRATE_EXISTING:-false}   # 켜면 DB에 남은 base64 그림을 S3로 옮긴다 (끝나면 다시 false)
       IMAGE_INK_STYLE: ${IMAGE_INK_STYLE:-v6}
       PUSH_ENABLED: ${PUSH_ENABLED:-false}
-      STICKER_ENABLED: ${STICKER_ENABLED:-false}           # 스티커 봉지 API. 켜려면 GitHub 변수 STICKER_ENABLED=true
-      STICKER_HUNT_ENABLED: ${STICKER_HUNT_ENABLED:-false} # 광장 사냥의 덤(쿠폰 · 스티커). 켜려면 GitHub 변수 STICKER_HUNT_ENABLED=true
+      STICKER_ENABLED: ${STICKER_ENABLED:-true}            # 스티커 봉지 API. 끄려면 GitHub 변수 STICKER_ENABLED=false
+      STICKER_HUNT_ENABLED: ${STICKER_HUNT_ENABLED:-true}  # 광장 사냥의 덤(쿠폰 · 스티커). 끄려면 GitHub 변수 STICKER_HUNT_ENABLED=false
       PUSH_CODES: ${PUSH_CODES:-hungry=doodle-app-hungry2,sick=doodle-app-sick2,poop=doodle-app-poop2,dying=doodle-app-dying2}
       PUSH_KINDS: ${PUSH_KINDS:-hungry,sick}                # 보내는 알림 종류 (콘솔에서 활성화한 것만)                      # 다시 만든 캠페인의 발송 코드 (예: hungry=doodle-app-hungry2)
       PUSH_AGREEMENT_CODE: ${PUSH_AGREEMENT_CODE:-doodle-app-hungry2}   # 알림 동의 창에 쓸 캠페인 코드             # 끄적이 알림. 콘솔 템플릿 검수가 끝나면 GitHub 변수 PUSH_ENABLED=true             # 잉크 진화 방식: v6(v5 + 스케치도 후보를 골라 새로 그린다). 되돌리려면 GitHub 변수 IMAGE_INK_STYLE=v5 (스케치만 예전 방식), v0(전부 예전 방식)

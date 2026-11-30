@@ -64,6 +64,13 @@ class DailyPlayServiceTest {
     }
 
     @Test
+    void 서버가_뜰_때_점검이_통과하고_점검_줄은_남지_않는다() {
+        assertThat(service.inlineReady()).isTrue();   // ApplicationReadyEvent 에서 이미 점검했다
+        assertThat(service.checkInline()).isTrue();
+        assertThat(repository.findAll().stream().filter(d -> d.getUserId() == DailyPlayService.PROBE_USER_ID)).isEmpty();
+    }
+
+    @Test
     void 줄이_없으면_0이고_첫_올리기가_줄을_만든다() {
         assertThat(service.today(user.getId())).isEqualTo(DailyPlayService.Counts.ZERO);
         assertThat(repository.findByUserIdAndPlayDate(user.getId(), LocalDate.parse("2026-12-02"))).isEmpty();

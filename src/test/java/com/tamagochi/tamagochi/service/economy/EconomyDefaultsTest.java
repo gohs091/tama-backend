@@ -37,7 +37,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 /**
- * 설정을 안 바꾸면(운영에 배포만 하면) 사냥 · 스파링이 2026-11 과 한 글자도 다르지 않다: 잉크 · 포만감 · 파워 · 응답.
+ * 설정을 안 바꾸면(application.yml 기본: 로컬 · 테스트. 운영은 application-prod.yml 에서 켠 값이 기본) 사냥 · 스파링이 2026-11 과 한 글자도 다르지 않다: 잉크 · 포만감 · 파워 · 응답.
  * 다른 것은 하루 칸(daily_play)에 수가 쌓이는 것뿐이다.
  */
 @SpringBootTest

@@ -33,12 +33,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * 하루 칸(daily_play)이 죽었을 때 (표가 없다, 문장이 안 돈다): 기본 설정이면 사냥 · 스파링 · 먹이기가 예전 규칙으로 끝까지 간다.
- * 가벼운 사냥 · 스파링을 켰을 때만 "오늘 몇 번째"가 숫자에 쓰이므로 그때는 지급과 함께 실패한다.
+ * 가벼운 사냥 · 스파링을 켰을 때는 서버가 뜰 때의 점검(DailyPlayService.checkInline)이 실패하니 이 서버는 가벼운 사냥 · 스파링을 끄고
+ * 예전 규칙으로 끝까지 간다. 점검을 통과한 뒤 도는 중에 문장이 죽으면 그 한 마리 · 한 판은 지급과 함께 되돌려지고,
+ * TRIP_AFTER 번 잇달아 실패하면 예전 규칙으로 넘어간다.
  */
 class DailyPlayFailureTest {
 
@@ -117,16 +121,67 @@ class DailyPlayFailureTest {
     @SpringBootTest(properties = {"economy.hunt.light-kills-per-day=1000", "economy.spar.light-rounds-per-day=30", "economy.spar.light-cost=2"})
     @ActiveProfiles("test")
     @Import(EconomyTestClock.Config.class)
-    class LightOn extends Broken {
+    class LightOnProbeFailed extends Broken {
 
         @Test
-        void 하루_상한이_읽는_수를_못_세면_그_한_마리_한_판은_되돌려진다() {
+        void 점검이_실패하면_사냥_스파링이_예전_규칙으로_끝까지_간다() {
+            // 서버가 뜰 때(ApplicationReadyEvent)의 점검을 고장 난 하루 칸으로 다시 돌린다 (목은 컨텍스트가 뜬 뒤에 고장 난다)
+            assertThat(dailyPlayService.checkInline()).isFalse();
+            assertThat(dailyPlayService.inlineReady()).isFalse();
+
             int before = ink();
-            assertThatThrownBy(() -> huntService.hunt(user.getId(), enemy, false)).isInstanceOf(RuntimeException.class);
-            assertThatThrownBy(this::spar).isInstanceOf(RuntimeException.class);
+            HuntResult r = huntService.hunt(user.getId(), enemy, false);
+            assertThat(r.ok()).isTrue();
+            assertThat(r.ink()).isEqualTo(1);          // 가벼운 사냥(2)이 아니라 예전 규칙
+            assertThat(r.satiety()).isEqualTo(79);     // 매 마리 1씩
+            assertThat(r.power()).isEqualTo(79);
+            assertThat(ink() - before).isEqualTo(1);
+
+            TrainingResult s = spar();
+            assertThat(100 - reload().getHunger()).isEqualTo(69);   // 가벼운 판(2)이 아니라 예전 값 10
+            assertThat(reload().getStrength()).isEqualTo(69);
+            assertThat(ink() - before).isEqualTo(1 + s.getReward());
+            dailyPlayService.awaitWrites();   // 커밋 뒤 세기도 실패하지만 로그만 남는다
+        }
+    }
+
+    @Nested
+    @SpringBootTest(properties = {"economy.hunt.light-kills-per-day=1000", "economy.spar.light-rounds-per-day=30", "economy.spar.light-cost=2",
+            "economy.hunt.ink-per-kill=2", "economy.hunt.drain-every=2"})
+    @ActiveProfiles("test")
+    @Import(EconomyTestClock.Config.class)
+    class LightOnBreaksWhileRunning extends Broken {
+
+        @Test
+        void 도는_중에_세기가_잇달아_실패하면_예전_규칙으로_넘어간다() {
+            // 점검이 통과하는 하루 칸
+            doReturn(1).when(dailyPlayRepository).bumpHunts(anyLong(), any(), anyInt(), any());
+            doReturn(1).when(dailyPlayRepository).bumpSpars(anyLong(), any(), anyInt(), any());
+            doReturn(1).when(dailyPlayRepository).hunts(anyLong(), any());
+            doReturn(1).when(dailyPlayRepository).spars(anyLong(), any());
+            assertThat(dailyPlayService.checkInline()).isTrue();
+            assertThat(dailyPlayService.inlineReady()).isTrue();
+            assertThat(huntService.hunt(user.getId(), enemy, false).ink()).isEqualTo(2);   // 가벼운 사냥
+
+            // 그 뒤 문장이 죽는다: 한 마리씩 지급과 함께 되돌려지다가 TRIP_AFTER 번째에 예전 규칙으로 넘어간다
+            RuntimeException dead = new InvalidDataAccessResourceUsageException("Lock wait timeout exceeded");
+            doThrow(dead).when(dailyPlayRepository).bumpHunts(anyLong(), any(), anyInt(), any());
+            doThrow(dead).when(dailyPlayRepository).bumpSpars(anyLong(), any(), anyInt(), any());
+            int before = ink();
+            for (int i = 0; i < DailyPlayService.TRIP_AFTER; i++) {
+                assertThatThrownBy(() -> huntService.hunt(user.getId(), enemy, false)).isInstanceOf(RuntimeException.class);
+            }
             assertThat(ink()).isEqualTo(before);
-            assertThat(100 - reload().getHunger()).isEqualTo(80);
-            assertThat(reload().fatigue()).isZero();
+            assertThat(dailyPlayService.inlineReady()).isFalse();
+
+            HuntResult r = huntService.hunt(user.getId(), enemy, false);
+            assertThat(r.ok()).isTrue();
+            assertThat(r.ink()).isEqualTo(1);
+            assertThat(ink() - before).isEqualTo(1);
+            int satiety = 100 - reload().getHunger();
+            spar();
+            assertThat(100 - reload().getHunger()).isEqualTo(satiety - 10);   // 예전 값
+            dailyPlayService.awaitWrites();
         }
     }
 }
