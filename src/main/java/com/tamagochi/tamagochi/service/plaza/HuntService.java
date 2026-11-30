@@ -20,8 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 /**
- * 광장 3D 방에서 몬스터 한 마리를 잡은 사람에게 주는 몫. 스파링 한 판(TamagotchiService.training)의 10분의 1이다.
- * 포만감 · 파워 · 피로 1씩, 경험치 2(진화 가능 구간 1, 지저분하면 절반), 잉크 1, 잉크 조각 확률 1.5%. 화가 회원은 경험치 · 잉크 2배.
+ * 광장 3D 방에서 몬스터 한 마리를 잡은 사람에게 주는 몫. 피로 1, 경험치 2(진화 가능 구간 1, 지저분하면 절반), 잉크 조각 확률 1.5%.
+ * 잉크와 포만감 · 파워는 하루 칸(daily_play)의 "오늘 몇 마리째"와 설정(economy.hunt.*, EconomyRules)으로 정한다:
+ * 하루 light-kills-per-day 마리까지는 가벼운 사냥(잉크 ink-per-kill, 포만감 · 파워는 drain-every 마리에 1씩),
+ * 그 뒤는 예전 규칙(잉크 1, 매 마리 포만감 · 파워 1씩). 화가 회원은 경험치 2배, 잉크는 예전 규칙에서 늘 2배 ·
+ * 가벼운 사냥에서는 하루 painter-double-kills-per-day 마리까지 2배(-1이면 모든 마리).
+ * 기본 설정(1 · 1 · 0 · -1)은 2026-11 의 동작 그대로다: 잉크 1(화가 2), 매 마리 포만감 · 파워 1씩.
  * 레벨 업 · 진화 구간 · 때 넘긴 자동 진화는 Tamagotchi.addExp 가 스파링과 똑같이 처리한다.
  */
 @Slf4j
@@ -31,7 +35,6 @@ public class HuntService {
 
     /** 한 마리가 잉크 조각을 떨어뜨릴 확률 (스파링은 이긴 판에 15%) */
     static final double DROP_CHANCE = 0.015;
-    static final int INK_PER_KILL = 1;
 
     private final UserRepository userRepository;
     private final TamagotchiRepository tamagotchiRepository;
@@ -42,6 +45,8 @@ public class HuntService {
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder;
     private final com.tamagochi.tamagochi.service.tamagotchi.PetFormRecorder petFormRecorder; // 모습 기록 (pet_form)
     private final com.tamagochi.tamagochi.service.tamagotchi.PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 잡은 마리 수 (pet_grow_day)
+    private final com.tamagochi.tamagochi.service.economy.DailyPlayService dailyPlayService; // 하루 칸: 오늘 몇 마리째 (daily_play)
+    private final com.tamagochi.tamagochi.domain.economy.EconomyRules rules; // 잉크 · 포만감의 숫자 (economy.hunt.*)
 
     /** 사냥할 수 있으면 null, 아니면 이유(dead/away/asleep/egg/hungry/weak). 조건은 스파링과 같다(TrainBlock) */
     public static String status(Tamagotchi t) {
@@ -66,7 +71,12 @@ public class HuntService {
         boolean painter = membershipService.isPainter(userId);
         int levelBefore = t.level();
         com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stageBefore = t.getEvolutionStage();
-        int exp = t.hunt();
+        // 오늘 몇 마리째(1부터). 가벼운 사냥이 켜져 있으면 상한이 읽으니 같은 트랜잭션에서, 끄적이 · 지갑을 고치기 전에 센다 (잠금 순서).
+        // 꺼져 있으면(기본) 숫자에 안 쓰이니 커밋 뒤에 따로 센다: 세기가 실패해도 사냥은 예전 규칙으로 끝난다 (n = 0)
+        int n = 0;
+        if (rules.huntLightOn()) n = dailyPlayService.addHunt(userId);
+        else dailyPlayService.addHuntLater(userId);
+        int exp = t.hunt(rules.huntCost(n, Tamagotchi.HUNT_COST));
         if (painter) {   // 화가 회원: 경험치 2배
             t.addExp(exp);
             exp *= 2;
@@ -74,12 +84,12 @@ public class HuntService {
         usageRecorder.stageChanged(userId, t, stageBefore);   // 사냥 경험치로 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
         petFormRecorder.record(userId, t);
         petGrowRecorder.hunted(userId, t);
-        int ink = painter ? INK_PER_KILL * 2 : INK_PER_KILL;
-        pointService.earnPoint(user, ink, "hunt-" + userId + "-" + UUID.randomUUID());   // 마리마다 다른 키
+        int ink = rules.huntInk(n, painter);
+        if (ink > 0) pointService.earnPoint(user, ink, "hunt-" + userId + "-" + UUID.randomUUID());   // 마리마다 다른 키
         if (questTick) farmService.progress(user, FarmCatalog.Quest.TRAIN, 1);
         SparDrop drop = sparDropService.roll(user, enemyKey, DROP_CHANCE);
 
-        log.info("광장 사냥 - user: {}, enemy: {}, exp: {}, ink: {}, level: {}", userId, enemyKey, exp, ink, t.level());
+        log.info("광장 사냥 - user: {}, enemy: {}, n: {}, exp: {}, ink: {}, level: {}", userId, enemyKey, n, exp, ink, t.level());
         return new HuntResult(true, status(t), exp, ink, t.level(), t.getEvolutionStage().name(), t.level() > levelBefore,
                 drop, 100 - t.getHunger(), t.getStrength());
     }

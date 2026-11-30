@@ -957,9 +957,17 @@ public class Tamagotchi {
      * 받은 경험치를 돌려준다. 못 하는 조건(TrainBlock)은 부르는 쪽이 먼저 확인한다
      */
     public int hunt() {
+        return hunt(HUNT_COST);
+    }
+
+    /**
+     * hunt() 와 같고, 포만감 · 파워는 cost 씩 쓴다 (가벼운 사냥은 몇 마리에 한 번만: EconomyRules.huntCost).
+     * cost 가 0이면 포만감 · 파워는 그대로고, 피로 · 경험치 · 마지막 트레이닝 시각은 똑같이 바뀐다
+     */
+    public int hunt(int cost) {
         ensureLevel();
         int exp = DebuffRules.trainingExp(isInEvolutionZone() ? 1 : 2, this.poopCount);
-        consumeForTraining(HUNT_COST, HUNT_COST);
+        consumeForTraining(cost, cost);
         addFatigue(HUNT_FATIGUE);
         this.lastTrainedAt = LocalDateTime.now();
         addExp(exp);
