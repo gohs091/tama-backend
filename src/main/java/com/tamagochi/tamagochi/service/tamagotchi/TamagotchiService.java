@@ -40,6 +40,7 @@ public class TamagotchiService {
     private final com.tamagochi.tamagochi.service.quest.StarterQuestService starterQuestService; // 첫걸음 퀘스트: 처음 해 본 것을 적는다
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder; // 사용자 수치용 기록: 부화 · 진화 · 다시 시작
     private final PetFormRecorder petFormRecorder; // 모습 기록: 부화 · 진화 때의 잉크 칸과 스탯 (pet_form)
+    private final PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 트레이닝 · 고기 · 알약 수 (pet_grow_day)
 
     /**
      * 한 판만큼 회복: 고기·알약을 각각 최대 4개(+12)까지 한꺼번에 먹이고, 실제로 먹인 만큼만 잉크를 받는다(최대 40).
@@ -56,7 +57,9 @@ public class TamagotchiService {
         if (plan.items() == 0) throw new IllegalStateException("포만감과 파워가 이미 가득 찼어요.");
         if (plan.meats() > 0) expeditionGuard.requireHomeToFeed(user); // 고기가 들어가는 회복은 탑 원정 중에 할 수 없다 (잉크를 받기 전에 확인)
         pointService.usePoint(user, plan.items() * ITEM_COST, idempotencyKey);
+        java.time.LocalDateTime starveBefore = tamagotchi.getHungryStartedAt(), exhaustBefore = tamagotchi.getStrengthEmptySince();
         tamagotchi.recover(plan);
+        petGrowRecorder.cared(user.getId(), tamagotchi, plan.meats(), plan.pills(), starveBefore, exhaustBefore);
         farmService.progress(user, com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest.MEAT, plan.meats());
         farmService.progress(user, com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest.PILL, plan.pills());
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.CARE);
@@ -83,7 +86,9 @@ public class TamagotchiService {
         pointService.usePoint(user, ITEM_COST, idempotencyKey);
 
         // 2. 먹이주기
+        java.time.LocalDateTime starveBefore = tamagotchi.getHungryStartedAt();
         tamagotchi.feed();
+        petGrowRecorder.cared(user.getId(), tamagotchi, 1, 0, starveBefore, null);
         farmService.progress(user, com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest.MEAT, 1);
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.CARE);
     }
@@ -327,6 +332,7 @@ public class TamagotchiService {
         if (painter) tamagotchi.claimExp(); // 화가 회원: 광고 없이 경험치 2배 (광고로 받던 몫을 바로 받는다)
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore); // 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
         petFormRecorder.record(user.getId(), tamagotchi);
+        petGrowRecorder.trained(user.getId(), tamagotchi);
 
         // 완성작의 트레이닝 결과는 프로모션 대상 여부를 판정한다 (꺼져 있으면 null)
         PromotionOutcome promotion = tamagotchi.getEvolutionStage() == EvolutionStage.ADULT
@@ -394,7 +400,9 @@ public class TamagotchiService {
         pointService.usePoint(user, ITEM_COST, idempotencyKey);
 
         // 스트렝스 증가
+        java.time.LocalDateTime exhaustBefore = tamagotchi.getStrengthEmptySince();
         tamagotchi.addStrength(Tamagotchi.PILL_AMOUNT);
+        petGrowRecorder.cared(user.getId(), tamagotchi, 0, 1, null, exhaustBefore);
         farmService.progress(user, com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest.PILL, 1);
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.CARE);
 
