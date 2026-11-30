@@ -71,6 +71,7 @@ jobs:
             ATTENDANCE_ENABLED=${{ vars.ATTENDANCE_ENABLED }}
             INK_QUEST_ENABLED=${{ vars.INK_QUEST_ENABLED }}
             IMAGE_INK_STYLE=${{ vars.IMAGE_INK_STYLE }}
+            DUEL_ENABLED=${{ vars.DUEL_ENABLED }}
             PUSH_ENABLED=${{ vars.PUSH_ENABLED }}
             PUSH_CODES=${{ vars.PUSH_CODES }}
             PUSH_AGREEMENT_CODE=${{ vars.PUSH_AGREEMENT_CODE }}
