@@ -19,6 +19,7 @@ import java.util.List;
 /**
  * 하루 칸(daily_play): 유저 · 한국 날짜마다 사냥 · 스파링 · 먹이기 수. 오늘은 서버 시계(Clock 빈, Asia/Seoul)의 날짜다.
  *
+ * 올리기는 한 문장의 upsert 다 (DailyPlayRepository.bump*: 첫 올리기가 겹쳐도 MySQL 갭 잠금 교착이 없다).
  * 부르는 자리의 규칙: 끄적이 · 지갑 엔티티를 고치기 전에 부른다 (네이티브 쿼리는 쌓인 변경을 먼저 flush 한다.
  * 늘 하루 칸 → 끄적이 → 지갑 순으로 잠그게 한다). addHunt · addSpar 는 예외를 삼키지 않는다 — 수가 틀리면 상한이 틀리니,
  * 실패하면 그 한 마리 · 한 판이 통째로 되돌려진다.
@@ -50,11 +51,7 @@ public class DailyPlayService {
     @Transactional
     public int addHunt(long userId) {
         LocalDate day = today();
-        LocalDateTime now = LocalDateTime.now(clock);
-        if (repository.addHunts(userId, day, 1, now) == 0) {
-            repository.open(userId, day, now);
-            repository.addHunts(userId, day, 1, now);
-        }
+        repository.bumpHunts(userId, day, 1, LocalDateTime.now(clock));
         return repository.hunts(userId, day);
     }
 
@@ -62,11 +59,7 @@ public class DailyPlayService {
     @Transactional
     public int addSpar(long userId) {
         LocalDate day = today();
-        LocalDateTime now = LocalDateTime.now(clock);
-        if (repository.addSpars(userId, day, 1, now) == 0) {
-            repository.open(userId, day, now);
-            repository.addSpars(userId, day, 1, now);
-        }
+        repository.bumpSpars(userId, day, 1, LocalDateTime.now(clock));
         return repository.spars(userId, day);
     }
 
@@ -92,13 +85,7 @@ public class DailyPlayService {
 
     private void writeCares(long userId, LocalDate day, int n) {
         try {
-            separate.executeWithoutResult(status -> {
-                LocalDateTime now = LocalDateTime.now(clock);
-                if (repository.addCares(userId, day, n, now) == 0) {
-                    repository.open(userId, day, now);
-                    repository.addCares(userId, day, n, now);
-                }
-            });
+            separate.executeWithoutResult(status -> repository.bumpCares(userId, day, n, LocalDateTime.now(clock)));
         } catch (RuntimeException e) {
             log.warn("하루 칸 먹이기 세기 실패 - user: {}, n: {}", userId, n, e);
         }
