@@ -116,7 +116,7 @@ public final class DuelRules {
     /** 스티커 규칙 (모르는 id 면 예외: 가방은 판정이 아는 스티커만 들고 와야 한다) */
     public static CardRule card(String id) {
         CardRule c = CARDS.get(id);
-        if (c == null) throw new IllegalArgumentException("판정이 모르는 스티커: " + id);
+        if (c == null) throw new IllegalArgumentException("판정이 모르는 계책: " + id);
         return c;
     }
 

@@ -14,12 +14,12 @@ public final class DuelEffects {
 
     /** 틀 이름 (임시. 화면에도 이 이름을 쓴다) */
     public static final Map<String, String> FX_NAMES = DuelRules.nullSafe(Map.ofEntries(
-            Map.entry("fam-bane", "천적 계열"), Map.entry("fam-shield", "계열 막이"), Map.entry("body-lock", "몸 스티커 막기"),
+            Map.entry("fam-bane", "천적 계열"), Map.entry("fam-shield", "계열 막이"), Map.entry("body-lock", "몸 계책 막기"),
             Map.entry("region-rival", "맞수 진영"), Map.entry("type-bane", "타입 사냥"), Map.entry("stage-bane", "단계 사냥"),
             Map.entry("evo-heal", "진화 회복"), Map.entry("win-heal", "승리 회복"), Map.entry("soft-fall", "덜 잃기"), Map.entry("thorns", "가시"),
-            Map.entry("bounce-back", "오뚝이"), Map.entry("regrow", "새순"), Map.entry("sticker-damp", "스티커 김 빼기"),
-            Map.entry("status-touch", "묻히기"), Map.entry("status-proof", "끄떡없음"), Map.entry("sticker-seal", "스티커 봉인"),
-            Map.entry("sticker-burn", "스티커 태우기"), Map.entry("sticker-buddy", "단짝 스티커"), Map.entry("sticker-boost", "스티커 키우기"),
+            Map.entry("bounce-back", "오뚝이"), Map.entry("regrow", "새순"), Map.entry("sticker-damp", "계책 김 빼기"),
+            Map.entry("status-touch", "묻히기"), Map.entry("status-proof", "끄떡없음"), Map.entry("sticker-seal", "계책 봉인"),
+            Map.entry("sticker-burn", "계책 태우기"), Map.entry("sticker-buddy", "단짝 계책"), Map.entry("sticker-boost", "계책 키우기"),
             Map.entry("pierce", "뚫기"), Map.entry("fav-skill", "좋아하는 기술"), Map.entry("type-shift", "타입 바꾸기"),
             Map.entry("counter", "받아치기"), Map.entry("first-strike", "기습"), Map.entry("last-snack", "비상 간식"),
             Map.entry("doodle-dodge", "숨 고르기"), Map.entry("coin-flip", "동전 던지기"), Map.entry("jackpot", "대박")));

@@ -91,8 +91,8 @@ public final class DuelEffectText {
             case "bounce-back": return "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 " + x + " 덜 냄)";
             case "regrow": return "이 모습이면 " + nz(f.n()) + "턴째부터 턴마다 기운이 돋아요 (하트 +" + x + ")";
             case "sticker-damp":
-                return "0".equals(f.ratio()) ? "상대가 스티커로 올린 힘이 나한테는 안 통해요"
-                        : "상대가 스티커로 올린 힘을 " + euRo(or(RATIO_WORDS.get(or(f.ratio(), "")), or(f.ratio(), ""))) + " 줄여요";
+                return "0".equals(f.ratio()) ? "상대가 계책으로 올린 힘이 나한테는 안 통해요"
+                        : "상대가 계책으로 올린 힘을 " + euRo(or(RATIO_WORDS.get(or(f.ratio(), "")), or(f.ratio(), ""))) + " 줄여요";
             case "status-touch": {
                 String s = or(STATUS_WORDS.get(or(f.status(), "")), or(f.status(), ""));
                 String once = f.turns() != null && f.turns() == 1 ? " (한 턴 동안)" : "";
@@ -106,7 +106,7 @@ public final class DuelEffectText {
             }
             case "sticker-burn": {
                 String c = card(f.sticker());
-                String what = "any".equals(f.sticker()) ? "가방 맨 뒤 스티커를" : "가방의 '" + c + "'" + (jong(c) != 0 ? "을" : "를");
+                String what = "any".equals(f.sticker()) ? "가방 맨 뒤 계책을" : "가방의 '" + c + "'" + (jong(c) != 0 ? "을" : "를");
                 return "질 것 같은 턴에 " + what + " 버리고 크게 한 방! (위력 +" + x + ", 한 판에 한 번)";
             }
             case "sticker-buddy": {
@@ -114,7 +114,7 @@ public final class DuelEffectText {
                 return "가방에 '" + c + "'" + iGa(c) + " 있으면 더 세져요 (위력 +" + x + ")";
             }
             case "sticker-boost": {
-                if ("any".equals(f.sticker())) return "cd".equals(f.how()) ? "내 스티커들이 한 턴씩 덜 쉬어요" : "횟수가 정해진 내 스티커를 한 번씩 더 쓸 수 있어요";
+                if ("any".equals(f.sticker())) return "cd".equals(f.how()) ? "내 계책들이 한 턴씩 덜 쉬어요" : "횟수가 정해진 내 계책을 한 번씩 더 쓸 수 있어요";
                 String c = card(f.sticker());
                 return "cd".equals(f.how()) ? "내 '" + c + "'" + iGa(c) + " 한 턴 덜 쉬어요" : "내 '" + c + "'" + (jong(c) != 0 ? "을" : "를") + " 한 번 더 쓸 수 있어요";
             }

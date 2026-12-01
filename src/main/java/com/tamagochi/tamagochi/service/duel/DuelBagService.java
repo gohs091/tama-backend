@@ -104,16 +104,16 @@ public class DuelBagService {
         for (String p : pockets) clean.add(p == null || p.isBlank() ? null : p.trim());
         for (String id : clean) {
             if (id != null && catalog.sticker(id).isEmpty()) {
-                throw new CodedException("UNKNOWN_STICKER", "없는 스티커예요.");
+                throw new CodedException("UNKNOWN_STICKER", "없는 계책이에요.");
             }
         }
         Set<String> owned = stockRepository.findByUserId(userId).stream().map(StickerStock::getStickerId).collect(Collectors.toSet());
         Map<String, Integer> count = new HashMap<>();
         for (String id : clean) {
             if (id == null) continue;
-            if (!owned.contains(id)) throw new CodedException("NOT_OWNED", "가지지 않은 스티커는 넣을 수 없어요.");
+            if (!owned.contains(id)) throw new CodedException("NOT_OWNED", "가지지 않은 계책은 넣을 수 없어요.");
             if (count.merge(id, 1, Integer::sum) > OWNED_PER_STICKER) {
-                throw new CodedException("TOO_MANY", "같은 스티커는 가진 수만큼만 넣을 수 있어요.");
+                throw new CodedException("TOO_MANY", "같은 계책은 가진 수만큼만 넣을 수 있어요.");
             }
         }
         return clean;

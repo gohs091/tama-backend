@@ -320,16 +320,16 @@ public final class StickerCatalog {
             if (!arr.isArray() || arr.isEmpty()) throw new IllegalStateException(where + ".stickers." + k + " 는 비어 있지 않은 배열이어야 해요");
             for (JsonNode e : arr) {
                 Sticker s = e.isTextual() ? byId.get(e.asText()) : null;
-                if (s == null) throw new IllegalStateException(where + " 에 없는 스티커가 있어요: " + e);
+                if (s == null) throw new IllegalStateException(where + " 에 없는 계책이 있어요: " + e);
                 if (s.tier() != t) throw new IllegalStateException(where + " 의 " + s.id() + " 는 stickers.json 에서 " + s.tier() + " 인데 " + t + " 칸에 있어요");
-                if (!listed.add(s.id())) throw new IllegalStateException(where + " 에 같은 스티커가 두 번 있어요: " + s.id());
+                if (!listed.add(s.id())) throw new IllegalStateException(where + " 에 같은 계책이 두 번 있어요: " + s.id());
             }
         }
         List<Sticker> pool = all.stream().filter(s -> listed.contains(s.id())).toList();   // 풀은 스티커 표의 순서로
         for (StickerTier t : odds.keySet()) {
-            if (pool.stream().noneMatch(s -> s.tier() == t)) throw new IllegalStateException(where + " 에 " + t + " 등급 스티커가 하나도 없어요");
+            if (pool.stream().noneMatch(s -> s.tier() == t)) throw new IllegalStateException(where + " 에 " + t + " 등급 계책이 하나도 없어요");
         }
-        if (noRepeat && pool.size() < size) throw new IllegalStateException(where + " 의 스티커가 한 봉지(size)보다 적어요");
+        if (noRepeat && pool.size() < size) throw new IllegalStateException(where + " 의 계책이 한 봉지(size)보다 적어요");
 
         Pity pity = null;
         if (n.has("pity") && !n.get("pity").isNull()) {
@@ -393,8 +393,8 @@ public final class StickerCatalog {
         List<Sticker> list = new ArrayList<>();
         for (JsonNode e : arr) {
             Sticker s = e.isTextual() ? byId.get(e.asText()) : null;
-            if (s == null) throw new IllegalStateException(where + " 에 없는 스티커가 있어요: " + e);
-            if (list.contains(s)) throw new IllegalStateException(where + " 에 같은 스티커가 두 번 있어요: " + s.id());
+            if (s == null) throw new IllegalStateException(where + " 에 없는 계책이 있어요: " + e);
+            if (list.contains(s)) throw new IllegalStateException(where + " 에 같은 계책이 두 번 있어요: " + s.id());
             list.add(s);
         }
         Map<String, Integer> coupons = new LinkedHashMap<>();

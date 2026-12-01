@@ -188,7 +188,7 @@ class StickerCatalogTest {
 
         ObjectNode e = read(StickerCatalog.PACKS);
         ((com.fasterxml.jackson.databind.node.ArrayNode) forestOf(e).get("stickers").get("STAR")).add("nope");
-        assertThatThrownBy(() -> StickerCatalog.parse(stickers, e)).hasMessageContaining("없는 스티커");
+        assertThatThrownBy(() -> StickerCatalog.parse(stickers, e)).hasMessageContaining("없는 계책");
 
         ObjectNode f = read(StickerCatalog.PACKS);
         forestOf(f).put("inkDailyCap", 0);
