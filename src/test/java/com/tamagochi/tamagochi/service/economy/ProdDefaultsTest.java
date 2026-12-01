@@ -53,6 +53,7 @@ class ProdDefaultsTest {
         EXPECTED.put("STICKER_OPEN_ENABLED", "false");   // 2026-12-01: 봉지 뜯기는 끈다 (토스에서는 유료 뽑기를 팔지 않는다)
         EXPECTED.put("DUEL_FRIENDLY_ENABLED", "false");  // 2026-12-01: 광장 1대1 카드 듀얼은 앱 화면이 나온 뒤 켠다
         EXPECTED.put("DUEL_LEAGUE_ENABLED", "false");    // 2026-12-01: 매일 카드 듀얼 대회도 앱 화면이 나온 뒤 켠다
+        EXPECTED.put("DUEL_PUBLIC_FINAL_ENABLED", "true");   // 2026-12-02: 지난 대회 결승을 누구나 다시 보기 (대회가 꺼져 있으면 쓰이지 않는다)
         EXPECTED.put("LEAGUE_PRIZE_INK", "1000");        // 2026-12-01: 매일 대회 우승 보상 (대회가 꺼져 있으면 쓰이지 않는다)
         EXPECTED.put("LEAGUE_PRIZE_RED_INK", "10");
     }

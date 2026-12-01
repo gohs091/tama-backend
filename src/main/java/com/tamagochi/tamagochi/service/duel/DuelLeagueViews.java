@@ -38,6 +38,19 @@ public final class DuelLeagueViews {
     public record LeaguePlayer(int no, String nickname, String petName, Integer grown, Integer rank, int wins, int losses, int byes, int diff,
                                int swissRank, int seed, boolean me) {}
 
+    /**
+     * 지난 결승 다시 보기 (GET /api/duel/league/final/latest, final-replay-api-note.md): 판 보기(DuelViews.MatchView)와 같은 이름 · 같은 꼴의 칸에 둘을 더했다.
+     * you 는 우승자 쪽(won 은 늘 true), foe 는 준우승자, player 는 you 쪽 사람 (foe 와 같은 꼴). match 는 두 쪽 가방을 다 가렸다 (그 판에서 켜진 계책만).
+     * league 는 어느 대회의 어느 판인지
+     */
+    public record PublicFinal(long matchId, String kind, int you, String rule, LocalDateTime createdAt, DuelViews.Foe foe, boolean won,
+                              DuelViews.MatchResult result, boolean replayable,
+                              com.tamagochi.tamagochi.domain.duel.engine.DuelMatchView.Match match,
+                              DuelViews.Foe player, FinalOf league) {}
+
+    /** 결승이 나온 대회: 날 · 회차 · 인원 · 진행 방식, stage FINAL(결선 마지막 판) · LEAGUE(3 ~ 4명 리그라 결선이 없어 1위와 2위가 맞붙은 판) */
+    public record FinalOf(long leagueId, LocalDate day, int round, Integer entrants, String format, String stage, LocalDateTime finishedAt) {}
+
     /** 대진 한 줄 (a · b · winner 는 참가자 번호, b null 은 부전승). life 는 화면 하트 [a, b] */
     public record LeagueGameView(String stage, int round, int table, Integer a, Integer b, Integer winner, Long matchId, int[] life) {}
 }

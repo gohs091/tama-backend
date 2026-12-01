@@ -45,6 +45,11 @@ public final class DuelMatchMask {
         return out;
     }
 
+    /** 판에 끼지 않은 사람이 받는 모양: 두 쪽 가방 · 작전을 다 가린다 (턴 기록은 그대로라 어느 쪽도 그 판에서 켜진 계책만 보인다) */
+    public static DuelMatchView.Match forSpectator(DuelMatchView.Match m) {
+        return forViewer(forViewer(m, 0), 1);
+    }
+
     /** viewer(0 · 1) 가 받는 모양: 상대 쪽 가방 · 작전을 가린다 */
     public static DuelMatchView.Match forViewer(DuelMatchView.Match m, int viewer) {
         int foe = 1 - viewer;
