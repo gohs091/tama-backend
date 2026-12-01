@@ -80,7 +80,7 @@ public class DuelMatchService {
 
     /** 두 사람으로 한 판 (a 가 앞자리). 둘 다 ready 여야 한다 */
     public Outcome play(Entrant a, Entrant b, int seed) {
-        if (!a.ready() || !b.ready()) throw new IllegalArgumentException("듀얼에 나갈 수 없는 쪽이 있다");
+        if (!a.ready() || !b.ready()) throw new IllegalArgumentException("겨루기에 나갈 수 없는 쪽이 있다");
         return play(a.player(), b.player(), face(a.name()), face(b.name()), seed);
     }
 
