@@ -74,6 +74,8 @@ jobs:
             DUEL_ENABLED=${{ vars.DUEL_ENABLED }}
             DUEL_FRIENDLY_ENABLED=${{ vars.DUEL_FRIENDLY_ENABLED }}
             DUEL_LEAGUE_ENABLED=${{ vars.DUEL_LEAGUE_ENABLED }}
+            LEAGUE_PRIZE_INK=${{ vars.LEAGUE_PRIZE_INK }}
+            LEAGUE_PRIZE_RED_INK=${{ vars.LEAGUE_PRIZE_RED_INK }}
             PUSH_ENABLED=${{ vars.PUSH_ENABLED }}
             PUSH_CODES=${{ vars.PUSH_CODES }}
             PUSH_AGREEMENT_CODE=${{ vars.PUSH_AGREEMENT_CODE }}

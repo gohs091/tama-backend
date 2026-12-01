@@ -71,6 +71,25 @@ public class DuelLeague {
     @Column(name = "finished_at")
     private LocalDateTime finishedAt;
 
+    /**
+     * 우승 보상 (끝날 때 정한다): 받을 신청 줄 · 검은 잉크 · 붉은 잉크 · 상태.
+     * prize_state: PENDING(줄 것) → PAID(줬다) · SKIPPED(받는 사람이 없거나 지갑이 없어 못 줌, prize_note 에 까닭). 보상이 없던 대회는 null
+     */
+    @Column(name = "prize_entry_id")
+    private Long prizeEntryId;
+    @Column(name = "prize_ink")
+    private Integer prizeInk;
+    @Column(name = "prize_red_ink")
+    private Integer prizeRedInk;
+    @Column(name = "prize_state", length = 10)
+    private String prizeState;
+    @Column(name = "prize_note", length = 20)
+    private String prizeNote;
+    @Column(name = "prize_at")
+    private LocalDateTime prizeAt;
+
+    public static final String PRIZE_PENDING = "PENDING", PRIZE_PAID = "PAID", PRIZE_SKIPPED = "SKIPPED";
+
     public DuelLeague(LocalDate leagueDay, int roundNo, long seed, int cap, LocalDateTime startsAt, LocalDateTime now) {
         this.leagueDay = leagueDay;
         this.roundNo = roundNo;
@@ -105,6 +124,30 @@ public class DuelLeague {
     public void finish(LocalDateTime now) {
         this.status = DONE;
         this.finishedAt = now;
+    }
+
+    /** 우승 보상을 정해 둔다 (준 것은 아니다). 둘 다 0 이면 보상 없음 */
+    public void prize(Long winnerEntryId, int ink, int redInk) {
+        if (ink <= 0 && redInk <= 0) return;
+        this.prizeEntryId = winnerEntryId;
+        this.prizeInk = Math.max(0, ink);
+        this.prizeRedInk = Math.max(0, redInk);
+        this.prizeState = PRIZE_PENDING;
+    }
+
+    public boolean prizePending() {
+        return PRIZE_PENDING.equals(prizeState);
+    }
+
+    public void prizePaid(LocalDateTime now) {
+        this.prizeState = PRIZE_PAID;
+        this.prizeAt = now;
+    }
+
+    public void prizeSkipped(String why, LocalDateTime now) {
+        this.prizeState = PRIZE_SKIPPED;
+        this.prizeNote = why;
+        this.prizeAt = now;
     }
 
     public void fail(LocalDateTime now) {

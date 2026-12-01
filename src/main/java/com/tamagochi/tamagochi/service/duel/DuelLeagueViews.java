@@ -16,14 +16,20 @@ public final class DuelLeagueViews {
     public record LeagueToday(LocalDate day, int round, Long leagueId, String status, int cap, int count, LocalDateTime startsAt,
                               boolean entered, boolean canEnter, String need, List<LeagueRecent> recent) {}
 
-    /** 내가 신청했던 대회 하나: status RUNNING · DONE · CANCELLED(reason TOO_FEW) · FAILED, rank 내 마지막 순위, dropped 출발 때 내가 빠진 까닭 */
+    /** 내가 신청했던 대회 하나: status RUNNING · DONE · CANCELLED(reason TOO_FEW) · FAILED, rank 내 마지막 순위, dropped 출발 때 내가 빠진 까닭, prize 내가 우승해 받은(받을) 보상 (아니면 null) */
     public record LeagueRecent(long leagueId, LocalDate day, int round, String status, String reason, Integer entrants, Integer rank,
-                               String dropped, LocalDateTime startedAt) {}
+                               String dropped, LocalDateTime startedAt, LeaguePrize prize) {}
 
-    /** 대회 결과 (GET /api/duel/league/result). me 는 이 대회 안의 내 번호 (안 나갔으면 null) */
+    /** 대회 결과 (GET /api/duel/league/result). me 는 이 대회 안의 내 번호 (안 나갔으면 null), prize 우승 보상 */
     public record LeagueResult(long leagueId, LocalDate day, int round, String status, String reason, LocalDateTime startedAt,
                                LocalDateTime finishedAt, LeagueFormat format, Integer entrants, Integer me, List<LeaguePlayer> players,
-                               List<LeagueGameView> games, List<Long> myMatches) {}
+                               List<LeagueGameView> games, List<Long> myMatches, LeaguePrize prize) {}
+
+    /**
+     * 우승 보상: winner 우승자의 대회 안 번호, ink 검은 잉크 · redInk 붉은 잉크, state PAID(줬다) · PENDING(곧 준다) · SKIPPED(받는 사람 · 지갑이 없어 못 줌).
+     * 보상이 없던 대회(끝나지 않았거나 열리지 않음)는 prize 가 null
+     */
+    public record LeaguePrize(Integer winner, int ink, int redInk, String state) {}
 
     /** kind FINAL_ONLY · ROUND_ROBIN · SWISS, 스위스 판 수, 결선에 오르는 수 */
     public record LeagueFormat(String kind, Integer swissRounds, Integer cut) {}

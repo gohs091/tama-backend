@@ -73,6 +73,23 @@ public class PointService {
             throw new IllegalStateException("이미 처리된 요청입니다.");
         }
 
+        return credit(user, amount, idempotencyKey, redInk);
+    }
+
+    /**
+     * 서버가 정한 지급을 키 하나에 한 번만 (예: 대회 우승 보상). 이미 그 키로 준 내역이 있으면 아무것도 하지 않고 false.
+     * earn 과 같은 지갑 · 내역 길을 쓰되 Redis 1차 필터는 거치지 않는다: 부른 쪽의 트랜잭션이 되돌려지면 같은 키로 다시 줄 수 있어야 해서다
+     * (키는 내역 표에서 유일하므로 두 번 들어가지 않는다). 지갑이 없으면 IllegalStateException.
+     */
+    @Transactional
+    public boolean earnOnce(User user, int amount, String idempotencyKey, boolean redInk) {
+        if (pointTransactionRepository.findByIdempotencyKey(idempotencyKey).isPresent()) return false;
+        credit(user, amount, idempotencyKey, redInk);
+        return true;
+    }
+
+    /** 지갑에 더하고 내역을 남긴다 (중복 확인은 부르는 쪽이 했다) */
+    private PointTransaction credit(User user, int amount, String idempotencyKey, boolean redInk) {
         // 3. 포인트 지갑 잔액 증가 (낙관적 락으로 동시성 제어)
         PointWallet wallet = pointWalletRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalStateException("지갑이 존재하지 않습니다."));

@@ -63,6 +63,8 @@ tamagotchi:
     enabled: ${DUEL_ENABLED:false}  # 가방(/api/duel/bag)은 스티커(tamagotchi.sticker.enabled)도 켜져 있어야 있다
     friendly-enabled: ${DUEL_FRIENDLY_ENABLED:true}   # 광장 1대1(친선, duel-pvp-api-note.md 3장). 듀얼도 켜져 있어야 한다. 꺼져 있으면 광장이 듀얼 메시지를 무시한다. 운영 기본은 끔
     league-enabled: ${DUEL_LEAGUE_ENABLED:true}       # 매일 대회(duel-pvp-api-note.md 4장). 듀얼도 켜져 있어야 한다. 꺼져 있으면 /api/duel/league/** 가 없고 밤 9시에도 아무것도 돌지 않는다. 운영 기본은 끔
+    league-prize-ink: ${LEAGUE_PRIZE_INK:1000}       # 매일 대회 우승 보상(우승자 한 명): 검은 잉크. 0 이면 안 준다
+    league-prize-red-ink: ${LEAGUE_PRIZE_RED_INK:10}  # 매일 대회 우승 보상: 붉은 잉크. 0 이면 안 준다
   iap:
     verify: skip                   # 로컬 개발 전용: 주문 검증을 건너뜀. 운영은 toss
 
