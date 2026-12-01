@@ -124,9 +124,9 @@ class StickerCatalogTest {
     }
 
     @Test
-    @DisplayName("값 셋(잉크 500 · 붉은 잉크 1 · 쿠폰 1), 잉크 하루 상한 없음, 1 · 5봉지, 천장 10봉지 뒤 둘째 장, 판 번호 4")
+    @DisplayName("값 셋(잉크 500 · 붉은 잉크 1 · 쿠폰 1), 잉크 하루 상한 없음, 1 · 5봉지, 천장 10봉지 뒤 둘째 장, 판 번호 5")
     void pricesAndRules() {
-        assertThat(catalog.version()).isEqualTo(4);
+        assertThat(catalog.version()).isEqualTo(5);
         assertThat(catalog.changedAt()).isNotNull();
         assertThat(forest.size()).isEqualTo(2);
         assertThat(forest.noRepeat()).isTrue();
@@ -142,13 +142,13 @@ class StickerCatalogTest {
     }
 
     @Test
-    @DisplayName("광장 덤: 쿠폰 0.4% · 스티커 0.1%, 하루 한 장씩")
+    @DisplayName("광장 덤 (5판): 쿠폰은 떨어지지 않는다(0% · 하루 0) · 스티커 3% · 하루 3장")
     void huntRules() {
         StickerCatalog.HuntRules h = catalog.hunt();
-        assertThat(h.couponChance()).isEqualByComparingTo("0.004");
-        assertThat(h.stickerChance()).isEqualByComparingTo("0.001");
-        assertThat(h.couponDailyCap()).isEqualTo(1);
-        assertThat(h.stickerDailyCap()).isEqualTo(1);
+        assertThat(h.couponChance()).isEqualByComparingTo("0");
+        assertThat(h.stickerChance()).isEqualByComparingTo("0.03");
+        assertThat(h.couponDailyCap()).isZero();
+        assertThat(h.stickerDailyCap()).isEqualTo(3);
         assertThat(h.couponPack()).isEqualTo("forest");
         assertThat(h.stickerFrom()).isEqualTo("forest");
     }

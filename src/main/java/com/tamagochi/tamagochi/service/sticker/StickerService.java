@@ -454,24 +454,30 @@ public class StickerService {
      * 걸린 덤을 넣는다: coupon 이면 couponPack 의 쿠폰 한 장(하루 couponDailyCap 까지), sticker 면 stickerFrom 봉지의 한 장씩 확률로
      * 스티커 한 장(하루 stickerDailyCap 까지, 천장 세기는 건드리지 않는다). 둘 다 상한이면 아무것도 쓰지 않고 null.
      * DB 일은 모두 새 트랜잭션 안에서 한다: 사냥의 트랜잭션에 끼어든 읽기가 실패하면 사냥까지 되돌려지기 때문이다.
+     * 하루 상한은 지갑 줄을 잠근 뒤 다시 센다. 같은 사람의 덤은 이 잠금으로 한 줄로 서고, 잠그기 전에 무엇도 읽지 않은 트랜잭션에서
+     * 세므로(MySQL REPEATABLE READ 는 첫 읽기 때 본 것을 끝까지 본다) 앞사람이 넣고 커밋한 줄까지 센다.
      * pick: 스티커라면 어느 것인지 굴린 값
      */
     public StickerHuntDrop huntDrop(long userId, String enemy, boolean coupon, boolean sticker, double pick, Integer killNo) {
         StickerCatalog.HuntRules rules = catalog.hunt();
+        // 잠그기 전에 먼저 본다(따로 짧은 트랜잭션): 줄 게 없으면 잠그지도 쓰지도 않는다
+        Boolean any = newTx.execute(st -> (coupon && huntCouponsToday(userId) < rules.couponDailyCap())
+                || (sticker && huntStickersToday(userId) < rules.stickerDailyCap()));
+        if (!Boolean.TRUE.equals(any)) return null;
         return newTx.execute(st -> {
-            // 잠그기 전에 먼저 본다: 줄 게 없으면 쓰지 않는다
+            // 기다리지 않고 잠근다(NOWAIT): 같은 사람이 잉크로 봉지를 뜯는 중이면 그쪽은 이 사냥의 지갑 줄을 기다리고 있을 수 있어
+            // 여기서 기다리면 서로 기다린다. 잠겨 있으면 이번 한 마리 몫은 건너뛴다(예외 → 부른 쪽이 로그만 남긴다)
+            // 이 트랜잭션의 첫 일이 잠금이어야 한다: 아래 세기가 잠근 뒤의 모습을 본다
+            StickerAccount account = accountRepository.tryLockByUserId(userId)
+                    .orElseGet(() -> accountRepository.saveAndFlush(new StickerAccount(userId)));
             boolean giveCoupon = coupon && huntCouponsToday(userId) < rules.couponDailyCap();
             boolean giveSticker = sticker && huntStickersToday(userId) < rules.stickerDailyCap();
             if (!giveCoupon && !giveSticker) return null;
-            // 기다리지 않고 잠근다(NOWAIT): 같은 사람이 잉크로 봉지를 뜯는 중이면 그쪽은 이 사냥의 지갑 줄을 기다리고 있을 수 있어
-            // 여기서 기다리면 서로 기다린다. 잠겨 있으면 이번 한 마리 몫은 건너뛴다(예외 → 부른 쪽이 로그만 남긴다)
-            StickerAccount account = accountRepository.tryLockByUserId(userId)
-                    .orElseGet(() -> accountRepository.saveAndFlush(new StickerAccount(userId)));
             Instant now = clock.instant();
             String foe = enemy == null ? null : enemy.length() <= 40 ? enemy : enemy.substring(0, 40);
             StickerHuntDrop.Coupon c = null;
             StickerHuntDrop.Sticker s = null;
-            if (giveCoupon && huntCouponsToday(userId) < rules.couponDailyCap()) {
+            if (giveCoupon) {
                 StickerPackStock stock = packStock(userId, rules.couponPack());
                 stock.addCoupons(1);
                 grantRepository.save(new StickerPackGrant(userId, rules.couponPack(), 1, PackGrantReason.HUNT,
@@ -479,7 +485,7 @@ public class StickerService {
                 c = new StickerHuntDrop.Coupon(rules.couponPack(), stock.getCoupons());
                 log.info("광장 덤: 봉지 쿠폰 - user: {}, enemy: {}, pack: {}, coupons: {}", userId, enemy, rules.couponPack(), stock.getCoupons());
             }
-            if (giveSticker && huntStickersToday(userId) < rules.stickerDailyCap()) {
+            if (giveSticker) {
                 Pack pool = catalog.pack(rules.stickerFrom()).orElseThrow();
                 Sticker one = StickerPackRoller.pickOne(pool, pick);
                 Map<String, StickerStock> owned = owned(userId);

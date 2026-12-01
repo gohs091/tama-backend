@@ -85,7 +85,7 @@ public final class StickerCatalog {
 
     /**
      * 광장 사냥의 덤 (한 마리마다 따로 굴린다): couponChance 로 couponPack 의 쿠폰 한 장(하루 couponDailyCap 장까지),
-     * stickerChance 로 stickerFrom 봉지의 한 장씩 확률로 스티커 한 장(하루 stickerDailyCap 장까지).
+     * stickerChance 로 stickerFrom 봉지의 한 장씩 확률로 스티커 한 장(하루 stickerDailyCap 장까지). 상한이 0 이면 그 덤은 주지 않는다.
      * 실제로 굴리는지는 설정(tamagotchi.sticker.hunt-enabled, 기본 false)이 정한다: 꺼져 있으면 확률은 0 이다
      */
     public record HuntRules(BigDecimal couponChance, String couponPack, int couponDailyCap,
@@ -440,7 +440,7 @@ public final class StickerCatalog {
         String stickerFrom = text(n, "stickerFrom", where);
         if (!packs.containsKey(couponPack)) throw new IllegalStateException(where + ".couponPack 이 없는 봉지예요: " + couponPack);
         if (!packs.containsKey(stickerFrom)) throw new IllegalStateException(where + ".stickerFrom 이 없는 봉지예요: " + stickerFrom);
-        return new HuntRules(cc, couponPack, positiveInt(n, "couponDailyCap", where), sc, stickerFrom, positiveInt(n, "stickerDailyCap", where));
+        return new HuntRules(cc, couponPack, nonNegativeInt(n, "couponDailyCap", where), sc, stickerFrom, nonNegativeInt(n, "stickerDailyCap", where));
     }
 
     private static BigDecimal chanceValue(JsonNode n, String field, String where) {
