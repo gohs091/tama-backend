@@ -271,7 +271,7 @@ public class StickerService {
                     }).toList();
             BigDecimal tc = StickerCatalog.tierChance(p, t);
             StickerCatalog.Tier tv = catalog.tier(t);
-            tiers.add(new TierOdds(t.name(), tv.name() + " 스티커", tv.emoji(), tc.stripTrailingZeros(), StickerCatalog.percent(tc), one.size(), one));
+            tiers.add(new TierOdds(t.name(), tv.name() + " 계책", tv.emoji(), tc.stripTrailingZeros(), StickerCatalog.percent(tc), one.size(), one));
         }
         PityView pity = p.pity() == null ? null : new PityView(p.pity().tier().name(), p.pity().after(), p.pity().slot(),
                 sinceTop, sinceTop >= p.pity().after());
@@ -281,27 +281,27 @@ public class StickerService {
     /** "무엇이 나오나요" 의 글 (설계 3판 2.1절의 다섯 줄). 숫자 · 이름은 모두 표에서 만든다 */
     List<String> rules(Pack p) {
         List<String> out = new ArrayList<>();
-        out.add("한 봉지에 스티커 " + count(p.size()) + " 장이 나와요. 확률은 한 장마다예요.");
+        out.add("한 봉지에 계책 " + count(p.size()) + " 장이 나와요. 확률은 한 장마다예요.");
         if (p.noRepeat() && p.size() > 1) {
             if (p.size() == 2) {
-                out.add("한 봉지 안에서는 같은 스티커가 두 번 나오지 않아요. 둘째 장은 첫 장으로 나온 스티커를 빼고, 남은 스티커 가운데 같은 비율로 나와요.");
+                out.add("한 봉지 안에서는 같은 계책이 두 번 나오지 않아요. 둘째 장은 첫 장으로 나온 계책을 빼고, 남은 계책 가운데 같은 비율로 나와요.");
             } else {
                 List<String> later = new ArrayList<>();
                 for (int i = 2; i <= p.size(); i++) later.add(ordinal(i));
-                out.add("한 봉지 안에서는 같은 스티커가 두 번 나오지 않아요. " + String.join(" · ", later)
-                        + " 장은 앞에서 나온 스티커를 빼고, 남은 스티커 가운데 같은 비율로 나와요.");
+                out.add("한 봉지 안에서는 같은 계책이 두 번 나오지 않아요. " + String.join(" · ", later)
+                        + " 장은 앞에서 나온 계책을 빼고, 남은 계책 가운데 같은 비율로 나와요.");
             }
         }
         if (p.pity() != null) {
-            String label = catalog.tier(p.pity().tier()).name() + " 스티커";
+            String label = catalog.tier(p.pity().tier()).name() + " 계책";
             String slot = ordinal(p.pity().slot());
             List<Sticker> top = p.contents().stream().filter(s -> s.tier() == p.pity().tier()).toList();
             String names = top.stream().map(Sticker::name).collect(Collectors.joining(" · "));
             String each = StickerCatalog.percent(BigDecimal.ONE.divide(BigDecimal.valueOf(top.size()), MathContext.DECIMAL64));
             String before = p.pity().slot() == 2 ? "첫 장이 " + catalog.tier(p.pity().tier()).name() + "면"
                     : "앞의 장에서 " + catalog.tier(p.pity().tier()).name() + "가 나왔으면";
-            out.add(count(p.pity().after()) + " 봉지를 뜯는 동안 " + label + "가 한 번도 안 나왔으면, 다음 봉지의 " + slot + " 장은 꼭 "
-                    + label + "예요. (그 " + slot + " 장은 " + names + josa(names, "이", "가") + " " + each + "씩이에요. "
+            out.add(count(p.pity().after()) + " 봉지를 뜯는 동안 " + label + "이 한 번도 안 나왔으면, 다음 봉지의 " + slot + " 장은 꼭 "
+                    + label + "이에요. (그 " + slot + " 장은 " + names + josa(names, "이", "가") + " " + each + "씩이에요. "
                     + before + " " + slot + " 장은 위 표대로예요.)");
         }
         List<PackPay> pays = List.of(PackPay.INK, PackPay.RED_INK, PackPay.COUPON).stream().filter(p.price()::containsKey).toList();
@@ -316,7 +316,7 @@ public class StickerService {
                 .filter(t -> p.tierOdds().containsKey(t))
                 .map(t -> (t == StickerTier.BASIC ? catalog.tier(t).name() : catalog.tier(t).emoji()) + " " + catalog.dust().dupeOf(t))
                 .collect(Collectors.joining(" · "));
-        out.add("이미 가진 스티커가 나오면 " + catalog.dust().name() + josa(catalog.dust().name(), "이", "가") + " 돼요. (" + dust + ")");
+        out.add("이미 가진 계책이 나오면 " + catalog.dust().name() + josa(catalog.dust().name(), "이", "가") + " 돼요. (" + dust + ")");
         return out;
     }
 
@@ -420,7 +420,7 @@ public class StickerService {
     /** 봉지에 든 스티커 가운데 없는 것을 별가루로 바꾼다 (선물에만 있는 스티커는 대상이 아니다) */
     public ExchangeResult exchange(User user, String stickerId, String requestId) {
         String rid = requestId(requestId);
-        Sticker sticker = catalog.sticker(stickerId).orElseThrow(() -> new CodedException("UNKNOWN_STICKER", "없는 스티커예요."));
+        Sticker sticker = catalog.sticker(stickerId).orElseThrow(() -> new CodedException("UNKNOWN_STICKER", "없는 계책이에요."));
         Long uid = user.getId();
         String ref = "dust-" + uid + "-" + rid;
         return locked(uid, account -> {
@@ -430,10 +430,10 @@ public class StickerService {
                 return new ExchangeResult(rid, true, head(s), catalog.dust().costOf(s.tier()), account.getDust(),
                         ownedCount(owned(uid)), catalog.stickers().size());
             }
-            if (catalog.packsContaining(sticker.id()).isEmpty()) throw new CodedException("NOT_EXCHANGEABLE", "봉지에 없는 스티커는 바꾸지 않아요.");
+            if (catalog.packsContaining(sticker.id()).isEmpty()) throw new CodedException("NOT_EXCHANGEABLE", "봉지에 없는 계책은 바꾸지 않아요.");
             int cost = catalog.dust().costOf(sticker.tier());
             if (stockRepository.findByUserIdAndStickerId(uid, sticker.id()).isPresent()) {
-                throw new CodedException("ALREADY_OWNED", "이미 가진 스티커예요.");
+                throw new CodedException("ALREADY_OWNED", "이미 가진 계책이에요.");
             }
             if (account.getDust() < cost) throw new CodedException("NOT_ENOUGH_DUST", catalog.dust().name() + "가 모자라요.");
             Map<String, StickerStock> owned = owned(uid);

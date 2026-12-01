@@ -530,7 +530,7 @@ public final class DuelCore {
                             blocked.get(o).add(at.get(o).get(Lo.indexOf(id)));
                         }
                         ev(i, "roar").card("roar").amount(offs.size());
-                        if (log) note.add(i == 0 ? "쿵쿵 포효: 상대의 붙어 있는 스티커 " + offs.size() + "장을 끔" : "상대의 쿵쿵 포효: 내 붙어 있는 스티커 " + offs.size() + "장이 꺼짐");
+                        if (log) note.add(i == 0 ? "쿵쿵 포효: 상대의 붙어 있는 계책 " + offs.size() + "장을 끔" : "상대의 쿵쿵 포효: 내 붙어 있는 계책 " + offs.size() + "장이 꺼짐");
                     }
                 }
             }
