@@ -73,6 +73,7 @@ jobs:
             IMAGE_INK_STYLE=${{ vars.IMAGE_INK_STYLE }}
             DUEL_ENABLED=${{ vars.DUEL_ENABLED }}
             DUEL_FRIENDLY_ENABLED=${{ vars.DUEL_FRIENDLY_ENABLED }}
+            DUEL_LEAGUE_ENABLED=${{ vars.DUEL_LEAGUE_ENABLED }}
             PUSH_ENABLED=${{ vars.PUSH_ENABLED }}
             PUSH_CODES=${{ vars.PUSH_CODES }}
             PUSH_AGREEMENT_CODE=${{ vars.PUSH_AGREEMENT_CODE }}
