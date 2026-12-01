@@ -1,0 +1,2701 @@
+{
+ "profiles": [
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-2",
+     "stage": "ADULT",
+     "grown": 2,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "ns",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 0,
+       "trainings": 0,
+       "meats": 0
+      },
+      "effectRoll": 0.5,
+      "effectPick": 0.5
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "hedgehog",
+       "grade": "COMMON",
+       "family": "beast",
+       "region": "forest",
+       "body": "QUAD"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 1,
+       "trainings": 2,
+       "meats": 9
+      },
+      "effectRoll": 0.1,
+      "effectPick": 0.9
+     },
+     {
+      "stage": "ADULT",
+      "duelStage": 2,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "red-dragon",
+       "grade": "LEGEND",
+       "family": "scale",
+       "region": null,
+       "body": "DINO"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 20,
+       "trainings": 3,
+       "meats": 9
+      },
+      "effectRoll": 0.2,
+      "effectPick": 0.3
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 10,
+     "trainings": 2,
+     "meats": 3,
+     "pills": 1
+    }
+   },
+   "stats": {
+    "body": "DINO",
+    "faction": "ns",
+    "fam": "",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 57,
+      "B": 49,
+      "C": 44
+     },
+     {
+      "A": 115,
+      "B": 73,
+      "C": 67
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      3.75,
+      8.25
+     ],
+     [
+      36.75,
+      8.25,
+      15
+     ]
+    ],
+    "types": [
+     "A",
+     "A",
+     "B"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     {
+      "when": "low",
+      "skill": "C",
+      "t": "fav-skill",
+      "tier": 1,
+      "cut": 0
+     },
+     {
+      "sticker": "any",
+      "x": 12,
+      "t": "sticker-burn",
+      "tier": 3,
+      "cut": 0
+     }
+    ],
+    "inkFam": [
+     null,
+     "beast",
+     "scale"
+    ],
+    "inkRegion": [
+     null,
+     "nature-spirits",
+     "dragons-roar"
+    ],
+    "grown": 2
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-2",
+     "stage": "ADULT",
+     "grown": 2,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "ns",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "ADULT",
+      "duelStage": 2,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": {
+       "id": "red-dragon",
+       "grade": "LEGEND",
+       "family": "scale",
+       "region": null,
+       "body": "DINO"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": 0.01,
+      "effectPick": 0.5
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 10,
+     "trainings": 2,
+     "meats": 3,
+     "pills": 1
+    }
+   },
+   "stats": {
+    "body": "NONE",
+    "faction": "ns",
+    "fam": "",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 54,
+      "B": 45,
+      "C": 36
+     },
+     {
+      "A": 78,
+      "B": 65,
+      "C": 52
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    "types": [
+     "B",
+     "B",
+     "B"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     null,
+     null
+    ],
+    "inkFam": [
+     null,
+     null,
+     null
+    ],
+    "inkRegion": [
+     null,
+     null,
+     null
+    ],
+    "grown": 2
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-2",
+     "stage": "ADULT",
+     "grown": 2,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "ns",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "boar",
+       "grade": "COMMON",
+       "family": "beast",
+       "region": null,
+       "body": "QUAD"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 0,
+       "trainings": 5,
+       "meats": 0
+      },
+      "effectRoll": 0.99,
+      "effectPick": 0.1
+     },
+     {
+      "stage": "ADULT",
+      "duelStage": 2,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 10,
+     "trainings": 2,
+     "meats": 3,
+     "pills": 1
+    }
+   },
+   "stats": {
+    "body": "QUAD",
+    "faction": "ns",
+    "fam": "beast",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 63,
+      "B": 48,
+      "C": 39
+     },
+     {
+      "A": 87,
+      "B": 68,
+      "C": 55
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      9,
+      3,
+      3
+     ],
+     [
+      9,
+      3,
+      3
+     ]
+    ],
+    "types": [
+     "C",
+     "B",
+     "B"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     null,
+     null
+    ],
+    "inkFam": [
+     null,
+     "beast",
+     "beast"
+    ],
+    "inkRegion": [
+     null,
+     "nature-spirits",
+     "nature-spirits"
+    ],
+    "grown": 2
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-0",
+     "stage": "BABY",
+     "grown": 0,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "ns",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 0,
+       "trainings": 0,
+       "meats": 0
+      },
+      "effectRoll": 0.5,
+      "effectPick": 0.5
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 0,
+     "trainings": 9,
+     "meats": 1,
+     "pills": 0
+    }
+   },
+   "stats": {
+    "body": "NONE",
+    "faction": "ns",
+    "fam": "",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 54,
+      "B": 45,
+      "C": 36
+     },
+     {
+      "A": 78,
+      "B": 65,
+      "C": 52
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    "types": [
+     "C",
+     "C",
+     "C"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     null,
+     null
+    ],
+    "inkFam": [
+     null,
+     null,
+     null
+    ],
+    "inkRegion": [
+     null,
+     null,
+     null
+    ],
+    "grown": 0
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-1",
+     "stage": "CHILD",
+     "grown": 1,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "ds",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "sea-turtle",
+       "grade": "COMMON",
+       "family": "marine",
+       "region": null,
+       "body": "LEGLESS"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 2,
+       "trainings": 1,
+       "meats": 12
+      },
+      "effectRoll": 0.05,
+      "effectPick": 0.7
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 4,
+     "trainings": 3,
+     "meats": 20,
+     "pills": 0
+    }
+   },
+   "stats": {
+    "body": "LEGLESS",
+    "faction": "ds",
+    "fam": "fish",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 56,
+      "B": 47,
+      "C": 47
+     },
+     {
+      "A": 80,
+      "B": 67,
+      "C": 63
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2.25,
+      1.5,
+      11.25
+     ],
+     [
+      2.25,
+      1.5,
+      11.25
+     ]
+    ],
+    "types": [
+     "A",
+     "A",
+     "A"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     {
+      "x": 3,
+      "t": "soft-fall",
+      "tier": 1,
+      "cut": 0
+     },
+     null
+    ],
+    "inkFam": [
+     null,
+     "reptile",
+     "reptile"
+    ],
+    "inkRegion": [
+     null,
+     "deep-savers",
+     "deep-savers"
+    ],
+    "grown": 1
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-2",
+     "stage": "ADULT",
+     "grown": 2,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "jt",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "rhino",
+       "grade": "RARE",
+       "family": "beast",
+       "region": null,
+       "body": "TANK"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 9,
+       "trainings": 3,
+       "meats": 1
+      },
+      "effectRoll": 0.3,
+      "effectPick": 0.2
+     },
+     {
+      "stage": "ADULT",
+      "duelStage": 2,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "rhino",
+       "grade": "RARE",
+       "family": "beast",
+       "region": null,
+       "body": "TANK"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 15,
+       "trainings": 5,
+       "meats": 2
+      },
+      "effectRoll": 0.4,
+      "effectPick": 0.95
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 20,
+     "trainings": 6,
+     "meats": 3,
+     "pills": 0
+    }
+   },
+   "stats": {
+    "body": "TANK",
+    "faction": "jt",
+    "fam": "beast",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 65,
+      "B": 47,
+      "C": 39
+     },
+     {
+      "A": 114,
+      "B": 58,
+      "C": 58
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      10.5,
+      1.5,
+      3
+     ],
+     [
+      21,
+      3,
+      6
+     ]
+    ],
+    "types": [
+     "B",
+     "B",
+     "B"
+    ],
+    "noZero": false,
+    "inkMatch": 2,
+    "fx": [
+     null,
+     null,
+     null
+    ],
+    "inkFam": [
+     null,
+     "beast",
+     "beast"
+    ],
+    "inkRegion": [
+     null,
+     "jungle-troopers",
+     "jungle-troopers"
+    ],
+    "grown": 2
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-2",
+     "stage": "ADULT",
+     "grown": 2,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "me",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "family.plant",
+       "grade": null,
+       "family": "plant",
+       "region": null,
+       "body": null
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 1,
+       "trainings": 1,
+       "meats": 1
+      },
+      "effectRoll": 0,
+      "effectPick": 0
+     },
+     {
+      "stage": "ADULT",
+      "duelStage": 2,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "sea-turtle",
+       "grade": "COMMON",
+       "family": "marine",
+       "region": null,
+       "body": "LEGLESS"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 2,
+       "trainings": 2,
+       "meats": 9
+      },
+      "effectRoll": 0.1,
+      "effectPick": 0.1
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 2,
+     "trainings": 2,
+     "meats": 9,
+     "pills": 0
+    }
+   },
+   "stats": {
+    "body": "LEGLESS",
+    "faction": "me",
+    "fam": "fish",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 59,
+      "B": 50,
+      "C": 41
+     },
+     {
+      "A": 85,
+      "B": 72,
+      "C": 68
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      5,
+      5,
+      5
+     ],
+     [
+      7.25,
+      6.5,
+      16.25
+     ]
+    ],
+    "types": [
+     "A",
+     "A",
+     "A"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     null,
+     {
+      "x": 3,
+      "t": "soft-fall",
+      "tier": 1,
+      "cut": 0
+     }
+    ],
+    "inkFam": [
+     null,
+     null,
+     "reptile"
+    ],
+    "inkRegion": [
+     null,
+     null,
+     "deep-savers"
+    ],
+    "grown": 2
+   }
+  },
+  {
+   "raw": {
+    "canDuel": true,
+    "why": null,
+    "pet": {
+     "id": "pet-1",
+     "stage": "CHILD",
+     "grown": 1,
+     "level": 20,
+     "might": 100,
+     "weightDg": 300,
+     "strength": 50,
+     "satiety": 70,
+     "faction": "ns",
+     "legendGlow": false,
+     "nextInk": null
+    },
+    "lineage": [
+     null,
+     null
+    ],
+    "forms": [
+     {
+      "stage": "BABY",
+      "duelStage": 0,
+      "recorded": false,
+      "inkSource": "NONE",
+      "how": null,
+      "evolvedAt": null,
+      "ink": null,
+      "slots": null,
+      "at": null,
+      "growUntil": null,
+      "effectRoll": null,
+      "effectPick": null
+     },
+     {
+      "stage": "CHILD",
+      "duelStage": 1,
+      "recorded": true,
+      "inkSource": "RECORDED",
+      "how": "MANUAL",
+      "evolvedAt": null,
+      "ink": {
+       "id": "red-dragon",
+       "grade": "LEGEND",
+       "family": "scale",
+       "region": null,
+       "body": "DINO"
+      },
+      "slots": null,
+      "at": null,
+      "growUntil": {
+       "pills": 0,
+       "hunts": 0,
+       "trainings": 0,
+       "meats": 0
+      },
+      "effectRoll": 0.84,
+      "effectPick": 0.999
+     }
+    ],
+    "grow": {
+     "days": 3,
+     "since": null,
+     "hunts": 0,
+     "trainings": 0,
+     "meats": 0,
+     "pills": 0
+    }
+   },
+   "stats": {
+    "body": "DINO",
+    "faction": "ns",
+    "fam": "",
+    "sv": [
+     {
+      "A": 36,
+      "B": 30,
+      "C": 24
+     },
+     {
+      "A": 88,
+      "B": 50,
+      "C": 43
+     },
+     {
+      "A": 112,
+      "B": 70,
+      "C": 59
+     }
+    ],
+    "ink": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      33.75,
+      4.5,
+      6.75
+     ],
+     [
+      33.75,
+      4.5,
+      6.75
+     ]
+    ],
+    "types": [
+     "A",
+     "B",
+     "B"
+    ],
+    "noZero": false,
+    "inkMatch": 0,
+    "fx": [
+     null,
+     {
+      "family": "heraldry",
+      "x": 12,
+      "t": "fam-bane",
+      "tier": 2,
+      "cut": 0
+     },
+     null
+    ],
+    "inkFam": [
+     null,
+     "scale",
+     "scale"
+    ],
+    "inkRegion": [
+     null,
+     "dragons-roar",
+     "dragons-roar"
+    ],
+    "grown": 1
+   }
+  }
+ ],
+ "duels": [
+  {
+   "a": 0,
+   "b": 1,
+   "seed": 1001,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 0,
+   "turns": 9,
+   "life": [
+    70,
+    0
+   ]
+  },
+  {
+   "a": 0,
+   "b": 2,
+   "seed": 1002,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "allin",
+   "planB": "counter",
+   "win": 0,
+   "turns": 21,
+   "life": [
+    28,
+    -20
+   ]
+  },
+  {
+   "a": 0,
+   "b": 3,
+   "seed": 1003,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "allin",
+   "planB": "allin",
+   "win": 0,
+   "turns": 3,
+   "life": [
+    100,
+    -10
+   ]
+  },
+  {
+   "a": 0,
+   "b": 4,
+   "seed": 1004,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 0,
+   "turns": 7,
+   "life": [
+    76,
+    -16
+   ]
+  },
+  {
+   "a": 0,
+   "b": 5,
+   "seed": 1005,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "allin",
+   "planB": "counter",
+   "win": 0,
+   "turns": 13,
+   "life": [
+    100,
+    0
+   ]
+  },
+  {
+   "a": 0,
+   "b": 6,
+   "seed": 1006,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "allin",
+   "planB": "allin",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    100,
+    -24
+   ]
+  },
+  {
+   "a": 0,
+   "b": 7,
+   "seed": 1007,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 0,
+   "turns": 14,
+   "life": [
+    52,
+    -10
+   ]
+  },
+  {
+   "a": 1,
+   "b": 0,
+   "seed": 1010,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 0,
+   "turns": 6,
+   "life": [
+    100,
+    -10
+   ]
+  },
+  {
+   "a": 1,
+   "b": 2,
+   "seed": 1012,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "save",
+   "planB": "counter",
+   "win": 0,
+   "turns": 16,
+   "life": [
+    54,
+    -2
+   ]
+  },
+  {
+   "a": 1,
+   "b": 3,
+   "seed": 1013,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    100,
+    -20
+   ]
+  },
+  {
+   "a": 1,
+   "b": 4,
+   "seed": 1014,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "save",
+   "planB": "save",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    88,
+    -7
+   ]
+  },
+  {
+   "a": 1,
+   "b": 5,
+   "seed": 1015,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "save",
+   "planB": "counter",
+   "win": 0,
+   "turns": 3,
+   "life": [
+    100,
+    0
+   ]
+  },
+  {
+   "a": 1,
+   "b": 6,
+   "seed": 1016,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    100,
+    0
+   ]
+  },
+  {
+   "a": 1,
+   "b": 7,
+   "seed": 1017,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "save",
+   "planB": "save",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    74,
+    -1
+   ]
+  },
+  {
+   "a": 2,
+   "b": 0,
+   "seed": 1020,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "counter",
+   "planB": "allin",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    13,
+    -2
+   ]
+  },
+  {
+   "a": 2,
+   "b": 1,
+   "seed": 1021,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "counter",
+   "planB": "save",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    74,
+    -4
+   ]
+  },
+  {
+   "a": 2,
+   "b": 3,
+   "seed": 1023,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "counter",
+   "planB": "allin",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    60,
+    -8
+   ]
+  },
+  {
+   "a": 2,
+   "b": 4,
+   "seed": 1024,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "counter",
+   "planB": "save",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    88,
+    -2
+   ]
+  },
+  {
+   "a": 2,
+   "b": 5,
+   "seed": 1025,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "counter",
+   "planB": "counter",
+   "win": 1,
+   "turns": 5,
+   "life": [
+    -30,
+    4
+   ]
+  },
+  {
+   "a": 2,
+   "b": 6,
+   "seed": 1026,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "counter",
+   "planB": "allin",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    60,
+    -8
+   ]
+  },
+  {
+   "a": 2,
+   "b": 7,
+   "seed": 1027,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "counter",
+   "planB": "save",
+   "win": 0,
+   "turns": 6,
+   "life": [
+    88,
+    -14
+   ]
+  },
+  {
+   "a": 3,
+   "b": 0,
+   "seed": 1030,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "allin",
+   "planB": "allin",
+   "win": 1,
+   "turns": 6,
+   "life": [
+    -20,
+    70
+   ]
+  },
+  {
+   "a": 3,
+   "b": 1,
+   "seed": 1031,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -4,
+    50
+   ]
+  },
+  {
+   "a": 3,
+   "b": 2,
+   "seed": 1032,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "allin",
+   "planB": "counter",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    40,
+    -20
+   ]
+  },
+  {
+   "a": 3,
+   "b": 4,
+   "seed": 1034,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 1,
+   "turns": 6,
+   "life": [
+    -14,
+    50
+   ]
+  },
+  {
+   "a": 3,
+   "b": 5,
+   "seed": 1035,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "allin",
+   "planB": "counter",
+   "win": 0,
+   "turns": 12,
+   "life": [
+    10,
+    -20
+   ]
+  },
+  {
+   "a": 3,
+   "b": 6,
+   "seed": 1036,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "allin",
+   "planB": "allin",
+   "win": 1,
+   "turns": 6,
+   "life": [
+    -20,
+    100
+   ]
+  },
+  {
+   "a": 3,
+   "b": 7,
+   "seed": 1037,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 1,
+   "turns": 5,
+   "life": [
+    -2,
+    10
+   ]
+  },
+  {
+   "a": 4,
+   "b": 0,
+   "seed": 1040,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 1,
+   "turns": 10,
+   "life": [
+    0,
+    41
+   ]
+  },
+  {
+   "a": 4,
+   "b": 1,
+   "seed": 1041,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "save",
+   "planB": "save",
+   "win": 1,
+   "turns": 6,
+   "life": [
+    -19,
+    40
+   ]
+  },
+  {
+   "a": 4,
+   "b": 2,
+   "seed": 1042,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "save",
+   "planB": "counter",
+   "win": 1,
+   "turns": 8,
+   "life": [
+    -11,
+    30
+   ]
+  },
+  {
+   "a": 4,
+   "b": 3,
+   "seed": 1043,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 0,
+   "turns": 3,
+   "life": [
+    100,
+    -20
+   ]
+  },
+  {
+   "a": 4,
+   "b": 5,
+   "seed": 1045,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "save",
+   "planB": "counter",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -18,
+    14
+   ]
+  },
+  {
+   "a": 4,
+   "b": 6,
+   "seed": 1046,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 1,
+   "turns": 8,
+   "life": [
+    -11,
+    46
+   ]
+  },
+  {
+   "a": 4,
+   "b": 7,
+   "seed": 1047,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "save",
+   "planB": "save",
+   "win": 1,
+   "turns": 5,
+   "life": [
+    -19,
+    20
+   ]
+  },
+  {
+   "a": 5,
+   "b": 0,
+   "seed": 1050,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "counter",
+   "planB": "allin",
+   "win": 0,
+   "turns": 3,
+   "life": [
+    20,
+    -10
+   ]
+  },
+  {
+   "a": 5,
+   "b": 1,
+   "seed": 1051,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "counter",
+   "planB": "save",
+   "win": 1,
+   "turns": 12,
+   "life": [
+    -23,
+    78
+   ]
+  },
+  {
+   "a": 5,
+   "b": 2,
+   "seed": 1052,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "counter",
+   "planB": "counter",
+   "win": 1,
+   "turns": 13,
+   "life": [
+    -2,
+    46
+   ]
+  },
+  {
+   "a": 5,
+   "b": 3,
+   "seed": 1053,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "counter",
+   "planB": "allin",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    60,
+    -8
+   ]
+  },
+  {
+   "a": 5,
+   "b": 4,
+   "seed": 1054,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "counter",
+   "planB": "save",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    88,
+    -2
+   ]
+  },
+  {
+   "a": 5,
+   "b": 6,
+   "seed": 1056,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "counter",
+   "planB": "allin",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    20,
+    -2
+   ]
+  },
+  {
+   "a": 5,
+   "b": 7,
+   "seed": 1057,
+   "deckA": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "counter",
+   "planB": "save",
+   "win": 0,
+   "turns": 6,
+   "life": [
+    81,
+    -9
+   ]
+  },
+  {
+   "a": 6,
+   "b": 0,
+   "seed": 1060,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "allin",
+   "planB": "allin",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -1,
+    100
+   ]
+  },
+  {
+   "a": 6,
+   "b": 1,
+   "seed": 1061,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 1,
+   "turns": 8,
+   "life": [
+    -21,
+    85
+   ]
+  },
+  {
+   "a": 6,
+   "b": 2,
+   "seed": 1062,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "allin",
+   "planB": "counter",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -1,
+    100
+   ]
+  },
+  {
+   "a": 6,
+   "b": 3,
+   "seed": 1063,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "allin",
+   "planB": "allin",
+   "win": 0,
+   "turns": 3,
+   "life": [
+    100,
+    -10
+   ]
+  },
+  {
+   "a": 6,
+   "b": 4,
+   "seed": 1064,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 0,
+   "turns": 7,
+   "life": [
+    76,
+    -16
+   ]
+  },
+  {
+   "a": 6,
+   "b": 5,
+   "seed": 1065,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "allin",
+   "planB": "counter",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -1,
+    100
+   ]
+  },
+  {
+   "a": 6,
+   "b": 7,
+   "seed": 1067,
+   "deckA": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "allin",
+   "planB": "save",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -2,
+    91
+   ]
+  },
+  {
+   "a": 7,
+   "b": 0,
+   "seed": 1070,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 1,
+   "turns": 9,
+   "life": [
+    -6,
+    44
+   ]
+  },
+  {
+   "a": 7,
+   "b": 1,
+   "seed": 1071,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "save",
+   "planB": "save",
+   "win": 0,
+   "turns": 6,
+   "life": [
+    40,
+    -10
+   ]
+  },
+  {
+   "a": 7,
+   "b": 2,
+   "seed": 1072,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "save",
+   "planB": "counter",
+   "win": 0,
+   "turns": 4,
+   "life": [
+    64,
+    -10
+   ]
+  },
+  {
+   "a": 7,
+   "b": 3,
+   "seed": 1073,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 0,
+   "turns": 3,
+   "life": [
+    100,
+    -20
+   ]
+  },
+  {
+   "a": 7,
+   "b": 4,
+   "seed": 1074,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "eraser",
+    "ice",
+    "poison",
+    "rust",
+    "hold"
+   ],
+   "planA": "save",
+   "planB": "save",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    88,
+    -7
+   ]
+  },
+  {
+   "a": 7,
+   "b": 5,
+   "seed": 1075,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "border",
+    "scribble",
+    "skB",
+    "shadow",
+    "lastStand"
+   ],
+   "planA": "save",
+   "planB": "counter",
+   "win": 1,
+   "turns": 7,
+   "life": [
+    -10,
+    2
+   ]
+  },
+  {
+   "a": 7,
+   "b": 6,
+   "seed": 1076,
+   "deckA": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "deckB": [
+    "giant",
+    "curse",
+    "stC",
+    "sip",
+    "bet"
+   ],
+   "planA": "save",
+   "planB": "allin",
+   "win": 0,
+   "turns": 5,
+   "life": [
+    80,
+    0
+   ]
+  }
+ ]
+}
