@@ -43,6 +43,7 @@ tamagotchi:
   duel:                            # 카드 듀얼 1판 (판정은 기기에서). 꺼져 있으면 /api/duel/** 빈이 없다. 운영의 기본(켬)은 docker-compose.prod.yml 이 정한다
     enabled: ${DUEL_ENABLED:false}   # 가방(/api/duel/bag)은 스티커(tamagotchi.sticker.enabled)도 켜져 있어야 있다
     friendly-enabled: ${DUEL_FRIENDLY_ENABLED:false}   # 광장 1대1(친선). 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 DUEL_FRIENDLY_ENABLED=true
+    league-enabled: ${DUEL_LEAGUE_ENABLED:false}       # 매일 대회. 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 DUEL_LEAGUE_ENABLED=true
   iap:
     verify: toss                   # 토스 서버에 주문 결제 여부를 확인(mTLS 인증서 필요)
     keystore-path: ${IAP_KEYSTORE_PATH:}
