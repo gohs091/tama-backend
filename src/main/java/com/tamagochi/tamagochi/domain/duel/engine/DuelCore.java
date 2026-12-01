@@ -18,6 +18,10 @@ public final class DuelCore {
     private DuelCore() {}
 
     static final String[] SKILLS = {"A", "B", "C"};
+    /** 상대를 건드리는 딱지 (켠 순서의 뒤부터 푼다) */
+    static final String[] TOUCH = {"eraser", "ice", "roar"};
+    /** 켠 순서대로 타입을 바꾸는 딱지 */
+    static final String[] TYPE_CARDS = {"stA", "stB", "stC", "mirror"};
 
     /** x 타입이 y 타입을 이기기 쉬운가 (사슬 B > A > C > B) */
     public static boolean beats(String x, String y) {
@@ -162,13 +166,14 @@ public final class DuelCore {
         List<String> deck = P[i].deck();
         for (int k = 0; k < deck.size(); k++) {
             String id = deck.get(k);
-            if (!ready(P, S, i, id)) continue;
-            if (autoOn(P, S, i, id)) {
+            if (ready(P, S, i, id) && autoOn(P, S, i, id)) {
                 a.add(id);
                 at.add(k);
-                continue;
             }
-            if (!arm.contains(id)) continue;
+        }
+        for (String id : arm) {
+            int k = deck.indexOf(id);
+            if (k < 0 || a.contains(id) || !ready(P, S, i, id) || autoOn(P, S, i, id)) continue;
             int c = costNow(P, S, i, id);
             if (c > left) continue;
             left -= c;
@@ -176,6 +181,38 @@ public final class DuelCore {
             at.add(k);
         }
         return new Armed(a, left, at);
+    }
+
+    /** 켠 순서의 한 걸음: side 쪽이 card 를 켰다 (넘김이면 card 가 null). JSON 은 [쪽, 딱지] */
+    @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.ARRAY)
+    @com.fasterxml.jackson.annotation.JsonPropertyOrder({"side", "card"})
+    public record Arm(int side, String card) {}
+
+    /**
+     * 이번 턴에 켠 자리 [쪽] id → 자리: 고르지 않아도 붙어 있는 것은 -100 + 칸 번호(가장 먼저), 켠 것은 order 에서의 자리.
+     * order 가 없으면(두뇌가 모습을 고를 때의 어림) 두 쪽이 0쪽부터 한 장씩 번갈아 켠 것으로 본다
+     */
+    static List<Map<String, Integer>> posMap(Fighter[] P, List<List<String>> arms, List<Arm> order) {
+        List<Arm> ord = order;
+        if (ord == null) {
+            ord = new ArrayList<>();
+            for (int k = 0; k < 5; k++) for (int i = 0; i < 2; i++) if (k < arms.get(i).size()) ord.add(new Arm(i, arms.get(i).get(k)));
+        }
+        List<Map<String, Integer>> pos = List.of(new java.util.HashMap<>(), new java.util.HashMap<>());
+        for (int i = 0; i < 2; i++) {
+            List<String> d = P[i].deck();
+            for (int k = 0; k < d.size(); k++) pos.get(i).put(d.get(k), -100 + k);
+        }
+        for (int k = 0; k < ord.size(); k++) pos.get(ord.get(k).side()).put(ord.get(k).card(), k);
+        return pos;
+    }
+
+    /** 턴 플레이어 (먼저 켜거나 넘기는 쪽): 1턴은 운, 그 뒤는 DuelRules.LEAD 로 (아무도 잃지 않은 턴 뒤는 번갈아). prev 지난 턴의 턴 플레이어 (없으면 -1) */
+    static int leadOf(int t, int seed, int lastL, int prev) {
+        if (t == 0 || prev < 0) return DuelRandom.roll(seed, 0, 0, DuelRules.LEAD_SALT, 2);
+        if (lastL >= 0 && DuelRules.LEAD == DuelRules.Lead.LOSER) return lastL;
+        if (lastL >= 0 && DuelRules.LEAD == DuelRules.Lead.WINNER) return 1 - lastL;
+        return 1 - prev;
     }
 
     /** 메모리가 찬다 (턴이 시작할 때. 첫 턴은 처음 값 그대로). lastL 지난 턴에 하트를 잃은 쪽 (없으면 -1) */
@@ -275,10 +312,11 @@ public final class DuelCore {
         return out;
     }
 
-    /** 한 턴의 선택: log 화면용 기록 · noLuck 운 없이(두뇌의 어림) · force 맞붙어 이기는 쪽을 정해 둔다(-1 이면 없음) */
-    record TurnOpt(boolean log, boolean noLuck, int force) {
-        static final TurnOpt LOG = new TurnOpt(true, false, -1);
-    }
+    /**
+     * 한 턴의 선택: log 화면용 기록 · noLuck 운 없이(두뇌의 어림) · force 맞붙어 이기는 쪽을 정해 둔다(-1 이면 없음)
+     * order 이번 턴에 켠 순서 (넘김 빼고). null 이면 두 쪽이 0쪽부터 한 장씩 번갈아 켠 것으로 본다 (posMap)
+     */
+    record TurnOpt(boolean log, boolean noLuck, int force, List<Arm> order) {}
 
     /** 화면에 필요해서 진짜 턴에만 만드는 것 */
     static final class TurnRecordRaw {
@@ -299,12 +337,15 @@ public final class DuelCore {
         List<List<String>> fired, lit, on;
         int[] spend, limited, memAt;
         String[] fx;
+        /** 받아친 수 [쪽] · 받아쳐서 켜진 딱지 [쪽] (지우개 · 얼음이 상대가 먼저 켠 것을 노림, 자세 · 거울이 상대가 바꾼 타입을 되받음) */
+        int[] reply;
+        List<List<String>> answered;
         TurnRecordRaw rec;
     }
 
     /** 맞붙기: 켠 스티커(arms)로 한 턴을 푼다. S 를 바꾼다 */
     static TurnResult resolveTurn(Fighter[] P, SideState[] S, int t, int seed, List<List<String>> arms, TurnOpt opt) {
-        return new Turn(P, S, t, seed, opt).run(arms);
+        return new Turn(P, S, t, seed, opt).run(arms, opt.order());
     }
 
     private static final class Vals {
@@ -370,8 +411,21 @@ public final class DuelCore {
         long[] pw = {0, 0};
         boolean kept;
         int[] spend, limited;
+        /** 켠 자리 [쪽] id → 자리 · 받아친 수 · 받아쳐서 켜진 딱지 */
+        List<Map<String, Integer>> pos;
+        final int[] reply = {0, 0};
+        final List<List<String>> answered = List.of(new ArrayList<>(), new ArrayList<>());
+        List<Arm> order;
+        List<List<String>> arms;
 
-        TurnResult run(List<List<String>> arms) {
+        private void countReply(int i, String k) {
+            reply[i]++;
+            if (!answered.get(i).contains(k)) answered.get(i).add(k);
+        }
+
+        TurnResult run(List<List<String>> arms, List<Arm> order) {
+            this.arms = arms;
+            this.order = order;
             mul = 1 + Math.floorDiv(t, DuelRules.LAP);
             Armed[] A = {armedList(P, S, 0, arms.get(0)), armedList(P, S, 1, arms.get(1))};
             L = new ArrayList<>(List.of(A[0].list(), A[1].list()));
@@ -416,31 +470,39 @@ public final class DuelCore {
             }
             E = new ArrayList<>(List.of(new ArrayList<>(L.get(0)), new ArrayList<>(L.get(1))));
             memAt = new int[]{S[0].mem, S[1].mem};
+            pos = posMap(P, arms, order);
         }
 
-        /** 상대를 건드리는 카드: 지우개, 얼음, 쿵쿵 포효 (셋 다 원래 목록을 보고 동시에) */
+        /**
+         * 상대를 건드리는 카드: 지우개, 얼음, 쿵쿵 포효. 나중에 켠 것부터 푼다(같은 자리면 0쪽 먼저). 이미 지워지거나 얼어붙은 것은 아무 일도 하지 않는다.
+         * 지우개 · 얼음이 노리는 것: 상대가 그보다 먼저 켠 것 가운데 가장 늦게 켠 한 장. 먼저 켠 것이 없으면 그 뒤에 켠 첫 장
+         */
         private void touchFoe() {
-            for (int i = 0; i < 2; i++) {
-                int o = 1 - i;
-                List<String> Lo = L.get(o), Li = L.get(i);
+            List<Object[]> tch = new ArrayList<>();
+            for (int i = 0; i < 2; i++) for (String k : TOUCH) if (L.get(i).contains(k)) tch.add(new Object[]{i, k, pos.get(i).get(k)});
+            tch.sort((x, y) -> (Integer) y[2] - (Integer) x[2] != 0 ? (Integer) y[2] - (Integer) x[2] : (Integer) x[0] - (Integer) y[0]);
+            for (Object[] e : tch) {
+                int i = (Integer) e[0], p = (Integer) e[2], o = 1 - i;
+                String k = (String) e[1];
+                List<String> Lo = L.get(o);
                 boolean safe = (!Lo.isEmpty() && "fusion".equals(Lo.get(0))) || Lo.contains("glide");
-                int eq = -1;
-                for (int z = 0; z < Lo.size(); z++) if (!"evo".equals(Lo.get(z))) { eq = z; break; }
-                String e0 = eq >= 0 ? Lo.get(eq) : null;
-                boolean erasing = Li.contains("eraser") && !safe;
-                if (erasing && e0 == null && !Lo.isEmpty()) ev(i, "eraseHeld").card("eraser").target("evo");
-                if (erasing && e0 != null) {
-                    fired.get(i).add("eraser");
-                    E.get(o).remove(e0);
-                    named.get(o).add(e0);
-                    blocked.get(o).add(at.get(o).get(eq));
-                    ev(i, "erase").card("eraser").target(e0);
-                    if (log) note.add(i == 0 ? "지우개: 상대의 " + DuelRules.cardName(e0) + " 지움" : "내 " + DuelRules.cardName(e0) + " 지워짐");
+                if (!E.get(i).contains(k)) continue;
+                if (k.equals("eraser") && !safe) {
+                    String e0 = aim(o, p, false);
+                    if (e0 == null && !Lo.isEmpty()) ev(i, "eraseHeld").card("eraser").target("evo");
+                    if (e0 != null) {
+                        fired.get(i).add("eraser");
+                        E.get(o).remove(e0);
+                        named.get(o).add(e0);
+                        int pe = pos.get(o).get(e0);
+                        if (pe >= 0 && pe < p) countReply(i, "eraser");
+                        blocked.get(o).add(at.get(o).get(Lo.indexOf(e0)));
+                        ev(i, "erase").card("eraser").target(e0);
+                        if (log) note.add(i == 0 ? "지우개: 상대의 " + DuelRules.cardName(e0) + " 지움" : "내 " + DuelRules.cardName(e0) + " 지워짐");
+                    }
                 }
-                if (Li.contains("ice") && !safe && !P[o].fam().equals(DuelRules.IMMUNE.get("ice"))) {
-                    String tg = null;
-                    int tq = -1;
-                    for (int q = Lo.size() - 1; q >= 0; q--) if (!DuelRules.card(Lo.get(q)).passive()) { tg = Lo.get(q); tq = q; break; }
+                if (k.equals("ice") && !safe && !P[o].fam().equals(DuelRules.IMMUNE.get("ice"))) {
+                    String tg = aim(o, p, true);
                     if (tg != null && proof(P, S, o, "ice")) {
                         tg = null;
                         fxSay(o, "얼지 않음").status("ice");
@@ -451,25 +513,47 @@ public final class DuelCore {
                         S[o].cd.put(tg, Math.max(S[o].cdOf(tg), DuelRules.ICE_REST));
                         S[o].ice = DuelRules.ICE_REST;
                         named.get(o).add(tg);
-                        blocked.get(o).add(at.get(o).get(tq));
+                        int pt = pos.get(o).get(tg);
+                        if (pt >= 0 && pt < p) countReply(i, "ice");
+                        blocked.get(o).add(at.get(o).get(Lo.indexOf(tg)));
                         ev(i, "freeze").card("ice").target(tg);
                         if (log) note.add(i == 0 ? "얼음: 상대의 " + DuelRules.cardName(tg) + " 얼림" : "내 " + DuelRules.cardName(tg) + " 얼어붙음");
                     }
                 }
-                if (t < DuelRules.card("roar").p() && Li.contains("roar") && !(!Lo.isEmpty() && "fusion".equals(Lo.get(0)))) {
-                    List<Integer> offs = new ArrayList<>();
-                    for (int q = 0; q < Lo.size(); q++) if (alwaysOn(Lo.get(q)) && !"glide".equals(Lo.get(q))) offs.add(q);
+                if (k.equals("roar") && t < DuelRules.card("roar").p() && !(!Lo.isEmpty() && "fusion".equals(Lo.get(0)))) {
+                    List<String> offs = new ArrayList<>();
+                    for (String id : E.get(o)) if (alwaysOn(id) && !"glide".equals(id)) offs.add(id);
                     if (!offs.isEmpty()) {
                         fired.get(i).add("roar");
-                        for (int q : offs) {
-                            E.get(o).remove(Lo.get(q));
-                            blocked.get(o).add(at.get(o).get(q));
+                        for (String id : offs) {
+                            E.get(o).remove(id);
+                            blocked.get(o).add(at.get(o).get(Lo.indexOf(id)));
                         }
                         ev(i, "roar").card("roar").amount(offs.size());
                         if (log) note.add(i == 0 ? "쿵쿵 포효: 상대의 붙어 있는 스티커 " + offs.size() + "장을 끔" : "상대의 쿵쿵 포효: 내 붙어 있는 스티커 " + offs.size() + "장이 꺼짐");
                     }
                 }
             }
+        }
+
+        /** 지우개(ice=false: 진화 빼고) · 얼음(ice=true: 늘 붙음 표시 빼고)이 노리는 상대의 딱지 (없으면 null) */
+        private String aim(int o, int p, boolean ice) {
+            String b = null, a = null;
+            int bp = Integer.MIN_VALUE, ap = Integer.MAX_VALUE;
+            for (String id : E.get(o)) {
+                if (ice ? DuelRules.card(id).passive() : "evo".equals(id)) continue;
+                int pq = pos.get(o).get(id);
+                if (pq < p) {
+                    if (pq > bp) {
+                        bp = pq;
+                        b = id;
+                    }
+                } else if (pq < ap) {
+                    ap = pq;
+                    a = id;
+                }
+            }
+            return b != null ? b : a;
         }
 
         /** 도구 쓰기: 쉬고 있던 내 스티커 가운데 가장 비싼 것을 바로 깨운다 (값이 같으면 앞 주머니) */
@@ -495,6 +579,7 @@ public final class DuelCore {
                 if (pk != null) {
                     String woke = pk;
                     List<String> keepE = E.get(i), ne = new ArrayList<>();
+                    pos.get(i).put(woke, pos.get(i).get("tool")); // 깨운 딱지는 도구 쓰기를 켠 자리에 켠 것으로 본다
                     S[i].cd.put(woke, 0);
                     left[i] -= pcost;
                     for (String id : dk) if (keepE.contains(id) || id.equals(woke)) ne.add(id);
@@ -546,34 +631,34 @@ public final class DuelCore {
                 }
             }
             TY = TB.clone();
-            for (int i = 0; i < 2; i++) {
-                String bestK = null;
-                int bestR = rel(TB[i], TB[1 - i]);
-                for (String k : new String[]{"stA", "stB", "stC"}) {
-                    if (V[i].has.contains(k)) {
-                        int rr = rel(DuelRules.card(k).to(), TB[1 - i]);
-                        if (rr > bestR) {
-                            bestR = rr;
-                            bestK = k;
-                        }
+            // 자세 · 거울: 켠 순서대로(같은 자리면 0쪽 먼저), 그때의 두 타입을 보고 켜진다. 자세는 내 짝이 나아질 때 내 타입을 바꾸고, 거울은 내가 불리한 짝이면 둘의 타입을 맞바꾼다
+            List<Object[]> tys = new ArrayList<>();
+            for (int i = 0; i < 2; i++) for (String k : TYPE_CARDS) if (V[i].has.contains(k)) tys.add(new Object[]{i, k, pos.get(i).get(k)});
+            tys.sort((x, y) -> (Integer) x[2] - (Integer) y[2] != 0 ? (Integer) x[2] - (Integer) y[2] : (Integer) x[0] - (Integer) y[0]);
+            boolean[] moved = {false, false};
+            for (Object[] e : tys) {
+                int i = (Integer) e[0], o = 1 - i;
+                String k = (String) e[1];
+                boolean hit = false;
+                if (k.equals("mirror")) {
+                    if (rel(TY[i], TY[o]) < 0) {
+                        String tm = TY[i];
+                        TY[i] = TY[o];
+                        TY[o] = tm;
+                        hit = true;
+                        ev(i, "mirror").card("mirror").type(TY[i]);
+                        if (log) note.add(i == 0 ? "거울: 타입을 맞바꿈" : "상대의 거울: 타입이 맞바뀜");
                     }
+                } else if (rel(DuelRules.card(k).to(), TY[o]) > rel(TY[i], TY[o])) {
+                    TY[i] = DuelRules.card(k).to();
+                    hit = true;
+                    ev(i, "stance").card(k).type(TY[i]);
+                    if (log) note.add((i == 0 ? "" : "상대의 ") + DuelRules.cardName(k));
                 }
-                if (bestK != null) {
-                    TY[i] = DuelRules.card(bestK).to();
-                    fired.get(i).add(bestK);
-                    ev(i, "stance").card(bestK).type(TY[i]);
-                    if (log) note.add((i == 0 ? "" : "상대의 ") + DuelRules.cardName(bestK));
-                }
-            }
-            // 거울: 내가 불리한 짝이면 둘의 타입을 맞바꾼다
-            String[] TY1 = TY.clone();
-            for (int i = 0; i < 2; i++) {
-                if (V[i].has.contains("mirror") && rel(TY1[i], TY1[1 - i]) < 0) {
-                    TY[i] = TY1[1 - i];
-                    TY[1 - i] = TY1[i];
-                    fired.get(i).add("mirror");
-                    ev(i, "mirror").card("mirror").type(TY[i]);
-                    if (log) note.add(i == 0 ? "거울: 타입을 맞바꿈" : "상대의 거울: 타입이 맞바뀜");
+                if (hit) {
+                    fired.get(i).add(k);
+                    if (moved[o]) countReply(i, k);
+                    moved[i] = true;
                 }
             }
         }
@@ -981,6 +1066,8 @@ public final class DuelCore {
             out.kept = kept;
             out.reverted = reverted;
             out.memAt = memAt;
+            out.reply = reply;
+            out.answered = answered;
             out.fx = new String[]{fxOn[0] && FX[0] != null ? FX[0].t() : null, fxOn[1] && FX[1] != null ? FX[1].t() : null};
             if (log) {
                 TurnRecordRaw rec = new TurnRecordRaw();

@@ -40,8 +40,13 @@ public final class DuelMatchView {
                            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean halved,
                            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean unblocked) {}
 
-    /** winner 이 턴에 이긴 쪽 (null 이면 맞붙기 전에 끝났다) */
-    public record Turn(int turn, int lossMultiplier, Integer winner, int lost, List<TurnSide> sides, List<DuelEvent> events) {}
+    /** 번갈아 켜기의 한 걸음 (켠 순서대로). card 가 null 이면 넘김 · reply 상대가 먼저 켠 것에 맞서 켜져 뜻을 냈다 (그때만 true) */
+    public record Step(int side, String card, @JsonInclude(JsonInclude.Include.NON_NULL) Boolean reply) {}
+
+    /** winner 이 턴에 이긴 쪽 (null 이면 맞붙기 전에 끝났다) · lead 턴 플레이어 · steps 딱지를 켠 순서 (넘김 포함. 맞붙기 전에 끝난 턴은 둘 다 없다) */
+    public record Turn(int turn, int lossMultiplier, Integer winner, int lost, List<TurnSide> sides, List<DuelEvent> events,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Integer lead,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) List<Step> steps) {}
 
     public record Result(int winner, int turns, int[] life, boolean tieBreak, int[] evoPaid, int[] memSpent) {}
 

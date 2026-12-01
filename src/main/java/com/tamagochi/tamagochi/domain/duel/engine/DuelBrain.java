@@ -25,11 +25,15 @@ public final class DuelBrain {
 
     public record ArmPick(List<String> on, String why, long pwin, int burst) {}
 
-    /** 쪽마다 수를 두는 것 */
+    /** 쪽마다 수를 두는 것: 모습 · 한 걸음(켤 딱지 하나, 넘기면 null) · (있으면) 켜기가 끝난 뒤의 까닭. why 가 null 이면 까닭은 auto */
     public interface Ctl {
         FormPick form(View view);
 
-        ArmPick arm(View view);
+        String step(View view, Board board);
+
+        default ArmPick why(View view, List<DuelCore.Arm> seq, int nOpts) {
+            return null;
+        }
     }
 
     static PlanWeights planOf(Fighter p) {
@@ -107,12 +111,12 @@ public final class DuelBrain {
         for (Guess g : guess) {
             List<List<String>> arms = i == 0 ? List.of(mine, g.arms()) : List.of(g.arms(), mine);
             SideState[] sa = SideState.copy(view.S());
-            TurnResult ra = DuelCore.resolveTurn(view.P(), sa, view.t(), 0, arms, new TurnOpt(false, true, i));
+            TurnResult ra = DuelCore.resolveTurn(view.P(), sa, view.t(), 0, arms, new TurnOpt(false, true, i, null));
             int p = ra.clash ? winProb(ra.pow[i], Math.round(ra.pow[o] * (100 + DuelRules.BRAIN_UNKNOWN * view.unknown()) / 100.0)) : (ra.w == i ? 1000 : 0);
             long v = p > 0 ? p * stateValue(view, w, burst, sa, ra) : 0;
             if (p < 1000) {
                 SideState[] sb = SideState.copy(view.S());
-                TurnResult rb = DuelCore.resolveTurn(view.P(), sb, view.t(), 0, arms, new TurnOpt(false, true, o));
+                TurnResult rb = DuelCore.resolveTurn(view.P(), sb, view.t(), 0, arms, new TurnOpt(false, true, o, null));
                 v += (1000L - p) * stateValue(view, w, burst, sb, rb);
             }
             score += g.w() * v;
@@ -210,11 +214,14 @@ public final class DuelBrain {
         return new FormPick(bestStage, why);
     }
 
-    /** 두뇌에게 보여 주는 것: 상대의 가방은 이 듀얼에서 드러난 스티커만, 상대의 효과는 드러난 모습의 것만, 상대의 작전은 모른다 */
-    static View makeView(Fighter[] P, SideState[] S, int i, int t, int lastL, boolean blind) {
+    /**
+     * 두뇌에게 보여 주는 것: 상대의 가방은 이 듀얼에서 드러난 스티커와 이번 턴에 판 위에 켠 것(seq)만, 상대의 효과는 드러난 모습의 것만, 상대의 작전은 모른다.
+     * 판 위에 켠 것은 그 턴에만 보인다. 다음 턴까지 기억하는 것(S.seen)은 효과를 냈거나 이름이 불린 딱지
+     */
+    static View makeView(Fighter[] P, SideState[] S, int i, int t, int lastL, boolean blind, List<DuelCore.Arm> seq) {
         int o = 1 - i;
         List<String> seenDeck = new ArrayList<>();
-        for (String id : P[o].deck()) if (S[o].seen.contains(id)) seenDeck.add(id);
+        for (String id : P[o].deck()) if (S[o].seen.contains(id) || onBoard(seq, o, id)) seenDeck.add(id);
         DuelFx[] seenFx = null;
         if (P[o].fx() != null) {
             seenFx = new DuelFx[3];
@@ -225,6 +232,127 @@ public final class DuelBrain {
         return new View(i, t, lastL, blind, vp, SideState.copy(S), P[o].deck().size() - seenDeck.size());
     }
 
+    private static boolean onBoard(List<DuelCore.Arm> seq, int side, String id) {
+        if (seq == null) return false;
+        for (DuelCore.Arm a : seq) if (a.side() == side && id.equals(a.card())) return true;
+        return false;
+    }
+
+    // ── 번갈아 켜기 (계산판 40번의 sideSeq · optsNow · evalSeq · brainStep · brainWhy) ──
+
+    /** 한쪽이 이번 턴에 켠 것 (켠 순서) */
+    static List<String> sideSeq(List<DuelCore.Arm> seq, int i) {
+        List<String> out = new ArrayList<>();
+        for (DuelCore.Arm a : seq) if (a.side() == i) out.add(a.card());
+        return out;
+    }
+
+    /** 지금 한 장 더 켤 수 있는 것 (칸 순서): 고를 수 있고, 이번 턴에 아직 안 켰고, 먼저 켠 것의 값을 뺀 연필심이 그 값만큼 있다 */
+    static List<String> optsNow(Fighter[] P, SideState[] S, int i, List<DuelCore.Arm> seq) {
+        List<String> mine = sideSeq(seq, i);
+        int left = S[i].mem;
+        for (String id : mine) left -= DuelCore.costNow(P, S, i, id);
+        List<String> out = new ArrayList<>();
+        for (String id : DuelCore.choices(P, S, i)) if (!mine.contains(id) && DuelCore.costNow(P, S, i, id) <= left) out.add(id);
+        return out;
+    }
+
+    /** 켠 순서(seq)대로 맞붙었을 때의 점수(정수) · 이길 확률(천분율) · 낼 값 */
+    static Eval evalSeq(View view, PlanWeights w, int burst, List<DuelCore.Arm> seq) {
+        int i = view.me(), o = 1 - i;
+        List<List<String>> arms = List.of(sideSeq(seq, 0), sideSeq(seq, 1));
+        SideState[] sa = SideState.copy(view.S());
+        TurnResult ra = DuelCore.resolveTurn(view.P(), sa, view.t(), 0, arms, new TurnOpt(false, true, i, seq));
+        int p = ra.clash ? winProb(ra.pow[i], Math.round(ra.pow[o] * (100 + DuelRules.BRAIN_UNKNOWN * view.unknown()) / 100.0)) : (ra.w == i ? 1000 : 0);
+        long v = p > 0 ? p * stateValue(view, w, burst, sa, ra) : 0;
+        if (p < 1000) {
+            SideState[] sb = SideState.copy(view.S());
+            TurnResult rb = DuelCore.resolveTurn(view.P(), sb, view.t(), 0, arms, new TurnOpt(false, true, o, seq));
+            v += (1000L - p) * stateValue(view, w, burst, sb, rb);
+        }
+        return new Eval(v, p, ra.spend[i]);
+    }
+
+    /** 번갈아 켜기에서 지금 판 위의 모습: seq 이번 턴에 켠 순서 (넘김 빼고) · passEnds 내가 넘기면 켜기가 끝난다 */
+    public record Board(List<DuelCore.Arm> seq, boolean passEnds) {}
+
+    /** 순서를 타는 딱지: 상대가 먼저 켠 것을 보고 켜야 뜻이 있어 묶음 안에서 뒤로 미룬다 */
+    static final java.util.Set<String> LATE = java.util.Set.of("eraser", "ice", "stA", "stB", "stC", "mirror");
+
+    /**
+     * 한 걸음: 지금 켤 수 있는 것(opts)의 모든 묶음 U(값의 합이 남은 연필심 안)를 판 위에 얹어 본다. 묶음마다 점수 = 받아치지 않을 때와
+     * 상대가 아는 딱지 하나로 받아칠 때(내게 가장 나쁜 것)를 BRAIN_FOE_ON 무게로 섞은 것. 빈 묶음(넘김)은 내가 넘기는 순간 끝난다면 받아치기를 보지 않는다.
+     * 가장 좋은 묶음이 비면 넘기고(null), 아니면 그 묶음에서 한 장을 켠다 (순서를 타는 딱지는 뒤로, 그 밖에는 칸 순서). 같은 점수면 묶음 번호가 작은 쪽
+     */
+    static String brainStep(View view, Board board) {
+        int i = view.me(), o = 1 - i;
+        PlanWeights w = planOf(view.P()[i]);
+        int burst = burstOf(view, w);
+        List<DuelCore.Arm> seq = board.seq();
+        List<String> opts = optsNow(view.P(), view.S(), i, seq), foeOpts = optsNow(view.P(), view.S(), o, seq);
+        int n = opts.size();
+        int left = view.S()[i].mem;
+        for (String id : sideSeq(seq, i)) left -= DuelCore.costNow(view.P(), view.S(), i, id);
+        List<String> bestU = null;
+        long bestScore = 0;
+        for (int mask = 0; mask < (1 << n); mask++) {
+            List<String> u = new ArrayList<>();
+            int cost = 0;
+            for (int k = 0; k < n; k++) {
+                if ((mask >> k & 1) != 0) {
+                    u.add(opts.get(k));
+                    cost += DuelCore.costNow(view.P(), view.S(), i, opts.get(k));
+                }
+            }
+            if (cost > left) continue;
+            List<DuelCore.Arm> s1 = new ArrayList<>(seq);
+            for (String id : u) s1.add(new DuelCore.Arm(i, id));
+            long stay = evalSeq(view, w, burst, s1).score();
+            long sc = 100 * stay;
+            if (!(mask == 0 && board.passEnds()) && !foeOpts.isEmpty()) {
+                long worst = stay;
+                for (String r : foeOpts) {
+                    List<DuelCore.Arm> s2 = new ArrayList<>(s1);
+                    s2.add(new DuelCore.Arm(o, r));
+                    long e = evalSeq(view, w, burst, s2).score();
+                    if (e < worst) worst = e;
+                }
+                sc = DuelRules.BRAIN_FOE_ON * worst + (100 - DuelRules.BRAIN_FOE_ON) * stay;
+            }
+            if (bestU == null || sc > bestScore) {
+                bestU = u;
+                bestScore = sc;
+            }
+        }
+        if (bestU.isEmpty()) return null;
+        for (String id : bestU) if (!LATE.contains(id)) return id;
+        return bestU.get(0);
+    }
+
+    /** 켜기가 끝난 뒤 한쪽의 까닭 (brainArm 과 같은 갈래. nOpts 켜기를 시작할 때 고를 수 있던 수. pwin 십만분율) */
+    static ArmPick brainWhy(View view, List<DuelCore.Arm> seq, int nOpts) {
+        int i = view.me();
+        PlanWeights w = planOf(view.P()[i]);
+        int burst = burstOf(view, w);
+        List<String> mine = sideSeq(seq, i);
+        Eval b = evalSeq(view, w, burst, seq);
+        long pwin = b.pwin() * 100;
+        String why;
+        if (nOpts == 0) why = "none";
+        else if (mine.isEmpty()) why = pwin >= 50000 ? "saveWin" : "saveLose";
+        else {
+            List<DuelCore.Arm> without = new ArrayList<>();
+            for (DuelCore.Arm a : seq) if (a.side() != i) without.add(a);
+            long npw = evalSeq(view, w, burst, without).pwin() * 100;
+            if (burst >= 50 && w.mem() > w.memLate() && mine.size() == nOpts && b.spend() >= 10) why = "allout";
+            else if (mine.contains("skC") && pwin > npw) why = "guard";
+            else if (npw < 50000 && pwin >= 50000) why = "flip";
+            else if (pwin >= 50000) why = "press";
+            else why = "hope";
+        }
+        return new ArmPick(mine, why, pwin, burst);
+    }
+
     /** 두뇌 */
     public static final Ctl BRAIN = new Ctl() {
         @Override
@@ -233,12 +361,17 @@ public final class DuelBrain {
         }
 
         @Override
-        public ArmPick arm(View view) {
-            return brainArm(view);
+        public String step(View view, Board board) {
+            return brainStep(view, board);
+        }
+
+        @Override
+        public ArmPick why(View view, List<DuelCore.Arm> seq, int nOpts) {
+            return brainWhy(view, seq, nOpts);
         }
     };
 
-    /** 시험용: 늘 가장 자란 모습으로, 켤 수 있는 것은 다 켠다 */
+    /** 시험용: 늘 가장 자란 모습으로, 켤 수 있는 것은 칸 순서대로 한 장씩 다 켠다 (까닭은 auto) */
     public static final Ctl AUTO = new Ctl() {
         @Override
         public FormPick form(View view) {
@@ -246,8 +379,9 @@ public final class DuelBrain {
         }
 
         @Override
-        public ArmPick arm(View view) {
-            return new ArmPick(DuelCore.choices(view.P(), view.S(), view.me()), "auto", 0, 0);
+        public String step(View view, Board board) {
+            List<String> a = optsNow(view.P(), view.S(), view.me(), board.seq());
+            return a.isEmpty() ? null : a.get(0);
         }
     };
 }

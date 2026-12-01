@@ -82,6 +82,16 @@ class DuelEngineUnitTest {
     }
 
     @Test
+    void 턴_플레이어는_지난_턴에_이긴_쪽() {
+        int first = DuelCore.leadOf(0, 3, -1, -1);
+        assertThat(first).isEqualTo(DuelRandom.roll(3, 0, 0, DuelRules.LEAD_SALT, 2));
+        assertThat(DuelCore.leadOf(1, 3, 0, first)).isEqualTo(1); // 0쪽이 졌다 → 1쪽이 이겼다
+        assertThat(DuelCore.leadOf(1, 3, 1, first)).isEqualTo(0);
+        assertThat(DuelCore.leadOf(2, 3, -1, 0)).isEqualTo(1);    // 아무도 잃지 않은 턴 뒤는 번갈아
+        assertThat(DuelCore.leadOf(2, 3, -1, 1)).isEqualTo(0);
+    }
+
+    @Test
     void 진영_할인은_값_10_이상인_스티커에만() {
         assertThat(DuelCore.cardCost("giant", "jt")).isEqualTo(15);
         assertThat(DuelCore.cardCost("giant", "ns")).isEqualTo(20);

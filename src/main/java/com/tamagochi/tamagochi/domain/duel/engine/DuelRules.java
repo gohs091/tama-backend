@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 카드 듀얼의 임시 숫자 (프론트 판정 39판과 같은 값). 밸런스를 다시 잡으면 프론트 계산판 · 기대값 파일과 함께 여기를 바꾸고 {@link #RULE_VERSION} 을 올린다.
+ * 카드 듀얼의 임시 숫자 (프론트 판정 40판 = 계산판 sim40 과 같은 값). 밸런스를 다시 잡으면 프론트 계산판 · 기대값 파일과 함께 여기를 바꾸고 {@link #RULE_VERSION} 을 올린다.
  * 출처 (tama-frontend src/duel/dev): duelCore.ts 의 DUEL_RULE_DRAFT · DUEL_CARD_NAMES · DUEL_CARD_ICONS,
  * effects.ts 의 EFFECT_RULE, skillRules.ts 의 SKILL_RULE, duelBrain.ts 의 PLANS · BRAIN.
- * 기대값 파일(reference-duels-39.json)의 rule 과 같은지 DuelRulesTest 가 본다.
+ * 기대값 파일(reference-duels-40.json)의 rule 과 같은지 DuelReferenceTest 가 본다.
  */
 public final class DuelRules {
 
@@ -20,8 +20,20 @@ public final class DuelRules {
         return Collections.unmodifiableMap(new java.util.HashMap<>(m));
     }
 
-    /** 판정 규칙 판 (프론트 duelLive.ts 의 DUEL_RULE_VERSION 과 같은 값) */
-    public static final String RULE_VERSION = "39";
+    /** 판정 규칙 판 (계산판 번호. 40: 딱지를 번갈아 켠다) */
+    public static final String RULE_VERSION = "40";
+
+    /** 턴 플레이어(먼저 켜거나 넘기는 쪽)를 정하는 법: ALT 턴마다 번갈아 · LOSER 지난 턴에 진 쪽 · WINNER 이긴 쪽 (1턴은 운, 아무도 잃지 않은 턴 뒤는 번갈아) */
+    public enum Lead { ALT, LOSER, WINNER }
+
+    /** 켜기가 끝나는 법: BOTH 두 쪽이 잇달아 넘기면 · LEAD 턴 플레이어가 넘기면 (상대가 한 번이라도 고른 뒤) */
+    public enum ArmEnd { BOTH, LEAD }
+
+    /** 주인 결정(2026-12-01): 이긴 쪽이 먼저 내보이고 진 쪽이 보고 맞선다 */
+    public static final Lead LEAD = Lead.WINNER;
+    /** 운의 자리: 1턴의 턴 플레이어 */
+    public static final int LEAD_SALT = 61;
+    public static final ArmEnd END = ArmEnd.BOTH;
 
     public static final int START_LIFE = 100;
     public static final int MEM_START = 30, MEM_INCOME = 5, MEM_CAP = 40, MEM_LOSE_BONUS = 5;

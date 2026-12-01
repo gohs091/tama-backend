@@ -13,9 +13,10 @@ import java.util.List;
 
 /**
  * 카드 듀얼 한 판 (프론트 src/duel/dev/devJudge.ts 의 duel · judgeDuel). 스프링을 모르는 순수 자바이고 상태가 없다 (여러 스레드에서 같이 불러도 된다).
- * 입력(두 끄적이, 가방, 작전, 판 번호)이 같으면 결과도 같다. 기대값 파일(reference-duels-39.json)로 프론트와 같은지 본다.
+ * 입력(두 끄적이, 가방, 작전, 판 번호)이 같으면 결과도 같다. 기대값 파일(reference-duels-40.json)로 프론트와 같은지 본다.
  * 한 턴: ① 연필심이 찬다(1턴은 건너뜀) → ② 모습을 고른다(1턴과 아무도 잃지 않은 턴 뒤에는 둘 다 모른 채, 그 밖에는 지난 턴에 진 쪽만 상대 모습을 보고)
- * → ③ 독 → ③½ 턴 시작 효과(새순 · 비상 간식) → ④ 둘이 동시에 켤 스티커를 고른다 → ⑤ 맞붙는다 → ⑥ 켜진 스티커의 값을 낸다 → ⑦ 진 쪽은 낙서로
+ * → ③ 독 → ③½ 턴 시작 효과(새순 · 비상 간식) → ④ 번갈아 켠다: 턴 플레이어(지난 턴에 이긴 쪽. 1턴은 운 · 아무도 잃지 않은 턴 뒤는 번갈아)부터 한 장 켜거나 넘기고, 두 쪽이 잇달아 넘기면 끝
+ * → ⑤ 맞붙는다 (켠 순서가 지우개 · 얼음 · 포효 · 자세 · 거울 · 도구 쓰기의 뜻을 바꾼다) → ⑥ 켜진 스티커의 값을 낸다 → ⑦ 진 쪽은 낙서로
  */
 public final class DuelJudge {
 
@@ -39,7 +40,7 @@ public final class DuelJudge {
         List<DuelRaw.Detail> detail = new ArrayList<>();
         List<Integer> wseq = new ArrayList<>();
         int[] paid = {0, 0}, evos = {0, 0}, spentAll = {0, 0};
-        int lastL = -1, t;
+        int lastL = -1, prevLead = -1, t;
         int poisonP = (int) (double) DuelRules.card("poison").p();
         for (t = 0; t < DuelRules.MAX_TURNS; t++) {
             final int tt = t;
@@ -55,7 +56,7 @@ public final class DuelJudge {
             int[] evoPaid = {0, 0}, startHeal = {0, 0};
             boolean[] evoShort = {false, false}, cut = {false, false};
             FormPick[] picks = new FormPick[who.length];
-            for (int k = 0; k < who.length; k++) picks[k] = ctl[who[k]].form(DuelBrain.makeView(P, S, who[k], t, lastL, blind));
+            for (int k = 0; k < who.length; k++) picks[k] = ctl[who[k]].form(DuelBrain.makeView(P, S, who[k], t, lastL, blind, null));
             for (int k = 0; k < who.length; k++) {
                 int i = who[k];
                 FormPay pl = DuelCore.applyForm(P, S, i, Math.max(0, Math.min(P[i].grown(), picks[k].stage())));
@@ -99,10 +100,10 @@ public final class DuelJudge {
             }
             if (S[0].life <= 0 || S[1].life <= 0) {
                 log.add(new DuelRaw.Turn(t, mul, note, new int[]{S[0].life, S[1].life}, new int[]{S[0].mem, S[1].mem}, null, null,
-                        new int[]{S[0].stage, S[1].stage}, null, -1, 0, form, evoPaid, null, null, null, null, null, null, null));
+                        new int[]{S[0].stage, S[1].stage}, null, -1, 0, form, evoPaid, null, null, null, null, null, null, null, null, null, null, null));
                 List<List<DuelSlot>> now = List.of(DuelCore.slotsOf(P, S, 0), DuelCore.slotsOf(P, S, 1));
                 detail.add(new DuelRaw.Detail(startLoss, startHeal, preFx, seenNow(S), events, now, now, false, new int[]{S[0].stage, S[1].stage},
-                        memIn, evoPaid, evoShort, new boolean[]{false, false}, new boolean[]{false, false}, null, null, null, null, null, null));
+                        memIn, evoPaid, evoShort, new boolean[]{false, false}, new boolean[]{false, false}, null, null, null, null, null, null, null));
                 break;
             }
             // 새순 · 비상 간식: 독 다음, 켤 스티커를 고르기 전
@@ -116,8 +117,36 @@ public final class DuelJudge {
                     startHeal[i] += grew[i];
                 }
             }
-            ArmPick[] arm = {ctl[0].arm(DuelBrain.makeView(P, S, 0, t, lastL, false)), ctl[1].arm(DuelBrain.makeView(P, S, 1, t, lastL, false))};
-            TurnResult r = DuelCore.resolveTurn(P, S, t, seed, List.of(arm[0].on(), arm[1].on()), TurnOpt.LOG);
+            // 번갈아 켜기: 턴 플레이어부터 한 장 켜거나 넘긴다. 켠 딱지는 이번 턴 판 위에서 두 쪽 모두 안다 (makeView 의 seq).
+            //   끝나는 법(DuelRules.END): BOTH 두 쪽이 잇달아 넘기면 · LEAD 턴 플레이어가 넘기면 (상대가 한 번이라도 고른 뒤)
+            int lead = DuelCore.leadOf(t, seed, lastL, prevLead);
+            prevLead = lead;
+            List<DuelCore.Arm> seq = new ArrayList<>(), steps = new ArrayList<>();
+            int[] n0 = {DuelCore.choices(P, S, 0).size(), DuelCore.choices(P, S, 1).size()}, next = {0, 0};
+            int passes = 0, actor = lead;
+            while (true) {
+                boolean ends = passes == 1 || (DuelRules.END == DuelRules.ArmEnd.LEAD && actor == lead && !steps.isEmpty());
+                String pk = ctl[actor].step(DuelBrain.makeView(P, S, actor, t, lastL, false, seq), new DuelBrain.Board(List.copyOf(seq), ends));
+                if (pk != null && DuelBrain.optsNow(P, S, actor, seq).contains(pk)) {
+                    DuelCore.Arm last = steps.isEmpty() ? null : steps.get(steps.size() - 1);
+                    if (last != null && last.side() == 1 - actor && last.card() != null) next[actor]++; // 상대가 켠 바로 뒤에 켰다
+                    seq.add(new DuelCore.Arm(actor, pk));
+                    steps.add(new DuelCore.Arm(actor, pk));
+                    passes = 0;
+                } else {
+                    steps.add(new DuelCore.Arm(actor, null));
+                    passes++;
+                    if (ends) break;
+                }
+                actor = 1 - actor;
+            }
+            List<List<String>> arms = List.of(DuelBrain.sideSeq(seq, 0), DuelBrain.sideSeq(seq, 1));
+            ArmPick[] arm = new ArmPick[2];
+            for (int i = 0; i < 2; i++) {
+                ArmPick w = ctl[i].why(DuelBrain.makeView(P, S, i, t, lastL, false, seq), seq, n0[i]);
+                arm[i] = w != null ? w : new ArmPick(arms.get(i), "auto", 0, 0);
+            }
+            TurnResult r = DuelCore.resolveTurn(P, S, t, seed, arms, new TurnOpt(true, false, -1, seq));
             spentAll[0] += r.spend[0];
             spentAll[1] += r.spend[1];
             wseq.add(r.w);
@@ -132,8 +161,8 @@ public final class DuelJudge {
                 else rest.add(S[0].cdOf(id) > 0 ? S[0].cdOf(id) + "턴 쉼" : "");
             }
             log.add(new DuelRaw.Turn(t, r.mul, notes, new int[]{S[0].life, S[1].life}, new int[]{S[0].mem, S[1].mem}, r.ty.clone(), r.sk.clone(),
-                    r.st, r.fus, r.w, r.lost, form, evoPaid, r.fx, List.of(arm[0].on(), arm[1].on()), new String[]{arm[0].why(), arm[1].why()},
-                    new int[]{arm[0].burst(), arm[1].burst()}, r.spend, memIn, rest));
+                    r.st, r.fus, r.w, r.lost, form, evoPaid, r.fx, lead, steps, arms, new String[]{arm[0].why(), arm[1].why()},
+                    new int[]{arm[0].burst(), arm[1].burst()}, r.spend, memIn, r.reply, next, rest));
             DuelCore.TurnRecordRaw rec = r.rec;
             // 지름길로 다시 진화한 턴은 지름길 칸도 켜진 것으로 보인다
             for (int i = 0; i < 2; i++) {
@@ -154,7 +183,7 @@ public final class DuelJudge {
                     List.of(DuelCore.slotsOf(P, S, 0), DuelCore.slotsOf(P, S, 1)), true, r.st, memIn, evoPaid, evoShort,
                     new boolean[]{r.reverted && r.l == 0, r.reverted && r.l == 1}, lit,
                     clash ? rec.skill : null, clash ? rec.skillFrom : null, clash ? r.pow : null,
-                    clash ? rec.zeroed : null, clash ? rec.halved : null, clash ? rec.unblocked : null));
+                    clash ? rec.zeroed : null, clash ? rec.halved : null, clash ? rec.unblocked : null, r.answered));
             if (S[0].life <= 0 || S[1].life <= 0) {
                 t++;
                 break;
@@ -226,7 +255,16 @@ public final class DuelJudge {
                         hasSkill ? d.halved()[i] : null, hasSkill ? d.unblocked()[i] : null);
             }
             prev = both;
-            turns.add(new DuelMatchView.Turn(r.t() + 1, r.mul(), r.w() == 0 || r.w() == 1 ? r.w() : null, r.lost(), List.of(both), d.events()));
+            List<DuelMatchView.Step> steps = null;
+            if (r.seq() != null) {
+                steps = new ArrayList<>();
+                for (DuelCore.Arm st : r.seq()) {
+                    boolean reply = st.card() != null && d.answered() != null && d.answered().get(st.side()).contains(st.card());
+                    steps.add(new DuelMatchView.Step(st.side() == 0 ? 0 : 1, st.card(), reply ? Boolean.TRUE : null));
+                }
+            }
+            Integer lead = r.lead() != null && (r.lead() == 0 || r.lead() == 1) ? r.lead() : null;
+            turns.add(new DuelMatchView.Turn(r.t() + 1, r.mul(), r.w() == 0 || r.w() == 1 ? r.w() : null, r.lost(), List.of(both), d.events(), lead, steps));
         }
         int[] life = raw.life();
         DuelMatchView.Result result = new DuelMatchView.Result(raw.win() == 0 ? 0 : 1, raw.turns(), life.clone(), life[0] == life[1], raw.paid(), raw.spent());

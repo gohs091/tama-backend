@@ -18,8 +18,8 @@ import java.util.zip.GZIPInputStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 프론트 판정과 맞춰 보기: 기대값 파일(reference-duels-39.json, 프론트 src/duel/dev/__fixtures__/reference-duels.json 과 같은 파일)의 370판을
- * 서버 판정으로 돌려 턴 목록(두뇌가 고른 모습 · 스티커 · 까닭 · 기록 글까지)이 한 줄도 다르지 않은지 본다.
+ * 프론트 판정과 맞춰 보기: 기대값 파일(reference-duels-40.json, 프론트 main 67d1c12 의 src/duel/dev/__fixtures__/reference-duels.json 과 같은 파일)의 388판을
+ * 서버 판정으로 돌려 턴 목록(두뇌가 고른 모습 · 스티커 · 까닭 · 기록 글 · 턴 플레이어 · 켠 순서(넘김 포함) · 받아친 수까지)이 한 줄도 다르지 않은지 본다.
  * 규칙 숫자를 바꾸면 프론트 계산판으로 기대값을 새로 만들어 이 파일을 바꾼다.
  */
 class DuelReferenceTest {
@@ -35,8 +35,8 @@ class DuelReferenceTest {
 
     @BeforeAll
     static void load() throws IOException {
-        ref = readGz("/duel/engine/reference-duels-39.json.gz");
-        matches = readGz("/duel/engine/reference-matches-39.json.gz");
+        ref = readGz("/duel/engine/reference-duels-40.json.gz");
+        matches = readGz("/duel/engine/reference-matches-40.json.gz");
     }
 
     static JudgePlayer player(JsonNode n) {
@@ -98,7 +98,7 @@ class DuelReferenceTest {
     @Test
     void 기대값_파일의_모든_판이_턴_목록까지_같다() {
         JsonNode cases = ref.get("cases");
-        assertThat(cases.size()).isEqualTo(370);
+        assertThat(cases.size()).isEqualTo(388);
         int same = 0;
         List<String> diffs = new ArrayList<>();
         for (int k = 0; k < cases.size(); k++) {
@@ -112,12 +112,12 @@ class DuelReferenceTest {
             assertThat(raw.detail()).hasSize(raw.log().size());
         }
         assertThat(diffs).as("다른 판 %d개", diffs.size()).isEmpty();
-        assertThat(same).isEqualTo(370);
+        assertThat(same).isEqualTo(388);
     }
 
     /**
-     * 화면이 받는 모양(DuelMatch: 칸 상태 · 일어난 일 · 효과 문장까지)도 같다. 기대값은 같은 370판을 프론트 judgeDuel 로 돌린 것
-     * (reference-matches-39.json.gz: 이름 '나' · '상대', 그림 없음, id 는 dev-판번호-가방-가방. 프론트 src/duel/dev 를 esbuild 로 묶어 node 로 돌리고 gzip -9 한 것)
+     * 화면이 받는 모양(DuelMatch: 칸 상태 · 일어난 일 · 효과 문장까지)도 같다. 기대값은 같은 388판을 프론트 judgeDuel 로 돌린 것
+     * (reference-matches-40.json.gz: 이름 '나' · '상대', 그림 없음, id 는 dev-판번호-가방-가방. 프론트 src/duel/dev 를 esbuild 로 묶어 node 로 돌리고 gzip -9 한 것)
      */
     @Test
     void 화면이_받는_모양도_프론트_judgeDuel_과_같다() {
@@ -160,6 +160,8 @@ class DuelReferenceTest {
         JsonNode rule = ref.get("rule");
         assertThat(rule.get("mem")).isEqualTo(OM.valueToTree(Map.of("start", DuelRules.MEM_START, "income", DuelRules.MEM_INCOME, "cap", DuelRules.MEM_CAP, "loseBonus", DuelRules.MEM_LOSE_BONUS)));
         assertThat(rule.get("factionDiscount").asInt()).isEqualTo(DuelRules.FACTION_DISCOUNT);
+        assertThat(rule.get("lead").asText()).isEqualTo(DuelRules.LEAD.name().toLowerCase());
+        assertThat(rule.get("leadSalt").asInt()).isEqualTo(DuelRules.LEAD_SALT);
         assertThat(rule.get("discountFrom").asInt()).isEqualTo(DuelRules.DISCOUNT_FROM);
         assertThat(norm(rule.get("guardLeak"))).isEqualTo(norm(OM.valueToTree(DuelRules.GUARD_LEAK)));
         assertThat(norm(rule.get("lp"))).isEqualTo(norm(OM.valueToTree(DuelRules.LOST_POINTS.get("even"))));
