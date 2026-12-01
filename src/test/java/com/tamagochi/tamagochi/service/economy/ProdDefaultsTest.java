@@ -50,6 +50,7 @@ class ProdDefaultsTest {
         EXPECTED.put("INK_QUEST_ENABLED", "true");
         EXPECTED.put("STICKER_ENABLED", "true");
         EXPECTED.put("STICKER_HUNT_ENABLED", "true");
+        EXPECTED.put("STICKER_OPEN_ENABLED", "false");   // 2026-12-01: 봉지 뜯기는 끈다 (토스에서는 유료 뽑기를 팔지 않는다)
     }
 
     @MockitoBean StringRedisTemplate redisTemplate;
@@ -81,7 +82,7 @@ class ProdDefaultsTest {
     }
 
     @Test
-    void compose_와_application_prod_의_기본값이_켠_값으로_같다() throws IOException {
+    void compose_와_application_prod_의_기본값이_정한_값으로_같다() throws IOException {
         Map<String, String> compose = composeDefaults();
         Map<String, String> prod = prodYmlDefaults();
         EXPECTED.forEach((name, value) -> {
@@ -98,6 +99,7 @@ class ProdDefaultsTest {
         assertThat(dailyPlayService.inlineReady()).isTrue();   // 하루 칸 점검 통과 → 가벼운 사냥 · 스파링이 실제로 돈다
         assertThat(context.getBeansOfType(TodayController.class)).hasSize(1);   // /api/today
         assertThat(context.getBeansOfType(StickerService.class)).hasSize(1);    // /api/stickers/**
+        assertThat(context.getBean(StickerService.class).openEnabled()).isFalse();   // 봉지 뜯기는 끔 (PACK_OPEN_OFF)
         StickerPackDropService drops = context.getBean(StickerPackDropService.class);
         assertThat(drops.on()).isTrue();                                         // 광장 사냥의 덤
     }

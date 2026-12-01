@@ -78,6 +78,7 @@ jobs:
             PUSH_KINDS=${{ vars.PUSH_KINDS }}
             STICKER_ENABLED=${{ vars.STICKER_ENABLED }}
             STICKER_HUNT_ENABLED=${{ vars.STICKER_HUNT_ENABLED }}
+            STICKER_OPEN_ENABLED=${{ vars.STICKER_OPEN_ENABLED }}
             ENVEOF
             chmod 600 .env
             docker compose -f docker-compose.prod.yml up -d --build
