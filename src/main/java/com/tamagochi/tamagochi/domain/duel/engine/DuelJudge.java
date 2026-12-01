@@ -217,7 +217,20 @@ public final class DuelJudge {
      * 판정 결과를 화면이 받는 모양으로 (프론트 judgeDuel). 상대 쪽 스티커 까닭(armWhy)은 그 턴에 상대 스티커가 하나라도 켜졌을 때만 싣는다.
      */
     public static DuelMatchView.Match judgeDuel(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
+        return view(id, duel(a, b, seed, c0, c1), a, b, fa, fb, 0);
+    }
+
+    /**
+     * 한 판을 한 번만 판정하고 두 사람 각자가 받는 모양을 둘 다 만든다 ([0] a 가 받는 것 = {@link #judgeDuel} 과 같은 값 · [1] b 가 받는 것).
+     * 다른 것은 armWhy 하나다: 받는 사람 쪽 까닭은 늘 싣고, 상대 쪽 까닭은 그 턴에 상대 스티커가 하나라도 켜졌을 때만. 가방을 가리는 일은 부르는 쪽이 한다.
+     */
+    public static DuelMatchView.Match[] judgeDuelBoth(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
         DuelRaw.Duel raw = duel(a, b, seed, c0, c1);
+        return new DuelMatchView.Match[]{view(id, raw, a, b, fa, fb, 0), view(id, raw, a, b, fa, fb, 1)};
+    }
+
+    /** 판정 결과 → viewer(0 · 1) 가 받는 모양 */
+    private static DuelMatchView.Match view(String id, DuelRaw.Duel raw, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int viewer) {
         JudgePlayer[] players = {a, b};
         DuelMatchView.Face[] faces = {fa, fb};
         Fighter[] F = {a.fighter(), b.fighter()};
@@ -240,7 +253,7 @@ public final class DuelJudge {
             DuelMatchView.TurnSide[] both = new DuelMatchView.TurnSide[2];
             for (int i = 0; i < 2; i++) {
                 int stage = d.clash() ? r.st()[i] : d.stage()[i];
-                boolean showWhy = i == 0 || d.lit()[i];
+                boolean showWhy = i == viewer || d.lit()[i];
                 int memoryFx = 0;
                 for (DuelEvent e : d.events()) if (e.side == i && "fx".equals(e.effect) && "doodle-dodge".equals(e.fx)) memoryFx += e.amount == null ? 0 : e.amount.intValue();
                 boolean fused = d.clash() ? r.fus() != null && r.fus()[i] : prev != null && prev[i].fused();

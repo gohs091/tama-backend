@@ -41,6 +41,9 @@ class DuelOffTest extends TowerLunchTestSupport {
         assertThat(context.getBeanNamesForType(DuelBagService.class)).isEmpty();
         assertThat(context.getBeanNamesForType(DuelResultRecorder.class)).isEmpty();
         assertThat(context.getBeanNamesForType(DuelMatchService.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(DuelMatchBook.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelMatchController.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.plaza.PlazaDuelRunner.class)).isEmpty();   // 1대1 스위치가 켜져 있어도 듀얼이 꺼지면 없다
         assertThat(bags).isNotNull();
         assertThat(results).isNotNull();
     }
@@ -52,6 +55,7 @@ class DuelOffTest extends TowerLunchTestSupport {
         String bearer = "Bearer " + tokens.issue(u.getTossUserId());
         mvc.perform(get("/api/duel/me/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(get("/api/duel/bag/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/duel/match/1/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(put("/api/duel/bag").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tossUserId\":\"" + u.getTossUserId() + "\",\"pockets\":[null,null,null,null,null]}"))
                 .andExpect(status().isNotFound());

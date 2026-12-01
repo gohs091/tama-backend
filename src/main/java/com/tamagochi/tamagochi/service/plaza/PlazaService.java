@@ -64,6 +64,12 @@ import java.util.function.LongSupplier;
  * 잠자기(sleep): 광장에서 끄적이를 재운다. 걷거나 기술을 쓰거나 기술에 맞으면 깬다(앱들도 move·skill·knock을 보고 각자 깨운다).
  *   나중에 들어온 사람도 자는 모습을 보도록 members[]의 끄적이에 sleep:true를 붙인다.
  * 좌표는 광장 폭·높이의 천분율(0~1000).
+ *
+ * 카드 듀얼 1대1(친선): setDuels 로 붙였을 때만 (tamagotchi.duel.friendly-enabled). 안 붙었으면 아래 메시지를 모두 무시하고 room 에 duel 칸이 없다.
+ *   받는: duelAsk{to}, duelAnswer{id,ok}, duelCancel{id}
+ *   보내는: duelSent{id,to,exp}(신청한 사람), duelInvite{id,from,nickname,petName,exp}(받은 사람), duelNo{to,why,…}(신청한 사람: 못 보냄),
+ *          duelEnd{id,why,…}(둘 다: 판 없이 끝), duelMatch{id,…}(둘 다: 판. Duels 가 만든 JSON 을 그대로), room 에 duel:true
+ *   같은 방의 사람에게만, 한 사람에 신청 하나, 거절당하면 그 상대에게 1분 못 건다, 30초 안에 답이 없으면 끝. 나갈 수 있는지 · 판 계산은 Duels 가 잠금 밖에서 한다.
  */
 @Slf4j
 @Service
@@ -104,6 +110,8 @@ public class PlazaService {
     static final Set<String> ATK_DIRS = Set.of("u", "d", "l", "r");
     static final Set<String> EMOTES = Set.of("bow", "hi", "heart", "laugh");
     private static final String KEY_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    /** 듀얼 1대1: 신청 간격, 나갈 수 있는지 보는 데 기다리는 시간, 답을 기다리는 시간, 판 계산을 기다리는 시간, 거절당한 뒤 같은 상대에게 못 거는 시간 */
+    static final long DUEL_ASK_GAP_MS = 2000, DUEL_CHECK_MS = 10_000, DUEL_WAIT_MS = 30_000, DUEL_PLAY_MS = 20_000, DUEL_COOLDOWN_MS = 60_000;
 
     /** 들어오려는 사람의 끄적이 (서버가 DB에서 읽은 값) */
     public record Profile(Long userId, String nickname, String petName, int level, String stage, String imageUrl, String publicId,
@@ -137,6 +145,40 @@ public class PlazaService {
         void kill(long userId, String enemyKey, boolean questTick, Consumer<HuntResult> done);
     }
 
+    /**
+     * 카드 듀얼 1대1의 DB 일 (나갈 수 있는지 · 한 판 계산과 기록). 광장의 잠금 안에서 불리므로 다른 실행기에 넘기고 끝나면 done 을 부른다
+     * (done 은 어느 스레드에서나 불러도 된다: onDuelChecked · onDuelPlayed 가 잠금을 잡는다)
+     */
+    public interface Duels {
+        void check(long askerUserId, long targetUserId, Consumer<DuelCheck> done);
+        void play(String askId, long askerUserId, long targetUserId, Consumer<DuelPlayed> done);
+    }
+
+    /** 나갈 수 있는지: need 가 null 이면 둘 다 된다. 아니면 who(asker | target)가 need(NO_PET · EGG · BAG_NOT_READY) 때문에 못 나간다. error 면 확인 못 함 */
+    public record DuelCheck(String who, String need, boolean error) {
+        public static final DuelCheck OK = new DuelCheck(null, null, false);
+        public static final DuelCheck ERROR = new DuelCheck(null, null, true);
+    }
+
+    /**
+     * 한 판: forAsker · forTarget 은 두 사람에게 그대로 보낼 duelMatch JSON. 판을 못 만들었으면 둘 다 null 이고,
+     * who · need 가 있으면 수락 뒤 다시 떠 보니 못 나갔고(notReady), 없으면 서버 오류(failed)
+     */
+    public record DuelPlayed(String forAsker, String forTarget, String who, String need) {
+        public static DuelPlayed failed() { return new DuelPlayed(null, null, null, null); }
+    }
+
+    /** 걸려 있는 1대1 신청 하나. state: check(나갈 수 있는지 보는 중) → wait(답을 기다림) → play(판 계산 중) */
+    static final class DuelAsk {
+        final String id;
+        final Member asker, target;
+        String state = "check";
+        long exp;
+        boolean askerGone, targetGone;   // play 중에 나간 쪽 (판은 남고 남은 쪽만 받는다)
+        DuelAsk(String id, Member asker, Member target, long exp) { this.id = id; this.asker = asker; this.target = target; this.exp = exp; }
+        boolean has(Member m) { return asker == m || target == m; }
+    }
+
     /** 3D 방의 몬스터 한 마리 (번호는 방의 mobs 배열 자리) */
     static final class Mob {
         final String enemy;
@@ -162,6 +204,7 @@ public class PlazaService {
         String facing = "right";
         int x, y;
         long lastMove, lastEmote, lastSkill, lastAtk, lastJump;
+        long lastDuelAsk = Long.MIN_VALUE / 2;   // 마지막으로 듀얼을 건 때
         final Set<String> blocked = new HashSet<>();   // 내가 차단한 사람의 유저 코드 (3D 방)
         long mutedUntil;    // 이 때(epoch ms)까지 말할 수 없다
         long lastChat, lastReport;
@@ -234,6 +277,10 @@ public class PlazaService {
     private final Map<Long, Member> byUser = new LinkedHashMap<>();
     private final Map<String, Room> rooms = new LinkedHashMap<>();   // 방 열쇠 → 방
     private final Deque<Ghost> recent = new ArrayDeque<>();
+    /** 듀얼 1대1: 붙이지 않으면(null) 꺼져 있다 */
+    private Duels duels;
+    private final Map<String, DuelAsk> duelAsks = new LinkedHashMap<>();   // 신청 id → 신청
+    private final Map<String, Long> duelCooldown = new java.util.HashMap<>();   // "신청한 유저:받은 유저" → 이때(epoch ms)까지 다시 못 건다
 
     /** 시간표는 설정으로 바꿀 수 있다 (로컬에서 짧게 돌려 보려고). 기본은 매 시각 정각부터 10분 */
     @Autowired
@@ -280,6 +327,9 @@ public class PlazaService {
 
     /** 차단 · 신고를 저장하는 쪽을 붙인다 (기본은 아무것도 안 한다) */
     public synchronized void setModeration(Moderation m) { this.moderation = m; }
+
+    /** 카드 듀얼 1대1을 켠다 (붙이지 않으면 듀얼 메시지를 모두 무시한다) */
+    public synchronized void setDuels(Duels d) { this.duels = d; }
 
     /** 연결되면 부른다. 아직 방에 넣지 않고, 앱이 hello로 그림을 보내면 그때 들여보낸다 */
     public synchronized void connect(Peer peer, Profile profile, String inviteKey) {
@@ -332,6 +382,9 @@ public class PlazaService {
             case "hit" -> hit(m, msg);
             case "join" -> join(m);
             case "out" -> out(m);
+            case "duelAsk" -> duelAsk(m, msg);
+            case "duelAnswer" -> duelAnswer(m, msg);
+            case "duelCancel" -> duelCancel(m, msg);
             case "leave" -> { remove(m, true); m.peer.close(); }
             default -> { /* ping 등 */ }
         }
@@ -398,6 +451,7 @@ public class PlazaService {
         ArrayNode ghosts = out.putArray("ghosts");
         ghostsFor(room).forEach(g -> ghosts.add(json(g, room.is3d())));
         out.set("ev", eventJson(room, clock.getAsLong()));
+        if (duels != null) out.put("duel", true);   // 카드 듀얼 1대1을 걸 수 있다 (꺼져 있으면 칸이 없다)
         if (room.is3d()) {
             out.put("v", 3).put("now", clock.getAsLong()).put("chat", chat);
             ArrayNode blocked = out.putArray("blocked");
@@ -754,6 +808,7 @@ public class PlazaService {
     private void remove(Member m, boolean remember) {
         byPeer.remove(m.peer.id());
         byUser.remove(m.profile.userId(), m);
+        duelLeft(m);
         Room room = m.room;
         m.room = null;
         if (room == null) return;
@@ -770,6 +825,160 @@ public class PlazaService {
             }
         }
         if (seats(room) == 0) rooms.remove(room.key);
+    }
+
+    // ── 카드 듀얼 1대1 (친선)
+
+    /** m 이 걸었거나 받은 신청 (없으면 null) */
+    private DuelAsk duelOf(Member m) {
+        for (DuelAsk a : duelAsks.values()) if (a.has(m)) return a;
+        return null;
+    }
+
+    private void duelNo(Member m, Member target, String why) {
+        duelNo(m, target, why, null, null);
+    }
+
+    private void duelNo(Member m, Member target, String why, String who, String need) {
+        ObjectNode out = event("duelNo");
+        if (target != null) out.put("to", target.id);
+        out.put("why", why);
+        if (who != null) out.put("who", who);
+        if (need != null) out.put("need", need);
+        m.peer.send(out.toString());
+    }
+
+    /** 신청: 같은 방의 사람에게만. 값싼 것을 먼저 보고, 나갈 수 있는지는 Duels 가 잠금 밖에서 본다 */
+    private void duelAsk(Member m, JsonNode msg) {
+        if (duels == null || !inRoom(m)) return;
+        String to = msg.path("to").asText("");
+        Member target = to.isEmpty() || to.length() > 16 ? null : m.room.members.get(to);
+        if (target == m) { duelNo(m, null, "SELF"); return; }
+        if (target == null) { m.peer.send(event("duelNo").put("to", to.length() > 16 ? "" : to).put("why", "NOT_HERE").toString()); return; }
+        long now = clock.getAsLong();
+        if (now - m.lastDuelAsk < DUEL_ASK_GAP_MS) { duelNo(m, target, "FAST"); return; }
+        m.lastDuelAsk = now;
+        if (duelOf(m) != null) { duelNo(m, target, "BUSY"); return; }
+        // 상대가 나를 차단했으면(3D 방) 바쁜 것으로 보인다 (차단을 드러내지 않는다)
+        if (duelOf(target) != null || blocks(target, m) || blocks(m, target)) { duelNo(m, target, "THEM_BUSY"); return; }
+        Long until = duelCooldown.get(m.profile.userId() + ":" + target.profile.userId());
+        if (until != null && until > now) {
+            m.peer.send(event("duelNo").put("to", target.id).put("why", "COOLDOWN").put("until", until).toString());
+            return;
+        }
+        if (spectator(m)) { duelNo(m, target, "NOT_READY", "me", "EGG"); return; }
+        if (spectator(target)) { duelNo(m, target, "NOT_READY", "them", "EGG"); return; }
+        DuelAsk ask = new DuelAsk(newId(), m, target, now + DUEL_CHECK_MS);
+        duelAsks.put(ask.id, ask);
+        try {
+            duels.check(m.profile.userId(), target.profile.userId(), c -> onDuelChecked(ask.id, c));
+        } catch (RuntimeException e) {
+            log.warn("듀얼 신청 확인을 넣지 못함 - user: {}", m.profile.userId(), e);
+            duelAsks.remove(ask.id);
+            duelNo(m, target, "ERROR");
+        }
+    }
+
+    /** 나갈 수 있는지 나왔다: 되면 받은 사람에게 신청을 보낸다 */
+    public synchronized void onDuelChecked(String askId, DuelCheck c) {
+        DuelAsk ask = duelAsks.get(askId);
+        if (ask == null || !"check".equals(ask.state)) return;   // 그사이 거뒀거나 나갔다
+        if (c == null || c.error()) { duelAsks.remove(askId); duelNo(ask.asker, ask.target, "ERROR"); return; }
+        if (c.need() != null) {
+            duelAsks.remove(askId);
+            duelNo(ask.asker, ask.target, "NOT_READY", "asker".equals(c.who()) ? "me" : "them", c.need());
+            return;
+        }
+        ask.state = "wait";
+        ask.exp = clock.getAsLong() + DUEL_WAIT_MS;
+        ask.asker.peer.send(event("duelSent").put("id", ask.id).put("to", ask.target.id).put("exp", ask.exp).toString());
+        ask.target.peer.send(event("duelInvite").put("id", ask.id).put("from", ask.asker.id).put("nickname", ask.asker.profile.nickname())
+                .put("petName", ask.asker.profile.petName()).put("exp", ask.exp).toString());
+    }
+
+    /** 받은 사람의 답: 수락하면 판을 만든다, 거절하면 신청한 사람은 1분 동안 이 상대에게 못 건다 */
+    private void duelAnswer(Member m, JsonNode msg) {
+        if (duels == null) return;
+        DuelAsk ask = duelAsks.get(msg.path("id").asText(""));
+        if (ask == null || ask.target != m || !"wait".equals(ask.state)) return;
+        if (!msg.path("ok").asBoolean(false)) {
+            duelAsks.remove(ask.id);
+            duelCooldown.put(ask.asker.profile.userId() + ":" + ask.target.profile.userId(), clock.getAsLong() + DUEL_COOLDOWN_MS);
+            duelEnd(ask, "declined");
+            return;
+        }
+        ask.state = "play";
+        ask.exp = clock.getAsLong() + DUEL_PLAY_MS;
+        try {
+            duels.play(ask.id, ask.asker.profile.userId(), ask.target.profile.userId(), p -> onDuelPlayed(ask.id, p));
+        } catch (RuntimeException e) {
+            log.warn("듀얼 판 계산을 넣지 못함 - user: {}, {}", ask.asker.profile.userId(), ask.target.profile.userId(), e);
+            duelAsks.remove(ask.id);
+            duelEnd(ask, "failed");
+        }
+    }
+
+    /** 판이 나왔다: 아직 광장에 있는 쪽에게 각자의 판을 보낸다 */
+    public synchronized void onDuelPlayed(String askId, DuelPlayed p) {
+        DuelAsk ask = duelAsks.remove(askId);
+        if (ask == null) return;   // 늦게 왔다 (이미 failed 로 끝냈다)
+        if (p != null && p.forAsker() != null && p.forTarget() != null) {
+            if (!ask.askerGone) ask.asker.peer.send(p.forAsker());
+            if (!ask.targetGone) ask.target.peer.send(p.forTarget());
+            return;
+        }
+        if (p != null && p.need() != null) {
+            boolean asker = "asker".equals(p.who());
+            if (!ask.askerGone) ask.asker.peer.send(event("duelEnd").put("id", ask.id).put("why", "notReady").put("who", asker ? "me" : "them").put("need", p.need()).toString());
+            if (!ask.targetGone) ask.target.peer.send(event("duelEnd").put("id", ask.id).put("why", "notReady").put("who", asker ? "them" : "me").put("need", p.need()).toString());
+            return;
+        }
+        duelEnd(ask, "failed");
+    }
+
+    /** 신청한 사람이 거둔다 (판 계산이 시작되기 전까지) */
+    private void duelCancel(Member m, JsonNode msg) {
+        if (duels == null) return;
+        DuelAsk ask = duelAsks.get(msg.path("id").asText(""));
+        if (ask == null || ask.asker != m || "play".equals(ask.state)) return;
+        duelAsks.remove(ask.id);
+        if ("wait".equals(ask.state)) duelEnd(ask, "cancelled");
+        else m.peer.send(event("duelEnd").put("id", ask.id).put("why", "cancelled").toString());   // 받은 사람은 아직 몰랐다
+    }
+
+    /** 판 없이 끝: 아직 광장에 있는 쪽 둘 다에게 */
+    private void duelEnd(DuelAsk ask, String why) {
+        String json = event("duelEnd").put("id", ask.id).put("why", why).toString();
+        if (!ask.askerGone) ask.asker.peer.send(json);
+        if (!ask.targetGone) ask.target.peer.send(json);
+    }
+
+    /** 광장을 나갔다: 계산 중인 판은 그대로 두고(남은 쪽이 받는다), 아니면 끝내고 남은 쪽에 알린다 */
+    private void duelLeft(Member m) {
+        for (DuelAsk ask : new ArrayList<>(duelAsks.values())) {
+            if (!ask.has(m)) continue;
+            if (ask.asker == m) ask.askerGone = true;
+            if (ask.target == m) ask.targetGone = true;
+            if ("play".equals(ask.state)) continue;
+            duelAsks.remove(ask.id);
+            if ("wait".equals(ask.state)) duelEnd(ask, "left");
+            else if (!ask.askerGone) duelNo(ask.asker, ask.target, "NOT_HERE");   // 확인하는 사이 받을 사람이 나갔다
+        }
+    }
+
+    /** 때가 지난 신청: 확인이 늦으면 ERROR, 답이 없으면 timeout, 판이 늦으면 failed. 지난 거절 기록도 치운다 */
+    private void duelExpire(long now) {
+        if (duelAsks.isEmpty() && duelCooldown.isEmpty()) return;
+        for (DuelAsk ask : new ArrayList<>(duelAsks.values())) {
+            if (now < ask.exp) continue;
+            duelAsks.remove(ask.id);
+            switch (ask.state) {
+                case "check" -> { if (!ask.askerGone) duelNo(ask.asker, ask.target, "ERROR"); }
+                case "wait" -> duelEnd(ask, "timeout");
+                default -> duelEnd(ask, "failed");
+            }
+        }
+        duelCooldown.values().removeIf(until -> until <= now);
     }
 
     // ── 정각 밀어내기
@@ -808,6 +1017,7 @@ public class PlazaService {
             }
         }
         for (Room room : rooms.values()) if (room.is3d()) respawn(room, now);
+        duelExpire(now);
     }
 
     /** 참가: 준비 단계에 놀이터 안에 있는 끄적이의 앱이 보낸다 */

@@ -42,6 +42,7 @@ tamagotchi:
     open-enabled: ${STICKER_OPEN_ENABLED:false}  # 봉지 뜯기(잉크 · 붉은 잉크 · 쿠폰). 운영 기본은 끔(2026-12-01: 토스에서는 유료 뽑기를 팔지 않는다). 꺼져 있으면 400 PACK_OPEN_OFF. 켜려면 GitHub 변수 STICKER_OPEN_ENABLED=true
   duel:                            # 카드 듀얼 1판 (판정은 기기에서). 꺼져 있으면 /api/duel/** 빈이 없다. 운영의 기본(켬)은 docker-compose.prod.yml 이 정한다
     enabled: ${DUEL_ENABLED:false}   # 가방(/api/duel/bag)은 스티커(tamagotchi.sticker.enabled)도 켜져 있어야 있다
+    friendly-enabled: ${DUEL_FRIENDLY_ENABLED:false}   # 광장 1대1(친선). 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 DUEL_FRIENDLY_ENABLED=true
   iap:
     verify: toss                   # 토스 서버에 주문 결제 여부를 확인(mTLS 인증서 필요)
     keystore-path: ${IAP_KEYSTORE_PATH:}
