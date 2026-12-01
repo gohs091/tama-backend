@@ -417,6 +417,25 @@ public class Tamagotchi {
     @Column(name = "pending_image_stage", length = 10)
     private String pendingImageStage;
 
+    // 그림 보강하기(RetouchService): 모습마다 처음 그림 키 · 보강한 그림 키 · 고친 칸 · 마지막 저장 때. 보강한 적 없으면 null.
+    // 그림 키가 다른 길로 바뀌면(다시 그리기 등) 그 모습의 기록은 지난 것으로 보고 쓰지 않는다
+    @Column(name = "retouch_json", columnDefinition = "TEXT")
+    private String retouchJson;
+
+    public void saveRetouchJson(String json) {
+        this.retouchJson = json;
+    }
+
+    /** 이 모습(baby | child | adult) 그림의 S3 키. 없으면 null */
+    public String stageImageKey(String stage) {
+        return switch (stage) {
+            case "baby"  -> babyImageKey;
+            case "child" -> childImageKey;
+            case "adult" -> adultImageKey;
+            default -> throw new IllegalArgumentException("알 수 없는 단계예요.");
+        };
+    }
+
     private static String stageName(EvolutionStage stage) {
         return switch (stage) {
             case BABY -> "baby";
@@ -1277,6 +1296,7 @@ public class Tamagotchi {
         this.childImageKey = null;
         this.adultImageKey = null;
         this.sketchImageKey = null;
+        this.retouchJson = null;
         this.babyFacing = null;
         this.childFacing = null;
         this.adultFacing = null;

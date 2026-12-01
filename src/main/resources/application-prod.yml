@@ -36,6 +36,10 @@ tamagotchi:
   admin:
     key: ${ADMIN_KEY:}                 # 비우면 관리자 API(/api/admin/**)가 아예 만들어지지 않는다
   dev-tools: false                 # 운영에서는 반드시 false
+  retouch:                         # 끄적이 그림 보강하기. 운영 기본은 켬 (docker-compose.prod.yml 과 같은 값, 새 API 라 화면이 나오기 전엔 아무도 부르지 않는다). 끄려면 GitHub 변수 PET_RETOUCH_ENABLED=false (API 404)
+    enabled: ${PET_RETOUCH_ENABLED:true}
+    max-cells: ${PET_RETOUCH_MAX_CELLS:40}
+    min-interval-seconds: ${PET_RETOUCH_MIN_INTERVAL_SECONDS:5}
   sticker:                         # 스티커 봉지 (sticker-pack-design.md). 꺼져 있으면 /api/stickers/** 빈이 없고 광장 사냥도 그대로다
     enabled: ${STICKER_ENABLED:true}    # 운영 기본은 켠다 (docker-compose.prod.yml 과 같은 값). 끄려면 GitHub 변수 STICKER_ENABLED=false
     hunt-enabled: ${STICKER_HUNT_ENABLED:true}   # 광장 사냥의 덤(봉지 쿠폰 · 스티커 한 장)을 굴린다. 꺼져 있으면 확률 0. 확률 · 하루 상한은 duel/sticker-packs.json 의 hunt
