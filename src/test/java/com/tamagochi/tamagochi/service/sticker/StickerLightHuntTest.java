@@ -44,17 +44,19 @@ class StickerLightHuntTest extends StickerTestSupport {
         HuntResult first = huntService.hunt(u.getId(), enemy, false);
         HuntResult second = huntService.hunt(u.getId(), enemy, false);
         HuntResult third = huntService.hunt(u.getId(), enemy, false);
+        HuntResult fourth = huntService.hunt(u.getId(), enemy, false);
 
         assertThat(first.ok()).isTrue();
         assertThat(first.ink()).isEqualTo(3);
         assertThat(first.sticker()).isNotNull();
-        assertThat(first.sticker().coupon().count()).isEqualTo(1);
+        assertThat(first.sticker().coupon()).isNull();   // 쿠폰은 떨어지지 않는다
         assertThat(first.sticker().sticker()).isNotNull();
-        assertThat(second.sticker()).isNull();   // 오늘 덤은 다 받음
-        assertThat(third.sticker()).isNull();
-        assertThat(second.ink()).isEqualTo(3);
-        assertThat(ink(u)).isEqualTo(9);
-        assertThat(dailyPlayService.today(u.getId()).hunts()).isEqualTo(3);
-        assertThat(coupons(u)).isEqualTo(1);
+        assertThat(second.sticker().sticker()).isNotNull();
+        assertThat(third.sticker().sticker()).isNotNull();
+        assertThat(fourth.sticker()).isNull();   // 오늘 스티커 3장은 다 받음
+        assertThat(fourth.ink()).isEqualTo(3);
+        assertThat(ink(u)).isEqualTo(12);
+        assertThat(dailyPlayService.today(u.getId()).hunts()).isEqualTo(4);
+        assertThat(coupons(u)).isZero();
     }
 }

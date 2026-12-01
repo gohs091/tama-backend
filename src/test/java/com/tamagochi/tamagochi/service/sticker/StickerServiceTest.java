@@ -84,11 +84,11 @@ class StickerServiceTest extends StickerTestSupport {
         Shop shop = stickerService.shop(u);
         assertThat(rows(u)).isEqualTo(before);
 
-        assertThat(shop.version()).isEqualTo(4);
+        assertThat(shop.version()).isEqualTo(5);
         assertThat(shop.wallet()).isEqualTo(new Wallet(1200, 3, 0, 0));
         assertThat(shop.hunt().on()).isTrue();
-        assertThat(shop.hunt().coupon().percent()).isEqualTo("0.4%");
-        assertThat(shop.hunt().sticker().percent()).isEqualTo("0.1%");
+        assertThat(shop.hunt().coupon().percent()).isEqualTo("0%");
+        assertThat(shop.hunt().sticker().percent()).isEqualTo("3%");
         PackView p = shop.packs().get(0);
         assertThat(p.id()).isEqualTo("forest");
         assertThat(p.inkDailyCap()).isNull();
@@ -126,7 +126,7 @@ class StickerServiceTest extends StickerTestSupport {
         assertThat(r.replay()).isFalse();
         assertThat(r.count()).isEqualTo(1);
         assertThat(r.price()).isEqualTo(1);
-        assertThat(r.packVersion()).isEqualTo(4);
+        assertThat(r.packVersion()).isEqualTo(5);
         assertThat(r.packs()).singleElement().satisfies(p -> {
             assertThat(p.seq()).isEqualTo(1);
             assertThat(p.cards()).hasSize(2);
@@ -145,7 +145,7 @@ class StickerServiceTest extends StickerTestSupport {
             assertThat(o.getPay()).isEqualTo(PackPay.COUPON);
             assertThat(o.getPrice()).isEqualTo(1);
             assertThat(o.getBatch()).isEqualTo(1);
-            assertThat(o.getPackVersion()).isEqualTo(4);
+            assertThat(o.getPackVersion()).isEqualTo(5);
             assertThat(o.getOwnedAfter()).isEqualTo(r.owned());
             assertThat(o.getPayRef()).isNull();
         });
@@ -345,42 +345,40 @@ class StickerServiceTest extends StickerTestSupport {
     }
 
     @Test
-    @DisplayName("광장 덤: 쿠폰 한 장(하루 1) · 스티커 한 장(하루 1, 천장 세기는 그대로). 기록에 적 · 그날 몇 마리째. 다음 날 다시")
+    @DisplayName("광장 덤 (5판): 스티커 3% · 하루 3장 (천장 세기는 그대로), 쿠폰은 떨어지지 않고 가진 쿠폰은 그대로. 기록에 적 · 그날 몇 마리째. 다음 날 다시")
     void huntDrops() {
         User u = newUser(0, 0);
         long id = u.getId();
-        assertThat(dropService.roll(id, "snail", 0.5, 0.5, 0.5)).isNull();   // 안 걸림: DB 없음
-        assertThat(rows(u)).isZero();
+        stickerService.album(u);   // 첫 선물: 쿠폰 3장
+        long before = rows(u);
+        assertThat(dropService.roll(id, "snail", 0.0, 0.03, 0.5)).isNull();   // 쿠폰은 0%, 스티커는 3% 밖: DB 없음
+        assertThat(rows(u)).isEqualTo(before);
 
-        StickerHuntDrop c = dropService.roll(id, "snail", 0.0, 0.9, 0.5);
-        assertThat(c.coupon()).isEqualTo(new StickerHuntDrop.Coupon("forest", 1));
-        assertThat(c.sticker()).isNull();
-        assertThat(grantRepository.findByUserIdOrderByIdAsc(id)).singleElement().satisfies(g -> {
-            assertThat(g.getReason()).isEqualTo(PackGrantReason.HUNT);
-            assertThat(g.getEnemy()).isEqualTo("snail");
-            assertThat(g.getKillNo()).isEqualTo(2);
-            assertThat(g.getCouponsAfter()).isEqualTo(1);
-        });
-        assertThat(dropService.roll(id, "snail", 0.0, 0.9, 0.5)).isNull();   // 오늘 쿠폰은 다 받음
-        assertThat(coupons(u)).isEqualTo(1);
-
-        StickerHuntDrop s = dropService.roll(id, "boar", 0.9, 0.0, 0.5);
+        StickerHuntDrop s = dropService.roll(id, "boar", 0.0, 0.0299, 0.5);
         assertThat(s.coupon()).isNull();
-        assertThat(s.sticker().isNew()).isTrue();
+        assertThat(s.sticker()).isNotNull();
         assertThat(sinceTop(u)).isZero();
         StickerPackOpen row = openRepository.findByUserIdOrderByIdAsc(id).get(0);
         assertThat(row.getPay()).isEqualTo(PackPay.HUNT);
         assertThat(row.getEnemy()).isEqualTo("boar");
-        assertThat(row.getKillNo()).isEqualTo(4);
+        assertThat(row.getKillNo()).isEqualTo(2);
         assertThat(row.getPrice()).isZero();
         assertThat(cardRepository.findByUserIdOrderByIdAsc(id)).singleElement().extracting(StickerPackCard::getPay).isEqualTo(PackPay.HUNT);
-        assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.5)).isNull();   // 둘 다 오늘 상한
-        assertThat(stockRepository.findByUserId(id)).hasSize(1);
+
+        assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.1)).isNotNull();
+        assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.9)).isNotNull();
+        assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.5)).isNull();   // 오늘 스티커 3장을 다 받음
+        assertThat(stickerService.huntDrop(id, "boar", true, false, 0.5, null)).isNull();   // 쿠폰이 걸려도 하루 0장
+        assertThat(openRepository.findByUserIdOrderByIdAsc(id)).hasSize(3);
+        assertThat(grantRepository.findByUserIdOrderByIdAsc(id)).extracting(g -> g.getReason()).containsExactly(PackGrantReason.GIFT);
+        assertThat(coupons(u)).isEqualTo(3);
+        assertThat(stickerService.shop(u).hunt().sticker().today()).isEqualTo(3);
 
         clock.advanceDays(1);
         StickerHuntDrop next = dropService.roll(id, "boar", 0.0, 0.0, 0.5);
-        assertThat(next.coupon().count()).isEqualTo(2);
+        assertThat(next.coupon()).isNull();
         assertThat(next.sticker()).isNotNull();
         assertThat(sinceTop(u)).isZero();
+        assertThat(coupons(u)).isEqualTo(3);
     }
 }

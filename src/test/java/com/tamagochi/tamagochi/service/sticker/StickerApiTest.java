@@ -54,8 +54,8 @@ class StickerApiTest extends StickerTestSupport {
 
         mvc.perform(get("/api/stickers/packs/" + id).header("Authorization", bearer(u)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value(4))
-                .andExpect(jsonPath("$.changedAt").value("2026-11-30"))
+                .andExpect(jsonPath("$.version").value(5))
+                .andExpect(jsonPath("$.changedAt").value("2026-12-01"))
                 .andExpect(jsonPath("$.wallet.ink").value(600))
                 .andExpect(jsonPath("$.wallet.redInk").value(1))
                 .andExpect(jsonPath("$.wallet.coupons").value(3))

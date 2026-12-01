@@ -106,15 +106,15 @@ class StickerOpenOffTest extends StickerTestSupport {
     }
 
     @Test
-    @DisplayName("꺼져 있어도 광장 덤(쿠폰 · 스티커)은 들어간다")
+    @DisplayName("꺼져 있어도 광장 덤(스티커 한 장)은 들어간다. 쿠폰은 떨어지지 않는다")
     void huntStillDrops() {
         User u = newUser(0, 0);
         assertThat(dropService.on()).isTrue();
-        StickerHuntDrop c = dropService.roll(u.getId(), "snail", 0.0, 0.9, 0.5);
-        assertThat(c.coupon()).isEqualTo(new StickerHuntDrop.Coupon("forest", 1));
-        StickerHuntDrop s = dropService.roll(u.getId(), "boar", 0.9, 0.0, 0.5);
+        assertThat(dropService.roll(u.getId(), "snail", 0.0, 0.9, 0.5)).isNull();
+        StickerHuntDrop s = dropService.roll(u.getId(), "boar", 0.0, 0.0, 0.5);
+        assertThat(s.coupon()).isNull();
         assertThat(s.sticker()).isNotNull();
-        assertThat(coupons(u)).isEqualTo(1);
+        assertThat(coupons(u)).isZero();
         assertThat(stockRepository.findByUserId(u.getId())).hasSize(1);
     }
 
