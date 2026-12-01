@@ -21,4 +21,7 @@ public interface DuelLeagueRepository extends JpaRepository<DuelLeague, Long> {
     List<DuelLeague> findByLeagueDayOrderByRoundNoAsc(LocalDate leagueDay);
 
     List<DuelLeague> findByStatusOrderByIdAsc(String status);
+
+    /** 우승 보상을 아직 주지 못한 대회 (서버가 다시 시작했을 때 마저 준다) */
+    List<DuelLeague> findByPrizeStateOrderByIdAsc(String prizeState);
 }

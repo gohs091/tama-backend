@@ -51,6 +51,9 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
     @Autowired DuelMatchBook book;
     @Autowired MockMvc mvc;
     @Autowired AuthTokenService tokens;
+    @Autowired com.tamagochi.tamagochi.repository.point.PointWalletRepository wallets;
+    @Autowired com.tamagochi.tamagochi.repository.point.PointTransactionRepository pointTxs;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private final EconomyTestClock clock = new EconomyTestClock();
     private java.time.Clock before;
@@ -215,6 +218,8 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(t.recent().get(0).status()).isEqualTo("CANCELLED");
         assertThat(t.recent().get(0).reason()).isEqualTo("TOO_FEW");
         assertThat(service.result(id, a.getId()).orElseThrow().players()).isEmpty();
+        assertThat(service.result(id, a.getId()).orElseThrow().prize()).isNull();   // 열리지 않은 대회는 보상 없음
+        assertThat(t.recent().get(0).prize()).isNull();
     }
 
     @Test
@@ -296,5 +301,75 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         mvc.perform(get("/api/duel/league/result/999999/" + a.getTossUserId()).header("Authorization", bearer))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("LEAGUE_NOT_FOUND"));
+    }
+
+    // ── 우승 보상
+
+    private int ink(User u) {
+        return wallets.findByUserId(u.getId()).orElseThrow().getBalance();
+    }
+
+    private int red(User u) {
+        return wallets.findByUserId(u.getId()).orElseThrow().redInkBalance();
+    }
+
+    /** 2명 대회를 열어 끝낸다 */
+    private Long twoPlayerLeague(String day, User a, User b) {
+        clock.setKst(day + "T10:00:00");
+        service.enter(a);
+        service.enter(b);
+        Long id = service.today(a).leagueId();
+        clock.setKst(day + "T21:00:00");
+        service.sweep();
+        assertThat(league(id).getStatus()).isEqualTo("DONE");
+        return id;
+    }
+
+    @Test
+    @DisplayName("우승자 한 명에게 검은 잉크 1000 · 붉은 잉크 10 을 한 번만 (다시 불리거나 서버가 다시 시작해도), 결과에 보상이 실린다")
+    void prizePaidOnce() {
+        User a = adult("pz1", "꼬마"), b = adult("pz2", "달");
+        int inkA = ink(a), redA = red(a), inkB = ink(b), redB = red(b);
+        Long id = twoPlayerLeague("2026-12-21", a, b);
+
+        DuelLeague l = league(id);
+        assertThat(l.getPrizeState()).isEqualTo("PAID");
+        LeagueResult r = service.result(id, a.getId()).orElseThrow();
+        int winnerNo = r.players().get(0).no();
+        assertThat(r.prize()).isEqualTo(new LeaguePrize(winnerNo, 1000, 10, "PAID"));
+        User winner = r.players().get(0).me() ? a : b, loser = winner == a ? b : a;
+        assertThat(ink(winner)).isEqualTo((winner == a ? inkA : inkB) + 1000);
+        assertThat(red(winner)).isEqualTo((winner == a ? redA : redB) + 10);
+        assertThat(ink(loser)).isEqualTo(winner == a ? inkB : inkA);
+        assertThat(red(loser)).isEqualTo(winner == a ? redB : redA);
+        assertThat(pointTxs.findByIdempotencyKey("league-prize-" + id + "-ink")).isPresent();
+        assertThat(pointTxs.findByIdempotencyKey("league-prize-" + id + "-red")).get().extracting(t -> t.getCurrency()).isEqualTo("RED");
+        // 내 지난 대회: 우승자만 보상이 보인다
+        assertThat(service.today(winner).recent().get(0).prize()).isEqualTo(new LeaguePrize(winnerNo, 1000, 10, "PAID"));
+        assertThat(service.today(loser).recent().get(0).prize()).isNull();
+
+        // 두 번 불려도 · 서버가 다시 시작해 줄 것(PENDING)으로 보여도 같은 키라 한 번만
+        service.runDue(id);
+        service.payPrize(id);
+        jdbc.update("update duel_league set prize_state = 'PENDING' where id = ?", id);
+        service.sweep();
+        assertThat(league(id).getPrizeState()).isEqualTo("PAID");
+        assertThat(ink(winner)).isEqualTo((winner == a ? inkA : inkB) + 1000);
+        assertThat(red(winner)).isEqualTo((winner == a ? redA : redB) + 10);
+    }
+
+    @Test
+    @DisplayName("우승자의 지갑이 없으면 로그만 남기고 SKIPPED, 대회는 끝난다")
+    void prizeNoWallet() {
+        User a = adult("pw1", "꼬마"), b = adult("pw2", "달");
+        wallets.delete(wallets.findByUserId(a.getId()).orElseThrow());
+        wallets.delete(wallets.findByUserId(b.getId()).orElseThrow());
+        Long id = twoPlayerLeague("2026-12-22", a, b);
+        DuelLeague l = league(id);
+        assertThat(l.getStatus()).isEqualTo("DONE");
+        assertThat(l.getPrizeState()).isEqualTo("SKIPPED");
+        assertThat(l.getPrizeNote()).isEqualTo("NO_WALLET");
+        assertThat(service.result(id, a.getId()).orElseThrow().prize().state()).isEqualTo("SKIPPED");
+        assertThat(pointTxs.findByIdempotencyKey("league-prize-" + id + "-ink")).isEmpty();
     }
 }

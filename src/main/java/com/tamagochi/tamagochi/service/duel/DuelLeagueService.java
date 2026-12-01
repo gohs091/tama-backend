@@ -10,6 +10,9 @@ import com.tamagochi.tamagochi.repository.duel.DuelLeagueEntryRepository;
 import com.tamagochi.tamagochi.repository.duel.DuelLeagueGameRepository;
 import com.tamagochi.tamagochi.repository.duel.DuelLeagueRepository;
 import com.tamagochi.tamagochi.repository.user.UserRepository;
+import com.tamagochi.tamagochi.repository.point.PointWalletRepository;
+import com.tamagochi.tamagochi.service.point.PointService;
+import org.springframework.beans.factory.annotation.Value;
 import com.tamagochi.tamagochi.service.duel.DuelLeagueViews.*;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -69,10 +72,21 @@ public class DuelLeagueService {
     private final ExecutorService runner;
     private final SecureRandom random = new SecureRandom();
     private final Map<Long, Integer> tries = new ConcurrentHashMap<>();
+    private final PointService pointService;
+    private final PointWalletRepository wallets;
+    /** 우승 보상: 우승자 한 명에게 검은 잉크 · 붉은 잉크 (0 이면 그 잉크는 주지 않는다) */
+    private final int prizeInk, prizeRedInk;
 
     @Autowired
     public DuelLeagueService(DuelLeagueRepository leagues, DuelLeagueEntryRepository entries, DuelLeagueGameRepository games,
-                             UserRepository users, DuelMatchBook book, Clock clock, PlatformTransactionManager txManager) {
+                             UserRepository users, DuelMatchBook book, Clock clock, PlatformTransactionManager txManager,
+                             PointService pointService, PointWalletRepository wallets,
+                             @Value("${tamagotchi.duel.league-prize-ink:1000}") int prizeInk,
+                             @Value("${tamagotchi.duel.league-prize-red-ink:10}") int prizeRedInk) {
+        this.pointService = pointService;
+        this.wallets = wallets;
+        this.prizeInk = prizeInk;
+        this.prizeRedInk = prizeRedInk;
         this.leagues = leagues;
         this.entries = entries;
         this.games = games;
@@ -151,7 +165,7 @@ public class DuelLeagueService {
             DuelLeague l = leagues.findById(e.getLeagueId()).orElse(null);
             if (l == null || l.open() || recent.size() >= RECENT) continue;
             recent.add(new LeagueRecent(l.getId(), l.getLeagueDay(), l.getRoundNo(), l.getStatus(), l.getReason(), l.getEntrants(),
-                    e.getFinalRank(), e.getDropped(), l.getStartedAt()));
+                    e.getFinalRank(), e.getDropped(), l.getStartedAt(), e.getId().equals(l.getPrizeEntryId()) ? prizeView(l, e.getEntryNo()) : null));
         }
         return new LeagueToday(league != null ? league.getLeagueDay() : day, round, league == null ? null : league.getId(), DuelLeague.OPEN, CAP,
                 league == null ? 0 : (int) entries.countByLeagueId(league.getId()), league != null ? league.getStartsAt() : day.atTime(START),
@@ -233,12 +247,13 @@ public class DuelLeagueService {
         }
     }
 
-    /** 30초마다: 때가 된 OPEN 은 출발, RUNNING 은 계산 (서버가 다시 시작했을 때 남은 것도) */
+    /** 30초마다: 때가 된 OPEN 은 출발, RUNNING 은 계산, 못 준 우승 보상은 지급 (서버가 다시 시작했을 때 남은 것도) */
     @Scheduled(fixedDelayString = "${tamagotchi.duel.league-sweep-ms:30000}", initialDelayString = "${tamagotchi.duel.league-sweep-initial-ms:20000}")
     public void sweep() {
         try {
             for (DuelLeague l : leagues.findByStatusOrderByIdAsc(DuelLeague.OPEN)) runDue(l.getId());
             for (DuelLeague l : leagues.findByStatusOrderByIdAsc(DuelLeague.RUNNING)) runDue(l.getId());
+            for (DuelLeague l : leagues.findByPrizeStateOrderByIdAsc(DuelLeague.PRIZE_PENDING)) payPrize(l.getId());
         } catch (Exception e) {
             log.warn("대회 점검 실패", e);
         }
@@ -264,7 +279,49 @@ public class DuelLeagueService {
                 }));
                 tries.remove(leagueId);
             }
+            return;
         }
+        payPrize(leagueId);
+    }
+
+    /** 지급 키: 대회 번호로 고정 (다시 불려도 · 서버가 다시 시작해도 한 번만) */
+    static String prizeKey(Long leagueId, boolean redInk) {
+        return "league-prize-" + leagueId + (redInk ? "-red" : "-ink");
+    }
+
+    /**
+     * 우승 보상 지급 (대회가 DONE 으로 적힌 뒤 따로 한 트랜잭션). 줄 것(PENDING)이 있을 때만:
+     * 받는 사람이 없거나(탈퇴) 지갑이 없으면 로그만 남기고 SKIPPED. 지급은 PointService.earnOnce 로 대회 번호 키에 한 번만.
+     * 실패하면 다 되돌아가 PENDING 으로 남고 30초 점검이 다시 한다. 예외를 던지지 않는다.
+     */
+    public synchronized void payPrize(Long leagueId) {
+        try {
+            tx.executeWithoutResult(s -> payPrizeTx(leagueId));
+        } catch (Exception e) {
+            log.warn("대회 우승 보상 지급 실패 (다음 점검에서 다시) - league: {}", leagueId, e);
+        }
+    }
+
+    private void payPrizeTx(Long leagueId) {
+        DuelLeague l = leagues.lockById(leagueId).orElse(null);
+        if (l == null || !l.prizePending()) return;
+        LocalDateTime now = now();
+        Long userId = entries.findById(l.getPrizeEntryId()).map(DuelLeagueEntry::getUserId).orElse(null);
+        User user = userId == null ? null : users.findById(userId).orElse(null);
+        if (user == null) {
+            l.prizeSkipped("NO_USER", now);
+            log.warn("대회 우승 보상을 주지 못함 (받는 사람 없음) - league: {}, entry: {}", leagueId, l.getPrizeEntryId());
+            return;
+        }
+        if (wallets.findByUserId(user.getId()).isEmpty()) {
+            l.prizeSkipped("NO_WALLET", now);
+            log.warn("대회 우승 보상을 주지 못함 (지갑 없음) - league: {}, user: {}", leagueId, user.getId());
+            return;
+        }
+        if (l.getPrizeInk() > 0) pointService.earnOnce(user, l.getPrizeInk(), prizeKey(leagueId, false), false);
+        if (l.getPrizeRedInk() > 0) pointService.earnOnce(user, l.getPrizeRedInk(), prizeKey(leagueId, true), true);
+        l.prizePaid(now);
+        log.info("대회 우승 보상 - league: {}, user: {}, 검은 잉크 {}, 붉은 잉크 {}", leagueId, user.getId(), l.getPrizeInk(), l.getPrizeRedInk());
     }
 
     /** 출발만 (테스트: 출발 뒤에 가방을 바꿔도 대회에 안 쓰이는지 본다) */
@@ -330,6 +387,7 @@ public class DuelLeagueService {
         for (DuelLeaguePlan.Standing s : o.standings()) {
             in.get(s.player()).result(s.wins(), s.losses(), s.byes(), s.diff(), s.swissRank(), s.seed(), o.rankOf(s.player()));
         }
+        l.prize(in.get(o.ranking()[0]).getId(), prizeInk, prizeRedInk);   // 우승자가 정해졌다: 지급은 이 트랜잭션이 끝난 뒤 payPrize
         l.finish(now);
         log.info("대회 끝 - league: {}, {}명, {}판", leagueId, n, o.games().stream().filter(g -> !g.bye()).count());
     }
@@ -375,7 +433,11 @@ public class DuelLeagueService {
             }
         }
         return Optional.of(new LeagueResult(l.getId(), l.getLeagueDay(), l.getRoundNo(), l.getStatus(), l.getReason(), l.getStartedAt(), l.getFinishedAt(),
-                format, l.getEntrants(), me, players, gameViews, myMatches));
+                format, l.getEntrants(), me, players, gameViews, myMatches, l.getPrizeState() == null ? null : prizeView(l, noOf.get(l.getPrizeEntryId()))));
+    }
+
+    private static LeaguePrize prizeView(DuelLeague l, Integer winnerNo) {
+        return new LeaguePrize(winnerNo, nz(l.getPrizeInk()), nz(l.getPrizeRedInk()), l.getPrizeState());
     }
 
     private static int nz(Integer v) {
