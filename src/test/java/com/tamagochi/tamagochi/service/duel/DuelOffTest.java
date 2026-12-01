@@ -40,6 +40,7 @@ class DuelOffTest extends TowerLunchTestSupport {
         assertThat(context.getBeanNamesForType(DuelProfileService.class)).isEmpty();
         assertThat(context.getBeanNamesForType(DuelBagService.class)).isEmpty();
         assertThat(context.getBeanNamesForType(DuelResultRecorder.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(DuelMatchService.class)).isEmpty();
         assertThat(bags).isNotNull();
         assertThat(results).isNotNull();
     }

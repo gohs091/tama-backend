@@ -1,0 +1,9343 @@
+[
+ {
+  "id": "rabbit",
+  "name": "토끼의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "깡충 먼저 뛰어든다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "squirrel",
+  "name": "다람쥐의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "collector",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '수집가'가 있으면 더 세져요 (위력 +2)",
+    "reason": "도토리를 모으는 버릇이 수집가와 닮았다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "otter",
+  "name": "수달의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "물고기 잡기 선수"
+   }
+  ]
+ },
+ {
+  "id": "raccoon",
+  "name": "너구리의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "이기면 슬쩍 간식을 챙긴다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "hedgehog",
+  "name": "고슴도치의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "가시 등에 찔린다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "fav-skill",
+    "slots": {
+     "when": "low",
+     "skill": "C"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 꼭 방어로 싸워요 (한 판에 한 번)",
+    "reason": "위험하면 동그랗게 몸을 만다"
+   }
+  ]
+ },
+ {
+  "id": "ladybug",
+  "name": "무당벌레의 잉크",
+  "region": "nature-spirits",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.2)",
+    "reason": "행운을 가져오는 무당벌레",
+    "changed3": "배수 1.5 → 1.2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "woodpecker",
+  "name": "딱따구리의 잉크",
+  "region": "nature-spirits",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "나무를 콕콕 쫀다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "skB",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '톡톡 치기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "콕콕 쪼기가 톡톡 치기와 닮았다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fox",
+  "name": "여우의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "confuse",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '혼란 가루'가 있으면 더 세져요 (위력 +2)",
+    "reason": "잔꾀로 상대를 헷갈리게 한다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "deer",
+  "name": "사슴의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "잽싸게 달아나 숨을 고른다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "boar",
+  "name": "멧돼지의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "앞뒤 안 보고 먼저 들이받는다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "owl",
+  "name": "부엉이의 잉크",
+  "region": "nature-spirits",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "밤에 쥐 같은 작은 짐승을 잡는다"
+   }
+  ]
+ },
+ {
+  "id": "rhino-beetle",
+  "name": "장수풍뎅이의 잉크",
+  "region": "nature-spirits",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "웅크린 상대를 뿔로 들어 넘긴다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "stag-beetle",
+  "name": "사슴벌레의 잉크",
+  "region": "nature-spirits",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "insect",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "곤충 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "곤충 씨름의 강자"
+   }
+  ]
+ },
+ {
+  "id": "will-o-wisp",
+  "name": "도깨비불의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "깜빡깜빡 제멋대로 타오른다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "cat",
+  "name": "고양이의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "높은 데서 떨어져도 사뿐히 내려앉는다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "puppy",
+  "name": "강아지의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "이기면 꼬리를 흔들며 신난다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "hamster",
+  "name": "햄스터의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "볼주머니에 넣어 둔 해바라기씨를 꺼낸다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "wolf",
+  "name": "늑대의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "dash",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '네발 달리기'가 있으면 더 세져요 (위력 +3)",
+    "reason": "무리 지어 달리는 사냥이 네발 달리기와 맞는다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "bear",
+  "name": "곰의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "강에서 연어를 잡는다"
+   },
+   {
+    "template": "fav-skill",
+    "slots": {
+     "when": "low",
+     "skill": "A"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 꼭 필살기로 싸워요 (한 판에 한 번)",
+    "reason": "궁지에 몰리면 앞발을 크게 휘두른다"
+   }
+  ]
+ },
+ {
+  "id": "tiger",
+  "name": "호랑이의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "풀숲에 숨었다가 덮친다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "산짐승의 맨 위에 선다"
+   }
+  ]
+ },
+ {
+  "id": "tree-spirit",
+  "name": "나무 정령의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "햇빛을 받아 새순이 돋는다",
+    "changed3": "깎기 −5% → −3%"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "poison"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "독에 걸리지 않아요",
+    "reason": "나무라서 독이 안 듣는다"
+   }
+  ]
+ },
+ {
+  "id": "firefly",
+  "name": "반딧불이의 잉크",
+  "region": "nature-spirits",
+  "family": "insect",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "shadow"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '그림자'가 나한테는 안 통해요",
+    "reason": "불빛으로 그림자를 지운다"
+   }
+  ]
+ },
+ {
+  "id": "white-tiger",
+  "name": "백호의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "scale",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "비늘 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "청룡과 맞서는 서쪽의 수호신"
+   },
+   {
+    "template": "fav-skill",
+    "slots": {
+     "when": "first",
+     "skill": "A"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에는 꼭 필살기로 싸워요",
+    "reason": "첫 턴엔 꼭 크게 덮친다"
+   }
+  ]
+ },
+ {
+  "id": "nine-tailed-fox",
+  "name": "구미호의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "win"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 카오스를 묻혀요",
+    "reason": "꼬리 아홉으로 홀린다"
+   },
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "mirror"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '거울'이 나한테는 안 통해요",
+    "reason": "둔갑의 고수라 거울에 안 속는다"
+   }
+  ]
+ },
+ {
+  "id": "forest-guardian",
+  "name": "숲의 수호령의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 2,
+     "x": 6
+    },
+    "tier": 3,
+    "cut": 5,
+    "text": "이 모습이면 2턴째부터 턴마다 기운이 돋아요 (하트 +6)",
+    "reason": "숲의 기운이 계속 채워 준다",
+    "changed3": "크기 8 → 6 · 깎기 −9% → −5%"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "숲이 감싸 준다",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "crow",
+  "name": "까마귀의 잉크",
+  "region": "nature-spirits",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "이기면 반짝이는 것을 하나 물어 온다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sparrow",
+  "name": "참새의 잉크",
+  "region": "nature-spirits",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "insect",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "곤충 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "벌레를 콕콕 쪼아 먹는다"
+   }
+  ]
+ },
+ {
+  "id": "snail",
+  "name": "달팽이의 잉크",
+  "region": "nature-spirits",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "껍데기에 쏙 들어간다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "mole",
+  "name": "두더지의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "shortcut",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '지름길'이 있으면 더 세져요 (위력 +2)",
+    "reason": "땅굴이 곧 지름길",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "tree-frog",
+  "name": "청개구리의 잉크",
+  "region": "nature-spirits",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "시키면 반대로 하는 청개구리",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "fox-kit",
+  "name": "아기 여우의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "작고 재빨라 잘 피한다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "butterfly",
+  "name": "나비의 잉크",
+  "region": "nature-spirits",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "triple",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '삼단 변신'이 있으면 더 세져요 (위력 +2)",
+    "reason": "애벌레, 번데기, 나비: 삼단 변신과 닮았다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "magpie",
+  "name": "까치의 잉크",
+  "region": "nature-spirits",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "좋은 소식을 물어 오는 새",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "bear-cub",
+  "name": "아기 곰의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "숨겨 둔 꿀단지를 꺼낸다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "badger",
+  "name": "오소리의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "reptile",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "파충류 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "뱀도 겁내지 않는 싸움꾼"
+   }
+  ]
+ },
+ {
+  "id": "wolf-pup",
+  "name": "꼬마 늑대의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +10)",
+    "reason": "큰 상대에게도 겁 없이 덤빈다"
+   }
+  ]
+ },
+ {
+  "id": "mushroom",
+  "name": "버섯 정령의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "독버섯을 건드리면 따끔하다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "tiger-cub",
+  "name": "새끼 호랑이의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "장난치듯 먼저 덮친다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "flower-fairy",
+  "name": "꽃요정의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "꽃가루를 뿌려 기운을 준다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "eagle-owl",
+  "name": "수리부엉이의 잉크",
+  "region": "nature-spirits",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "밤의 사냥꾼, 작은 짐승을 낚아챈다"
+   }
+  ]
+ },
+ {
+  "id": "mountain-sage",
+  "name": "산신령의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "산신령이 복을 내린다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "summon",
+     "how": "max"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '소환'을 한 번 더 쓸 수 있어요",
+    "reason": "산의 짐승을 한 번 더 부른다"
+   }
+  ]
+ },
+ {
+  "id": "rose-fairy",
+  "name": "장미 요정의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "장미 가시에 찔린다",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fairy-queen",
+  "name": "요정 여왕의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 8
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +8, 한 판에 한 번)",
+    "reason": "요정들의 축복",
+    "changed3": "크기 26 → 8 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "all"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나쁜 상태(독 · 부식 · 저주 · 얼음 · 카오스)에 걸리지 않아요",
+    "reason": "요정 가루가 나쁜 것을 털어 낸다"
+   }
+  ]
+ },
+ {
+  "id": "forest-dancer",
+  "name": "숲의 무희의 잉크",
+  "region": "nature-spirits",
+  "family": "spirit",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "빙글 돌아 살짝 피한다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "moon-deer",
+  "name": "달빛 사슴의 잉크",
+  "region": "nature-spirits",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "달빛이 상처를 낫게 한다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "shadow",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "그림자 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "달빛이 그림자를 밀어낸다"
+   }
+  ]
+ },
+ {
+  "id": "clownfish",
+  "name": "흰동가리의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "tentacle",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "촉수 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "말미잘과 살아서 촉수에 안 쏘인다"
+   }
+  ]
+ },
+ {
+  "id": "pufferfish",
+  "name": "복어의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "부풀어 가시를 세운다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "crab",
+  "name": "꽃게의 잉크",
+  "region": "deep-savers",
+  "family": "crustacean",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 10 잃음)",
+    "reason": "집게로 막고 꼬집는다"
+   }
+  ]
+ },
+ {
+  "id": "hermit-crab",
+  "name": "소라게의 잉크",
+  "region": "deep-savers",
+  "family": "crustacean",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "새 소라 껍데기로 이사하면 된다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "seahorse",
+  "name": "해마의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "해초에 꼬리를 감고 버틴다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "jellyfish",
+  "name": "해파리의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "건드리면 따끔 쏘인다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "squid",
+  "name": "오징어의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "먹물을 뿌리고 달아난다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sea-turtle",
+  "name": "바다거북의 잉크",
+  "region": "deep-savers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "등딱지에 쏙 들어간다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "seal",
+  "name": "물개의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "이기면 박수 치며 좋아한다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sea-otter",
+  "name": "해달의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "조개와 게를 배 위에서 깬다 (갑각류 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(갑각류)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "penguin",
+  "name": "펭귄의 잉크",
+  "region": "deep-savers",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "ice",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "서리 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "추위에 끄떡없다"
+   }
+  ]
+ },
+ {
+  "id": "dolphin",
+  "name": "돌고래의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "chaos"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "카오스에 걸리지 않아요",
+    "reason": "초음파가 있어 길을 잃지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "lobster",
+  "name": "바닷가재의 잉크",
+  "region": "deep-savers",
+  "family": "crustacean",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "허물을 벗고 다시 자란다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "manta-ray",
+  "name": "가오리의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "넓은 지느러미로 스르르 빠진다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "shark",
+  "name": "상어의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "바다의 사냥꾼"
+   },
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "먹잇감을 삼키고 기운을 차린다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "octopus",
+  "name": "문어의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "2/3"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 3분의 2로 줄여요",
+    "reason": "먹물을 뿜어 상대 스티커를 흐리게 한다",
+    "changed3": "비율 1/3 → 2/3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "whale",
+  "name": "고래의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "덩치가 커서 끄떡없다",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "bal",
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "밸런스형 친구를 만나면 더 세져요 (위력 +3)",
+    "reason": "깊이 잠수해 오징어를 먹는다 (촉수 친구는 드물어서, 그 계열에 많은 밸런스형을 겨냥)",
+    "changed": "천적 계열(촉수)에서 바꿈",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "orca",
+  "name": "범고래의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "marine",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "바다짐승 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "바다짐승도 사냥하는 범고래"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "nemesis",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '천적'이 있으면 더 세져요 (위력 +3)",
+    "reason": "바다의 천적이라 천적 스티커와 맞는다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "anglerfish",
+  "name": "아귀의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "불빛 미끼로 꾀어 덥석 문다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "megalodon",
+  "name": "메갈로돈의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "complete",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "완성작 친구를 이기면 신나서 기운이 나요 (하트 +16)",
+    "reason": "큰 먹잇감일수록 신난다",
+    "changed3": "크기 24 → 16 · 단계 1 → 2 · 깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "fav-skill",
+    "slots": {
+     "when": "first",
+     "skill": "A"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에는 꼭 필살기로 싸워요",
+    "reason": "첫 턴엔 꼭 큰 턱으로 문다"
+   }
+  ]
+ },
+ {
+  "id": "kraken",
+  "name": "크라켄의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 절반으로 줄여요",
+    "reason": "촉수로 꽁꽁 감아 상대 스티커의 힘을 뺀다",
+    "changed3": "비율 0 → 1/2 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "휘감긴 채로는 이겨도 아프다",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "leviathan",
+  "name": "리바이어던의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "해일은 방어로 못 막는다",
+    "changed3": "비율 2/3 → 1/2 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "바다만큼 큰 몸",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "shrimp",
+  "name": "새우의 잉크",
+  "region": "deep-savers",
+  "family": "crustacean",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "톡 튀어 달아난다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "starfish",
+  "name": "불가사리의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 4,
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "이 모습이면 4턴째부터 턴마다 기운이 돋아요 (하트 +2)",
+    "reason": "팔이 떨어져도 다시 자란다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "sea-urchin",
+  "name": "성게의 잉크",
+  "region": "deep-savers",
+  "family": "crustacean",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "온몸이 가시",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "baby-octopus",
+  "name": "꼬마 문어의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "좁은 틈에 쏙 숨는다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "flounder",
+  "name": "넙치의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "모래 속에 숨었다가 덥석",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "shark-pup",
+  "name": "아기 상어의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "아기여도 상어"
+   }
+  ]
+ },
+ {
+  "id": "electric-eel",
+  "name": "전기뱀장어의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "steel",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "강철 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "쇠붙이는 전기가 잘 통한다"
+   }
+  ]
+ },
+ {
+  "id": "nautilus",
+  "name": "앵무조개의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "fish",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "물고기 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "껍데기가 단단해 물고기 이빨이 안 들어간다"
+   }
+  ]
+ },
+ {
+  "id": "swordfish",
+  "name": "황새치의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "뾰족한 주둥이로 방어 틈을 찌른다",
+    "changed3": "단계 1 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "hammerhead",
+  "name": "망치상어의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "망치 머리로 웅크린 상대를 쿵",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "narwhal",
+  "name": "일각고래의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "뿔로 얼음을 깬다 (서리 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(서리)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "유니콘 뿔 같은 행운",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "mermaid",
+  "name": "인어 전사의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "blade",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '검기'가 있으면 더 세져요 (위력 +3)",
+    "reason": "삼지창 솜씨가 검기와 맞는다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "giant-squid",
+  "name": "대왕오징어의 잉크",
+  "region": "deep-savers",
+  "family": "tentacle",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "eraser"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '지우개'가 나한테는 안 통해요",
+    "reason": "먹물은 지우개로 안 지워진다"
+   },
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "marine",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "바다짐승 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "깊은 바다에서 고래와 맞선다"
+   }
+  ]
+ },
+ {
+  "id": "sea-king",
+  "name": "심해의 왕의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 16 잃음)",
+    "reason": "삼지창으로 받아친다"
+   },
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "2/3"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 3분의 2로 줄여요",
+    "reason": "파도로 상대 스티커를 씻어 낸다",
+    "changed3": "비율 1/3 → 2/3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "pearl-mermaid",
+  "name": "진주 인어의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "진주빛이 상처를 감싼다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sea-princess",
+  "name": "바다의 공주의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +20)",
+    "reason": "큰 상대를 이기면 바다 친구들이 환호한다",
+    "changed": "옷차림 잉크: 승리 회복에서 바꿈"
+   },
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "조개 속 진주가 지켜 준다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "coral-dancer",
+  "name": "산호 무희의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 4,
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "이 모습이면 4턴째부터 턴마다 기운이 돋아요 (하트 +2)",
+    "reason": "산호처럼 천천히 자란다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "siren",
+  "name": "세이렌의 잉크",
+  "region": "deep-savers",
+  "family": "fish",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 카오스를 묻혀요",
+    "reason": "노래로 홀린다"
+   }
+  ]
+ },
+ {
+  "id": "foam-queen",
+  "name": "물거품 여왕의 잉크",
+  "region": "deep-savers",
+  "family": "marine",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fav-skill",
+    "slots": {
+     "when": "low",
+     "skill": "C"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 꼭 방어로 싸워요 (한 판에 한 번)",
+    "reason": "위험하면 물거품 속에 쏙 숨는다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈"
+   },
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "거품이 다시 피어오른다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "monkey",
+  "name": "원숭이의 잉크",
+  "region": "jungle-troopers",
+  "family": "primate",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "장난꾸러기라 그날그날 다르다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "sloth",
+  "name": "나무늘보의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 4,
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "이 모습이면 4턴째부터 턴마다 기운이 돋아요 (하트 +2)",
+    "reason": "느릿느릿 쉬면서 기운을 모은다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "parrot",
+  "name": "앵무새의 잉크",
+  "region": "jungle-troopers",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "mirror",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '거울'이 있으면 더 세져요 (위력 +2)",
+    "reason": "따라 하기 선수라 거울과 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "toucan",
+  "name": "큰부리새의 잉크",
+  "region": "jungle-troopers",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "큰 부리로 열매를 딴다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "dart-frog",
+  "name": "독개구리의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "poison",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '독 바르기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "화살독개구리라 독 바르기와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "chameleon",
+  "name": "카멜레온의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "first",
+     "type": "same"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에는 상대와 같은 타입이 돼요",
+    "reason": "몸 색을 상대에 맞춘다"
+   }
+  ]
+ },
+ {
+  "id": "snake",
+  "name": "뱀의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "허물을 벗고 새 몸이 된다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "flytrap",
+  "name": "식충식물의 잉크",
+  "region": "jungle-troopers",
+  "family": "plant",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "insect",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "곤충 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "벌레를 덥석 문다"
+   }
+  ]
+ },
+ {
+  "id": "rafflesia",
+  "name": "라플레시아의 잉크",
+  "region": "jungle-troopers",
+  "family": "flower",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "고약한 냄새로 기선을 잡는다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "mantis",
+  "name": "사마귀의 잉크",
+  "region": "jungle-troopers",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "insect",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "곤충 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "낫 팔로 곤충을 잡는 사냥꾼"
+   }
+  ]
+ },
+ {
+  "id": "hippo",
+  "name": "하마의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "reptile",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "파충류 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "악어도 쫓아낸다"
+   }
+  ]
+ },
+ {
+  "id": "rhino",
+  "name": "코뿔소의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "skA",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '한 방 모으기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "돌진이 한 방 모으기와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "elephant",
+  "name": "코끼리의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "beast",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "덩치가 커서 짐승들이 못 덤빈다"
+   }
+  ]
+ },
+ {
+  "id": "leopard",
+  "name": "표범의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "atk",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "공격형 친구를 만나면 더 세져요 (위력 +2)",
+    "reason": "나무 위 원숭이도 쫓아 올라간다 (영장류 친구는 드물어서, 그 계열에 많은 공격형을 겨냥)",
+    "changed": "천적 계열(영장류)에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "gorilla",
+  "name": "고릴라의 잉크",
+  "region": "jungle-troopers",
+  "family": "primate",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "roar"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '쿵쿵 포효'가 나한테는 안 통해요",
+    "reason": "가슴을 쿵쿵 쳐서 포효에 안 밀린다"
+   },
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "화나면 무서워진다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "crocodile",
+  "name": "악어의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "물속에서 기다렸다 덥석",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "물 마시러 온 짐승을 문다"
+   }
+  ]
+ },
+ {
+  "id": "black-panther",
+  "name": "흑표범의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "shadow",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '그림자'가 있으면 더 세져요 (위력 +3)",
+    "reason": "어둠 속 사냥이 그림자와 맞는다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "morpho",
+  "name": "모르포나비의 잉크",
+  "region": "jungle-troopers",
+  "family": "insect",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "2/3"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 3분의 2로 줄여요",
+    "reason": "반짝이는 날갯가루가 상대 스티커를 흐린다",
+    "changed3": "비율 1/3 → 2/3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "triceratops",
+  "name": "트리케라톱스의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "reptile",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "파충류 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "프릴로 육식 공룡을 막는다"
+   },
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "뿔에 부딪혀 따끔하다",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "lion-king",
+  "name": "사자왕의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 18
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +18)",
+    "reason": "짐승들의 왕"
+   },
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "포효 한 번에 기선을 잡는다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "t-rex",
+  "name": "티라노사우루스의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "턱 힘은 방어도 못 버틴다",
+    "changed3": "비율 2/3 → 1/2 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "roar",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '쿵쿵 포효'가 있으면 더 세져요 (위력 +3)",
+    "reason": "쿵쿵 포효의 주인",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "jungle-giant-tree",
+  "name": "정글 거목의 잉크",
+  "region": "jungle-troopers",
+  "family": "plant",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "굵은 뿌리가 버틴다",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "새 가지가 계속 돋는다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "gecko",
+  "name": "도마뱀붙이의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "꼬리를 떼어 주고 도망친다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "ant",
+  "name": "개미의 잉크",
+  "region": "jungle-troopers",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +10)",
+    "reason": "제 몸보다 큰 것을 든다"
+   },
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "candy-land",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "과자나라에서 온 친구를 이기면 더 아프게 해요 (상대 하트 6 더 잃음)",
+    "reason": "단것만 보면 줄지어 간다"
+   }
+  ]
+ },
+ {
+  "id": "lemur",
+  "name": "여우원숭이의 잉크",
+  "region": "jungle-troopers",
+  "family": "primate",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "나뭇가지 사이로 폴짝 피한다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "lion-cub",
+  "name": "아기 사자의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "굴러떨어져도 다시 올라온다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "baby-dino",
+  "name": "아기 공룡의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "알껍데기를 헬멧처럼 쓴다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "iguana",
+  "name": "이구아나의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "fire",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "불씨 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "햇볕을 좋아해 더위에 강하다"
+   }
+  ]
+ },
+ {
+  "id": "baby-croc",
+  "name": "꼬마 악어의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "덥석 물고 안 놓는다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "zebra",
+  "name": "얼룩말의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "beast",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "줄무늬에 맹수 눈이 어지럽다"
+   }
+  ]
+ },
+ {
+  "id": "orangutan",
+  "name": "오랑우탄의 잉크",
+  "region": "jungle-troopers",
+  "family": "primate",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "이기면 과일을 하나 딴다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "giraffe",
+  "name": "기린의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "높은 가지의 잎도 먹는다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "anaconda",
+  "name": "아나콘다의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +5)",
+    "reason": "휘감아 기운을 짜낸다",
+    "changed3": "크기 9 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "velociraptor",
+  "name": "랩터의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +20)",
+    "reason": "무리 지어 큰 사냥감을 잡는다"
+   }
+  ]
+ },
+ {
+  "id": "pteranodon",
+  "name": "프테라노돈의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "물 위를 스치며 물고기를 낚는다"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "glide",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '활공'이 있으면 더 세져요 (위력 +2)",
+    "reason": "바람을 타는 날개가 활공과 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "stegosaurus",
+  "name": "스테고사우루스의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "꼬리 가시에 찔린다",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "등의 골판이 막아 준다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "spinosaurus",
+  "name": "스피노사우루스의 잉크",
+  "region": "jungle-troopers",
+  "family": "reptile",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 18
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +18)",
+    "reason": "물고기 잡는 공룡"
+   },
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +5)",
+    "reason": "사냥에 성공하면 기운을 차린다",
+    "changed3": "크기 9 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "capybara",
+  "name": "카피바라의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "온천욕으로 느긋하게 쉰다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "red-panda",
+  "name": "레서판다의 잉크",
+  "region": "jungle-troopers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "두 팔을 번쩍 들어 겁을 준다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "jungle-princess",
+  "name": "정글 공주의 잉크",
+  "region": "jungle-troopers",
+  "family": "flower",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "beast",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "짐승 친구에게 지면 덜 아파요 (하트 10 덜 잃음)",
+    "reason": "정글 짐승들이 공주를 다치게 하지 않는다"
+   },
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "QUAD"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "네발 친구의 '네발 달리기'가 나한테는 안 통해요",
+    "reason": "네발 짐승들이 공주 앞에서는 달리지 않는다",
+    "changed": "옷차림 잉크: 승리 회복에서 바꿈"
+   }
+  ]
+ },
+ {
+  "id": "flamingo",
+  "name": "플라밍고의 잉크",
+  "region": "jungle-troopers",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "새우를 먹어 분홍색이 됐다 (갑각류 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(갑각류)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "peacock",
+  "name": "공작새의 잉크",
+  "region": "jungle-troopers",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 카오스를 묻혀요",
+    "reason": "꼬리 깃 눈알 무늬에 어질어질하다"
+   }
+  ]
+ },
+ {
+  "id": "paradise-queen",
+  "name": "극락조 여왕의 잉크",
+  "region": "jungle-troopers",
+  "family": "bird",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "win"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 카오스를 묻혀요",
+    "reason": "화려한 춤에 넋을 잃는다"
+   },
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "춤을 추면 기운이 난다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "car",
+  "name": "자동차의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "부릉 먼저 출발한다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "bus",
+  "name": "버스의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "큼직한 차체",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "motorcycle",
+  "name": "오토바이의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "빠르지만 넘어지기도 한다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "tractor",
+  "name": "트랙터의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "밭을 간다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "excavator",
+  "name": "굴착기의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "삽으로 단단한 것도 판다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "dump-truck",
+  "name": "덤프트럭의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 10 잃음)",
+    "reason": "짐칸을 쏟아 되갚는다"
+   }
+  ]
+ },
+ {
+  "id": "fire-truck",
+  "name": "소방차의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fire",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "불씨 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "불 끄는 차"
+   }
+  ]
+ },
+ {
+  "id": "police-car",
+  "name": "경찰차의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "mask",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "복면 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "복면 쓴 수상한 친구를 쫓는다"
+   }
+  ]
+ },
+ {
+  "id": "steam-train",
+  "name": "증기기관차의 잉크",
+  "region": "metal-empire",
+  "family": "clockwork",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "달리는 기차는 막아도 밀고 들어온다",
+    "changed3": "단계 1 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "helicopter",
+  "name": "헬리콥터의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "위급할 때 구조하러 온다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "airplane",
+  "name": "비행기의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "구름 위로 올라가 피한다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "drone",
+  "name": "드론의 잉크",
+  "region": "metal-empire",
+  "family": "electric",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "bal",
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "밸런스형 친구를 만나면 더 세져요 (위력 +3)",
+    "reason": "요리조리 빠른 상대를 따라잡는다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "windup-robot",
+  "name": "태엽 로봇의 잉크",
+  "region": "metal-empire",
+  "family": "clockwork",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "태엽을 감으면 다시 움직인다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "submarine",
+  "name": "잠수함의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "물속으로 잠수해 피한다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "supercar",
+  "name": "슈퍼카의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "출발선에서 쏜살같이 튀어 나간다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "tank",
+  "name": "탱크의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 16 잃음)",
+    "reason": "장갑으로 막고 포로 쏜다"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "push",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '밀어붙이기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "궤도로 밀고 가는 밀어붙이기의 주인",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fighter-jet",
+  "name": "전투기의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "FLY"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "큰 날개 친구의 '활공'이 나한테는 안 통해요",
+    "reason": "하늘 싸움이 전문이라 날개 달린 상대가 못 뜬다"
+   }
+  ]
+ },
+ {
+  "id": "bullet-train",
+  "name": "고속열차의 잉크",
+  "region": "metal-empire",
+  "family": "electric",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "skB",
+     "how": "cd"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '톡톡 치기'가 한 턴 덜 쉬어요",
+    "reason": "빨라서 톡톡 치기를 더 자주 한다"
+   }
+  ]
+ },
+ {
+  "id": "rocket",
+  "name": "로켓의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-burn",
+    "slots": {
+     "sticker": "any",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "질 것 같은 턴에 가방 맨 뒤 스티커를 버리고 크게 한 방! (위력 +10, 한 판에 한 번)",
+    "reason": "연료 통을 떼어 내고 솟구친다",
+    "changed3": "크기 15 → 10 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "combining-robot",
+  "name": "합체 로봇의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "sameInk",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '같은 색 덧칠'이 있으면 더 세져요 (위력 +3)",
+    "reason": "부품이 맞을수록 센 합체 로봇",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "wipe-three",
+    "slots": {
+     "n": 3
+    },
+    "tier": 4,
+    "cut": 0,
+    "text": "켜진 상대 스티커를 지워요 (한 판에 세 번). 이 힘은 누구도 끌 수 없어요",
+    "reason": "합체하면 상대 무기를 모조리 떨어뜨린다 (합체 진화 전용 후보)",
+    "locked": true
+   }
+  ]
+ },
+ {
+  "id": "space-shuttle",
+  "name": "우주왕복선의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-burn",
+    "slots": {
+     "sticker": "any",
+     "x": 12
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "질 것 같은 턴에 가방 맨 뒤 스티커를 버리고 크게 한 방! (위력 +12, 한 판에 한 번)",
+    "reason": "보조 로켓을 떼어 내며 날아오른다",
+    "changed3": "크기 30 → 12 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "다시 쓰는 우주선",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "machine-king",
+  "name": "기계왕의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 절반으로 줄여요",
+    "reason": "기계의 왕 앞에서 도구는 힘을 잃는다",
+    "changed3": "비율 0 → 1/2 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "counter",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 16 잃음)",
+    "reason": "황금 갑옷으로 되받는다"
+   }
+  ]
+ },
+ {
+  "id": "toy-car",
+  "name": "장난감 자동차의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "작아서 발밑으로 쏙 빠진다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "bicycle",
+  "name": "자전거의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "넘어져도 다시 탄다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "robot-vacuum",
+  "name": "로봇청소기의 잉크",
+  "region": "metal-empire",
+  "family": "electric",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "junk",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "고물 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "고물과 먼지를 빨아들인다"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "eraser",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '지우개'가 있으면 더 세져요 (위력 +2)",
+    "reason": "쓱쓱 치우는 일이 지우개와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "tin-soldier",
+  "name": "양철 병정의 잉크",
+  "region": "metal-empire",
+  "family": "clockwork",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "hold",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '버티기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "한 발로도 꿋꿋이 버틴다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "forklift",
+  "name": "지게차의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +10)",
+    "reason": "제 몸보다 무거운 것을 든다"
+   }
+  ]
+ },
+ {
+  "id": "garbage-truck",
+  "name": "청소차의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "junk",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "고물 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "고물을 싹 치운다"
+   }
+  ]
+ },
+ {
+  "id": "ambulance",
+  "name": "구급차의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "삐뽀삐뽀 치료하러 온다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "kart",
+  "name": "카트의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "미끄러지면 꼴찌, 부스터면 1등",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "crane-truck",
+  "name": "크레인의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "steel",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "강철 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "쇳덩이를 들어 올린다"
+   }
+  ]
+ },
+ {
+  "id": "assembly-robot",
+  "name": "조립 로봇의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "고장 나도 스스로 고친다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "guard-robot",
+  "name": "경비 로봇의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "문을 지키는 두꺼운 장갑",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "chaos"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "카오스에 걸리지 않아요",
+    "reason": "센서로 봐서 헷갈리지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "battleship",
+  "name": "전함의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "atk",
+     "x": 4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "공격형 친구를 만나면 더 세져요 (위력 +4)",
+    "reason": "두꺼운 철판으로 힘센 상대를 받아낸다",
+    "changed3": "크기 8 → 4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "stealth-jet",
+  "name": "스텔스기의 잉크",
+  "region": "metal-empire",
+  "family": "engine",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "안 보이게 다가와 먼저 친다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "nemesis"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '천적'이 나한테는 안 통해요",
+    "reason": "레이더에 안 잡혀 천적이 못 찾는다"
+   }
+  ]
+ },
+ {
+  "id": "robot-general",
+  "name": "로봇 장군의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "any",
+     "how": "cd"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 스티커들이 한 턴씩 덜 쉬어요",
+    "reason": "지휘를 받아 스티커들이 빨리 깨어난다"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "두꺼운 지휘관 갑옷",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "robo-puppy",
+  "name": "로봇 강아지의 잉크",
+  "region": "metal-empire",
+  "family": "electric",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "poison"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "독에 걸리지 않아요",
+    "reason": "기계라 독이 안 듣는다"
+   }
+  ]
+ },
+ {
+  "id": "robo-cat",
+  "name": "로봇 고양이의 잉크",
+  "region": "metal-empire",
+  "family": "electric",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "센서로 먼저 알아챈다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "poison"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "독에 걸리지 않아요",
+    "reason": "기계라 독이 안 듣는다"
+   }
+  ]
+ },
+ {
+  "id": "music-box-princess",
+  "name": "오르골 공주의 잉크",
+  "region": "metal-empire",
+  "family": "clockwork",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "오르골 노래가 마음을 달랜다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "태엽을 감으면 다시 춤춘다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "stage-light",
+  "name": "무대 조명의 잉크",
+  "region": "metal-empire",
+  "family": "electric",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "shadow",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "그림자 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "그림자를 환하게 비춘다"
+   }
+  ]
+ },
+ {
+  "id": "android-diva",
+  "name": "안드로이드 디바의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.4)",
+    "reason": "앙코르가 터지면 두 배로 신난다",
+    "changed": "옷차림 잉크: 승리 회복에서 바꿈",
+    "changed3": "배수 2 → 1.4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "platinum-empress",
+  "name": "백금 여제의 잉크",
+  "region": "metal-empire",
+  "family": "steel",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 24
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 24 잃음)",
+    "reason": "백금 갑옷 드레스에 부딪혀 되돌아간다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈"
+   },
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "2/3"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 3분의 2로 줄여요",
+    "reason": "눈부신 빛에 상대 스티커가 흐려진다",
+    "changed3": "비율 1/3 → 2/3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sheet-ghost",
+  "name": "보자기 유령의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "까꿍! 놀래킨다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "bat",
+  "name": "박쥐의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "sip",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '쪽쪽'이 있으면 더 세져요 (위력 +2)",
+    "reason": "쪽쪽 빨아 먹는 박쥐",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "jack-o-lantern",
+  "name": "호박등의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "plant",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "ghost",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "으스스 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "호박등 불빛에 으스스한 친구가 주춤한다"
+   }
+  ]
+ },
+ {
+  "id": "mummy",
+  "name": "미라의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "붕대를 다시 감고 일어난다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "curse",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '저주 걸기'가 있으면 더 세져요 (위력 +3)",
+    "reason": "미라의 저주",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "vampire",
+  "name": "뱀파이어의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 7
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +7)",
+    "reason": "이기면 기운을 빨아들인다",
+    "changed3": "크기 18 → 7 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "sip",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '쪽쪽'이 있으면 더 세져요 (위력 +3)",
+    "reason": "쪽쪽의 원조",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "candle-ghost",
+  "name": "촛대 유령의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "촛불로 얼음을 녹인다 (서리 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(서리)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "skeleton",
+  "name": "해골의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "흩어져도 다시 뼈를 맞춘다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cursed-doll",
+  "name": "태엽 인형의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "건드리면 재수가 없다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "zombie",
+  "name": "좀비의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "쓰러질 듯하다가 다시 일어난다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "witch-apprentice",
+  "name": "견습 마녀의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "주문이 될 때도, 꽝일 때도 있다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "wailing-ghost",
+  "name": "통곡 유령의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "HUMAN"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "사람형 친구의 '도구 쓰기'가 나한테는 안 통해요",
+    "reason": "울음소리에 놀라 도구를 떨어뜨린다"
+   }
+  ]
+ },
+ {
+  "id": "werewolf",
+  "name": "늑대인간의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "low",
+     "type": "atk"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래면 공격형으로 바뀌어요",
+    "reason": "하트가 줄면 늑대로 변한다",
+    "changed3": "단계 1 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "reaper",
+  "name": "사신의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "낫을 한 번 휘두르면 크게 베인다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +5)",
+    "reason": "거둔 기운을 가져간다",
+    "changed3": "크기 9 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "baby-bat",
+  "name": "아기 박쥐의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "조금씩 쪽쪽",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "pumpkin-witch",
+  "name": "호박 마녀의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 16,
+     "y": 8
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +16, 뒷면이면 −8",
+    "reason": "호박 폭탄이 터질 때도, 불발일 때도 있다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "ghost-princess",
+  "name": "유령 공주의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "벽도 방어도 스르르 통과한다",
+    "changed3": "비율 2/3 → 1/2 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "all"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나쁜 상태(독 · 부식 · 저주 · 얼음 · 카오스)에 걸리지 않아요",
+    "reason": "몸이 비쳐서 나쁜 것이 그냥 지나간다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈"
+   }
+  ]
+ },
+ {
+  "id": "masquerade",
+  "name": "가면 무도회의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "가면 뒤 얼굴은 그때그때 다르다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "vampire-lady",
+  "name": "뱀파이어 귀부인의 잉크",
+  "region": "nightmare-soldiers",
+  "family": "ghost",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +5)",
+    "reason": "우아하게 한 모금",
+    "changed3": "크기 9 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "sip",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '쪽쪽'이 있으면 더 세져요 (위력 +2)",
+    "reason": "쪽쪽과 맞는 귀부인",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "duck",
+  "name": "오리의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "rust"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "부식에 걸리지 않아요",
+    "reason": "물이 안 묻는 깃털이라 녹슬 일이 없다"
+   }
+  ]
+ },
+ {
+  "id": "kingfisher",
+  "name": "물총새의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fish",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "물고기 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "물속 물고기를 콕 낚는다"
+   }
+  ]
+ },
+ {
+  "id": "crane",
+  "name": "학의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 4,
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "이 모습이면 4턴째부터 턴마다 기운이 돋아요 (하트 +2)",
+    "reason": "천 년을 사는 학",
+    "changed3": "크기 3 → 2 · 깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "eagle",
+  "name": "독수리의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "reptile",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "파충류 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "뱀을 낚아채는 하늘의 사냥꾼"
+   },
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "LEGLESS"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "다리 없는 친구의 '미끄러지기'가 나한테는 안 통해요",
+    "reason": "발톱으로 움켜쥐어 미끄러져 못 빠진다"
+   }
+  ]
+ },
+ {
+  "id": "bonghwang",
+  "name": "봉황의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 8
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +8, 한 판에 한 번)",
+    "reason": "상서로운 새가 복을 부른다",
+    "changed3": "크기 26 → 8 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "shadow",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "그림자 친구에게 지면 덜 아파요 (하트 10 덜 잃음)",
+    "reason": "상서로운 기운에 그림자가 물러난다"
+   }
+  ]
+ },
+ {
+  "id": "dragonfly",
+  "name": "잠자리의 잉크",
+  "region": "wind-guardians",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "insect",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "곤충 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "모기 잡는 잠자리"
+   }
+  ]
+ },
+ {
+  "id": "salmon",
+  "name": "연어의 잉크",
+  "region": "wind-guardians",
+  "family": "fish",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "강을 거슬러 다시 올라온다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "heron",
+  "name": "왜가리의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "가만히 서 있다가 콕 찍는다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "hawk",
+  "name": "매의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "bird",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "새 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "작은 새를 쫓는다"
+   }
+  ]
+ },
+ {
+  "id": "wind-sprite",
+  "name": "바람 요정의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "산들바람처럼 스쳐 지나간다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "falconer",
+  "name": "매사냥꾼의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "summon",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '소환'이 있으면 더 세져요 (위력 +3)",
+    "reason": "매를 부르는 일이 소환과 맞는다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "thunderbird",
+  "name": "천둥새의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "steel",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "강철 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "번개는 쇠를 좋아한다"
+   },
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "번쩍 하고 먼저 친다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "wind-god",
+  "name": "바람 신장의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 절반으로 줄여요",
+    "reason": "큰 바람이 상대 스티커를 날려 버린다",
+    "changed3": "비율 0 → 1/2 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "FLY"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "큰 날개 친구의 '활공'이 나한테는 안 통해요",
+    "reason": "바람을 다스려 날개 달린 상대가 못 뜬다"
+   }
+  ]
+ },
+ {
+  "id": "dandelion",
+  "name": "민들레의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "홀씨가 날아가 다시 핀다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cloud-sheep",
+  "name": "구름 양의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "폭신한 구름 솜",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "rainbow-spirit",
+  "name": "무지개 정령의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "비가 그치면 무지개가 뜬다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "일곱 빛깔이 기운을 준다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "wind-dancer",
+  "name": "바람 무희의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "바람 부는 대로 춤춘다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "crane-maiden",
+  "name": "학 선녀의 잉크",
+  "region": "wind-guardians",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "은혜를 잊지 않고 위급할 때 돕는다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sky-nymph",
+  "name": "하늘 선녀의 잉크",
+  "region": "wind-guardians",
+  "family": "wind",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "날개옷을 입고 다시 날아오른다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +4)",
+    "reason": "하늘하늘 물러나 숨을 고른다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈",
+    "changed3": "크기 7 → 4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "horse",
+  "name": "말의 잉크",
+  "region": "virus-busters",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "다그닥 먼저 달려간다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "unicorn",
+  "name": "유니콘의 잉크",
+  "region": "virus-busters",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "뿔에 낫게 하는 힘이 있다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "poison"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "독에 걸리지 않아요",
+    "reason": "뿔이 독을 맑게 한다"
+   }
+  ]
+ },
+ {
+  "id": "griffin",
+  "name": "그리폰의 잉크",
+  "region": "virus-busters",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "보물을 건드리면 발톱에 긁힌다",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "paladin",
+  "name": "성기사의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "shadow",
+     "x": 18
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "그림자 친구를 만나면 더 세져요 (위력 +18)",
+    "reason": "어둠을 물리치는 성기사"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "빛나는 판금 갑옷",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "kid",
+  "name": "꼬마의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +10)",
+    "reason": "꼬마라고 얕보면 큰코다친다"
+   }
+  ]
+ },
+ {
+  "id": "apprentice",
+  "name": "견습생의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "border",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '테두리'가 있으면 더 세져요 (위력 +2)",
+    "reason": "연습 방패가 테두리와 닮았다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "jester",
+  "name": "광대의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "웃길 때도, 썰렁할 때도 있다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "gatekeeper",
+  "name": "성문지기의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "atk",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "공격형 친구를 만나면 더 세져요 (위력 +2)",
+    "reason": "힘으로 밀고 오는 상대를 문 앞에서 막는다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "archer",
+  "name": "궁수의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "bird",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "새 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "날아가는 새도 맞힌다"
+   }
+  ]
+ },
+ {
+  "id": "wanderer",
+  "name": "떠돌이 칼잡이의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "blade",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '검기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "떠돌이 칼솜씨가 검기와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "musa",
+  "name": "무사의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "lastStand",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '배수진'이 있으면 더 세져요 (위력 +2)",
+    "reason": "물러서지 않는 무사라 배수진과 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "knight",
+  "name": "기사의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "dragons-roar",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "용 둥지에서 온 친구를 이기면 더 아프게 해요 (상대 하트 12 더 잃음)",
+    "reason": "용 둥지로 원정을 떠나는 기사"
+   },
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "DINO"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "공룡 두발 친구의 '쿵쿵 포효'가 나한테는 안 통해요",
+    "reason": "용 앞에서도 포효에 놀라지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "baron",
+  "name": "남작의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "collector",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '수집가'가 있으면 더 세져요 (위력 +3)",
+    "reason": "가문의 수집품을 아낀다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "count",
+  "name": "백작의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +5)",
+    "reason": "이기면 훈장이 하나 더 는다",
+    "changed3": "크기 9 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "marquis",
+  "name": "후작의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "bal",
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "밸런스형 친구를 만나면 더 세져요 (위력 +6)",
+    "reason": "결투 예법으로 날쌘 상대를 다룬다",
+    "changed3": "크기 12 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "grand-duke",
+  "name": "대공의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "heraldry",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "문장 친구에게 지면 덜 아파요 (하트 10 덜 잃음)",
+    "reason": "문장 친구들은 대공에게 예를 갖춘다"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "두꺼운 담비 망토",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "king",
+  "name": "왕의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 절반으로 줄여요",
+    "reason": "어명이다! 상대 스티커가 고개를 숙인다",
+    "changed3": "비율 0 → 1/2 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "dark-area",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "어둠의 세계에서 온 친구를 이기면 더 아프게 해요 (상대 하트 12 더 잃음)",
+    "reason": "어둠의 세계와 오랜 전쟁"
+   }
+  ]
+ },
+ {
+  "id": "little-maid",
+  "name": "꼬마 시녀의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "차 한 잔을 내온다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "princess",
+  "name": "공주의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "위급하면 기사가 구하러 온다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "queen",
+  "name": "여왕의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "low",
+     "type": "def",
+     "low": 15
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 15 아래면 수비형으로 바뀌어요",
+    "reason": "위험하면 성 안으로 들어간다",
+    "changed": "옷차림 잉크: 승리 회복에서 바꿈",
+    "changed3": "하트 금 없음 → 15 · 단계 2 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "근위대가 달려온다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "ball-lady",
+  "name": "무도회 아가씨의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "first",
+     "type": "same"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에는 상대와 같은 타입이 돼요",
+    "reason": "첫 곡은 상대의 춤에 맞춘다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈"
+   }
+  ]
+ },
+ {
+  "id": "rose-knight",
+  "name": "장미 기사의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "장미 가시 갑옷",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "blade",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '검기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "장미 문양 검이 검기와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "moon-lady",
+  "name": "달의 귀부인의 잉크",
+  "region": "virus-busters",
+  "family": "heraldry",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.4)",
+    "reason": "보름달이 뜨는 밤엔 힘이 넘친다",
+    "changed3": "배수 2 → 1.4 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "달빛의 축복",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "salamander",
+  "name": "불도마뱀의 잉크",
+  "region": "dragons-roar",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "불꼬리로 풀을 태운다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "wyvern",
+  "name": "와이번의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "poison",
+     "when": "win",
+     "turns": 1
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 독을 묻혀요 (한 턴 동안)",
+    "reason": "꼬리 독침",
+    "changed3": "듣는 턴 없음 → 1 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "blue-dragon",
+  "name": "청룡의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "fire",
+     "x": 18
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "불씨 친구를 만나면 더 세져요 (위력 +18)",
+    "reason": "비를 부르는 청룡"
+   },
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "비구름이 따라다닌다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "red-dragon",
+  "name": "드래곤의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-burn",
+    "slots": {
+     "sticker": "any",
+     "x": 12
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "질 것 같은 턴에 가방 맨 뒤 스티커를 버리고 크게 한 방! (위력 +12, 한 판에 한 번)",
+    "reason": "모아 둔 보물을 태워 불을 뿜는다",
+    "changed3": "크기 30 → 12 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "heraldry",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "문장 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "기사들의 오랜 맞수"
+   }
+  ]
+ },
+ {
+  "id": "kobold",
+  "name": "코볼트의 잉크",
+  "region": "dragons-roar",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "함정을 파 둔다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "baby-dragon",
+  "name": "꼬마용의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "불이 나올 때도, 기침만 나올 때도 있다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "dragon-tamer",
+  "name": "용사육사의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "scale",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "비늘 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "용을 길들인다"
+   }
+  ]
+ },
+ {
+  "id": "drake",
+  "name": "드레이크의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "두꺼운 비늘 갑옷",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "frost-wyvern",
+  "name": "서리 와이번의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "ice",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '얼음으로 바꾸기'가 있으면 더 세져요 (위력 +3)",
+    "reason": "서리 숨결이 얼음으로 바꾸기와 맞는다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "dragon-knight",
+  "name": "용기사의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "blade",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '검기'가 있으면 더 세져요 (위력 +3)",
+    "reason": "용의 등에서 휘두르는 검",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "scale",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "비늘 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "용의 불을 견디는 비늘 갑옷"
+   }
+  ]
+ },
+ {
+  "id": "hydra",
+  "name": "히드라의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "머리가 잘려도 다시 난다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "dragon-king",
+  "name": "용왕의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "여의주가 소원을 들어준다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "황금 용포",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "blossom-dragon",
+  "name": "꽃비늘 용의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "꽃이 피듯 조금씩 기운이 돈다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "gem-dragon-princess",
+  "name": "보석 용 공주의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "보석 비늘은 흠집이 안 난다",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "collector",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '수집가'가 있으면 더 세져요 (위력 +3)",
+    "reason": "보석을 모으는 용",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "scale-dancer",
+  "name": "용비늘 무희의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "scale",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "비늘 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "용 춤을 추면 용들이 순해진다"
+   }
+  ]
+ },
+ {
+  "id": "dragon-priestess",
+  "name": "용의 무녀의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "기도로 기운을 채운다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "curse"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "저주에 걸리지 않아요",
+    "reason": "기도로 저주를 물리친다"
+   }
+  ]
+ },
+ {
+  "id": "dragon-empress",
+  "name": "용의 여제의 잉크",
+  "region": "dragons-roar",
+  "family": "scale",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "scale",
+     "x": 18
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "비늘 친구를 만나면 더 세져요 (위력 +18)",
+    "reason": "용들도 머리를 숙인다"
+   },
+   {
+    "template": "bag-flip",
+    "slots": {
+     "x": 5
+    },
+    "tier": 4,
+    "cut": 0,
+    "text": "듀얼이 시작되면 상대 가방을 탈탈 털어요. 떨어진 스티커 한 장마다 위력 +5",
+    "reason": "여제 앞에서는 모두 가방을 내려놓는다 (잠긴 진화 전용 후보)",
+    "locked": true
+   }
+  ]
+ },
+ {
+  "id": "gargoyle",
+  "name": "가고일의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "low",
+     "type": "def",
+     "low": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 10 아래면 수비형으로 바뀌어요",
+    "reason": "위험하면 돌로 굳는다",
+    "changed3": "하트 금 없음 → 10 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "돌 피부",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "demon-lord",
+  "name": "마왕의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "curse",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 저주를 묻혀요",
+    "reason": "마왕의 눈빛에 저주가 걸린다",
+    "changed3": "깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "wipe-three",
+    "slots": {
+     "n": 3
+    },
+    "tier": 4,
+    "cut": 0,
+    "text": "켜진 상대 스티커를 지워요 (한 판에 세 번). 이 힘은 누구도 끌 수 없어요",
+    "reason": "마왕 앞에서는 잔재주가 통하지 않는다 (잠긴 진화 전용 후보)",
+    "locked": true
+   }
+  ]
+ },
+ {
+  "id": "slime",
+  "name": "슬라임의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "흩어져도 다시 뭉친다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "goblin",
+  "name": "고블린의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "virus-busters",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "기사들의 성에서 온 친구를 이기면 더 아프게 해요 (상대 하트 6 더 잃음)",
+    "reason": "성 근처에서 말썽을 부린다"
+   }
+  ]
+ },
+ {
+  "id": "dark-apprentice",
+  "name": "어둠 견습생의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "curse",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '저주 걸기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "저주 책을 끼고 다닌다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "orc",
+  "name": "오크의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "우르르 먼저 덤빈다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "hellhound",
+  "name": "지옥견의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "ghost",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "으스스 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "저승 문지기라 으스스한 친구를 다룬다"
+   },
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "사냥감을 보면 먼저 문다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "dark-knight",
+  "name": "흑기사의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "virus-busters",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "기사들의 성에서 온 친구를 이기면 더 아프게 해요 (상대 하트 12 더 잃음)",
+    "reason": "기사들의 성과 오랜 맞수"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "검은 갑옷",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "lich",
+  "name": "리치의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "영혼 그릇이 있는 한 되살아난다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "summon",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '소환'이 있으면 더 세져요 (위력 +2)",
+    "reason": "해골 병사를 부른다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "imp",
+  "name": "꼬마 악동의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "confuse",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '혼란 가루'가 있으면 더 세져요 (위력 +2)",
+    "reason": "장난으로 헷갈리게 한다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "brat-witch",
+  "name": "악동 마녀의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "confuse",
+     "how": "cd"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '혼란 가루'가 한 턴 덜 쉬어요",
+    "reason": "장난을 쉬지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "dark-princess",
+  "name": "어둠의 공주의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "curse",
+     "when": "lose",
+     "turns": 1
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구에게 저주를 남겨요 (한 턴 동안)",
+    "reason": "공주를 이긴 친구에게 저주가 남는다",
+    "changed3": "이긴 턴에 저주(크기를 줄일 수 없고 너무 세다)에서 바꿈 · 듣는 턴 없음 → 1 · 때 win → lose · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "shadow",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '그림자'가 있으면 더 세져요 (위력 +3)",
+    "reason": "그림자를 거느린다",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "black-rose",
+  "name": "검은 장미의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "검은 가시",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "dark-lady",
+  "name": "어둠의 귀부인의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +4)",
+    "reason": "검은 베일 뒤로 숨는다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 7 → 4 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "shadow",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '그림자'가 있으면 더 세져요 (위력 +2)",
+    "reason": "그림자와 어울린다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "queen-of-night",
+  "name": "밤의 여왕의 잉크",
+  "region": "dark-area",
+  "family": "shadow",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "win"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 카오스를 묻혀요",
+    "reason": "캄캄해서 아무것도 안 보인다"
+   },
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "어둠이 먼저 내려앉는다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "can",
+  "name": "깡통의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "걷어차면 발이 아프다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "rat",
+  "name": "쥐의 잉크",
+  "region": "trash",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "candy-land",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "과자나라에서 온 친구를 이기면 더 아프게 해요 (상대 하트 6 더 잃음)",
+    "reason": "과자 부스러기를 노린다"
+   }
+  ]
+ },
+ {
+  "id": "scrap-golem",
+  "name": "고철 골렘의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "부서져도 고철을 주워 다시 붙인다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "metal-empire",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "기계 왕국에서 온 친구를 이기면 더 아프게 해요 (상대 하트 12 더 잃음)",
+    "reason": "버려진 원한이 남았다"
+   }
+  ]
+ },
+ {
+  "id": "sock",
+  "name": "양말의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "짝이 맞는 날도, 안 맞는 날도 있다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "bottle",
+  "name": "페트병의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "다시 쓰는 페트병",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cardboard",
+  "name": "종이상자의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "상자 속에 쏙 숨는다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "pigeon",
+  "name": "비둘기의 잉크",
+  "region": "trash",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "chaos"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "카오스에 걸리지 않아요",
+    "reason": "어디서든 길을 잃지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "umbrella",
+  "name": "우산의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "활짝 펴서 막는다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "junk-robot",
+  "name": "폐품 로봇의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "rust",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '부식 바르기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "녹가루를 뿌리는 부식 바르기와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "magnet-crane",
+  "name": "자석 크레인의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "steel",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "강철 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "쇠붙이를 철컥 끌어당긴다"
+   },
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "TANK"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "바퀴 친구의 '밀어붙이기'가 나한테는 안 통해요",
+    "reason": "자석으로 붙들어 못 밀고 온다"
+   }
+  ]
+ },
+ {
+  "id": "junk-king",
+  "name": "고물왕의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-burn",
+    "slots": {
+     "sticker": "any",
+     "x": 12
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "질 것 같은 턴에 가방 맨 뒤 스티커를 버리고 크게 한 방! (위력 +12, 한 판에 한 번)",
+    "reason": "고물 하나를 던져 크게 쓴다",
+    "changed3": "크기 30 → 12 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "bag-flip",
+    "slots": {
+     "x": 4
+    },
+    "tier": 4,
+    "cut": 0,
+    "text": "듀얼이 시작되면 상대 가방을 탈탈 털어요. 떨어진 스티커 한 장마다 위력 +4",
+    "reason": "상대 스티커를 모두 고물로 만든다 (잠긴 진화 전용 후보)",
+    "locked": true
+   }
+  ]
+ },
+ {
+  "id": "ribbon-robot",
+  "name": "리본 로봇의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "리본을 고쳐 매면 기분이 좋아진다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "recycle-fairy-queen",
+  "name": "재활용 요정 여왕의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "any",
+     "how": "max"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "횟수가 정해진 내 스티커를 한 번씩 더 쓸 수 있어요",
+    "reason": "다 쓴 스티커를 한 번 되살린다"
+   },
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "무엇이든 다시 태어난다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "bottle-dress",
+  "name": "페트병 드레스의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "rust"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "부식에 걸리지 않아요",
+    "reason": "플라스틱은 녹슬지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "foil-diva",
+  "name": "은박 디바의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "mirror"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '거울'이 나한테는 안 통해요",
+    "reason": "은박이 먼저 되비춰서 거울이 안 통한다"
+   }
+  ]
+ },
+ {
+  "id": "scrap-rose-queen",
+  "name": "고철 장미 여왕의 잉크",
+  "region": "trash",
+  "family": "junk",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 7
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 7 잃음)",
+    "reason": "쇠 장미 가시",
+    "changed3": "크기 18 → 7 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "rust",
+     "when": "lose"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구에게 부식을 남겨요",
+    "reason": "고철 드레스를 건드리면 녹이 옮는다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈",
+    "changed3": "단계 1 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "alien",
+  "name": "외계인의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "무슨 생각인지 알 수 없다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "ufo",
+  "name": "비행접시의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "소를 슬쩍 데려간다"
+   }
+  ]
+ },
+ {
+  "id": "comet",
+  "name": "혜성의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "휙 지나가며 먼저 친다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "star-whale",
+  "name": "별고래의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "별빛을 뿌려 준다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "우주만큼 큰 몸",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "astronaut-kid",
+  "name": "꼬마 우주인의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "헬멧이 있어 넘어져도 괜찮다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "moon-rabbit",
+  "name": "달토끼의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "떡을 찧어 나눠 먹는다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "satellite",
+  "name": "위성의 잉크",
+  "region": "space",
+  "family": "electric",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "nemesis",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '천적'이 있으면 더 세져요 (위력 +2)",
+    "reason": "위에서 약점을 찾아 천적과 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "space-jelly",
+  "name": "우주 해파리의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "둥둥 떠서 흘려보낸다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "meteorite",
+  "name": "운석의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "쿵 하고 먼저 떨어진다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "astronaut",
+  "name": "우주 비행사의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "all"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나쁜 상태(독 · 부식 · 저주 · 얼음 · 카오스)에 걸리지 않아요",
+    "reason": "우주복이 나쁜 것을 다 막는다"
+   }
+  ]
+ },
+ {
+  "id": "alien-warrior",
+  "name": "외계 전투병의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "광선총은 방패를 뚫는다",
+    "changed3": "단계 1 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "black-hole",
+  "name": "블랙홀의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 절반으로 줄여요",
+    "reason": "스티커의 힘까지 빨아들인다",
+    "changed3": "비율 0 → 1/2 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "bag-flip",
+    "slots": {
+     "x": 5
+    },
+    "tier": 4,
+    "cut": 0,
+    "text": "듀얼이 시작되면 상대 가방을 탈탈 털어요. 떨어진 스티커 한 장마다 위력 +5",
+    "reason": "가방째 삼킨다 (잠긴 진화 전용 후보)",
+    "locked": true
+   }
+  ]
+ },
+ {
+  "id": "star-candy-alien",
+  "name": "별사탕 외계인의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +5)",
+    "reason": "이기면 별사탕을 하나 먹는다",
+    "changed3": "크기 9 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "moon-princess",
+  "name": "달의 공주의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "달로 돌아갔다 다시 온다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "달빛이 턴마다 감싼다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "nebula-dancer",
+  "name": "성운 무희의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "별이 태어나는 구름",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "galaxy-idol",
+  "name": "은하 아이돌의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "팬들의 응원",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "star-empress",
+  "name": "별의 여제의 잉크",
+  "region": "space",
+  "family": "cosmic",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.6
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.6)",
+    "reason": "별자리가 맞는 날엔 힘이 두 배",
+    "changed3": "턴 · 횟수 2 → 1 · 배수 2 → 1.6 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "2/3"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 3분의 2로 줄여요",
+    "reason": "별빛에 상대 스티커가 흐려진다",
+    "changed3": "비율 1/3 → 2/3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fennec",
+  "name": "사막여우의 잉크",
+  "region": "desert",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "큰 귀로 먼저 알아챈다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "camel",
+  "name": "낙타의 잉크",
+  "region": "desert",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "혹에 모아 둔 기운을 꺼낸다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "scorpion",
+  "name": "전갈의 잉크",
+  "region": "desert",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "꼬리 독침에 따끔하다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cobra",
+  "name": "코브라의 잉크",
+  "region": "desert",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "poison",
+     "when": "win",
+     "turns": 1
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 독을 묻혀요 (한 턴 동안)",
+    "reason": "독니로 문다",
+    "changed3": "듣는 턴 없음 → 1 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sphinx",
+  "name": "스핑크스의 잉크",
+  "region": "desert",
+  "family": "beast",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 카오스를 묻혀요",
+    "reason": "수수께끼에 머리가 복잡해진다"
+   },
+   {
+    "template": "counter",
+    "slots": {
+     "x": 24
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 24 잃음)",
+    "reason": "문을 지키는 수호자"
+   }
+  ]
+ },
+ {
+  "id": "sand-lizard",
+  "name": "모래 도마뱀의 잉크",
+  "region": "desert",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "모래 속으로 쏙 들어간다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cactus",
+  "name": "선인장의 잉크",
+  "region": "desert",
+  "family": "plant",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "가시투성이",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "meerkat",
+  "name": "미어캣의 잉크",
+  "region": "desert",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "bird",
+     "x": 6
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "새 친구에게 지면 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "망을 봐서 하늘의 사냥꾼을 먼저 본다"
+   }
+  ]
+ },
+ {
+  "id": "armadillo",
+  "name": "아르마딜로의 잉크",
+  "region": "desert",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "skC",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '웅크리기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "공처럼 마는 몸이 웅크리기와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "vulture",
+  "name": "대머리수리의 잉크",
+  "region": "desert",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "남은 것을 깨끗이 먹어 치운다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "desert-merchant",
+  "name": "사막 상인의 잉크",
+  "region": "desert",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "collector",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '수집가'가 있으면 더 세져요 (위력 +2)",
+    "reason": "물건을 모으는 상인",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "djinn",
+  "name": "램프 정령의 잉크",
+  "region": "desert",
+  "family": "spirit",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.4)",
+    "reason": "소원 세 가지",
+    "changed3": "배수 2 → 1.4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sandworm",
+  "name": "모래벌레의 잉크",
+  "region": "desert",
+  "family": "insect",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "모래 밑에서 솟구친다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "body-lock",
+    "slots": {
+     "body": "QUAD"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "네발 친구의 '네발 달리기'가 나한테는 안 통해요",
+    "reason": "모래가 꺼져서 네발로 못 달린다"
+   }
+  ]
+ },
+ {
+  "id": "pharaoh",
+  "name": "파라오의 잉크",
+  "region": "desert",
+  "family": "spirit",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "curse",
+     "when": "lose",
+     "turns": 1
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구에게 저주를 남겨요 (한 턴 동안)",
+    "reason": "파라오의 저주",
+    "changed3": "듣는 턴 없음 → 1 · 단계 2 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "미라가 되어 돌아온다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sand-fairy",
+  "name": "모래 요정의 잉크",
+  "region": "desert",
+  "family": "spirit",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +4)",
+    "reason": "모래로 흩어져 피한다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 7 → 4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "oasis-princess",
+  "name": "오아시스 공주의 잉크",
+  "region": "desert",
+  "family": "spirit",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 8
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +8, 한 판에 한 번)",
+    "reason": "사막의 샘물",
+    "changed3": "크기 26 → 8 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "샘이 마르지 않는다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "desert-dancer",
+  "name": "사막 무희의 잉크",
+  "region": "desert",
+  "family": "spirit",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.2)",
+    "reason": "짤랑! 동전 장식에 운이 붙는다",
+    "changed": "옷차림 잉크: 승리 회복에서 바꿈",
+    "changed3": "배수 1.5 → 1.2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "snake-charmer",
+  "name": "황금 뱀 무희의 잉크",
+  "region": "desert",
+  "family": "reptile",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "reptile",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "파충류 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "피리로 뱀을 다룬다"
+   }
+  ]
+ },
+ {
+  "id": "sun-queen",
+  "name": "태양의 여왕의 잉크",
+  "region": "desert",
+  "family": "spirit",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "태양 앞에 얼음이 녹는다 (서리 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(서리)에서 바꿈",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "shadow",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "그림자 친구에게 지면 덜 아파요 (하트 10 덜 잃음)",
+    "reason": "햇빛에 그림자가 옅어진다"
+   }
+  ]
+ },
+ {
+  "id": "snowman",
+  "name": "눈사람의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "녹아도 다시 뭉치면 된다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "arctic-fox",
+  "name": "북극여우의 잉크",
+  "region": "snowfield",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "눈 속으로 머리부터 뛰어드는 사냥",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "polar-bear",
+  "name": "북극곰의 잉크",
+  "region": "snowfield",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "marine",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "바다짐승 친구를 만나면 더 세져요 (위력 +12)",
+    "reason": "얼음 구멍에서 물범을 기다린다"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "ice"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "얼음에 걸리지 않아요",
+    "reason": "추위에 끄떡없다"
+   }
+  ]
+ },
+ {
+  "id": "mammoth",
+  "name": "매머드의 잉크",
+  "region": "snowfield",
+  "family": "beast",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "두꺼운 털가죽",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "ice"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "얼음에 걸리지 않아요",
+    "reason": "빙하기를 살았다"
+   }
+  ]
+ },
+ {
+  "id": "yeti",
+  "name": "설인의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "ice",
+     "when": "win"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 얼음을 묻혀요",
+    "reason": "눈보라로 꽁꽁 얼린다"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "ice",
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "가방에 '얼음으로 바꾸기'가 있으면 더 세져요 (위력 +3)",
+    "reason": "얼음으로 바꾸기의 주인",
+    "changed3": "크기 5 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "snow-hare",
+  "name": "눈토끼의 잉크",
+  "region": "snowfield",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "눈밭에 숨으면 안 보인다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "baby-seal",
+  "name": "아기 물범의 잉크",
+  "region": "snowfield",
+  "family": "marine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "귀여워서 차마 세게 못 때린다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "snowy-owl",
+  "name": "흰올빼미의 잉크",
+  "region": "snowfield",
+  "family": "bird",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "beast",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "짐승 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "눈 밑의 쥐를 찾아낸다"
+   }
+  ]
+ },
+ {
+  "id": "reindeer",
+  "name": "순록의 잉크",
+  "region": "snowfield",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "선물을 싣고 온다",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "walrus",
+  "name": "바다코끼리의 잉크",
+  "region": "snowfield",
+  "family": "marine",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 10 잃음)",
+    "reason": "엄니로 받아친다"
+   }
+  ]
+ },
+ {
+  "id": "ice-golem",
+  "name": "얼음 골렘의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "만지면 손이 꽁꽁",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "얼음 덩어리 몸",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "snow-queen",
+  "name": "눈의 여왕의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "ice",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 얼음을 묻혀요",
+    "reason": "한 번 쳐다보면 얼어붙는다"
+   },
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "volcano",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "화산에서 온 친구를 이기면 더 아프게 해요 (상대 하트 12 더 잃음)",
+    "reason": "화산과 오랜 맞수"
+   }
+  ]
+ },
+ {
+  "id": "snowflake-fairy",
+  "name": "눈꽃 요정의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.4)",
+    "reason": "세상에 하나뿐인 눈꽃 모양이 나오는 날",
+    "changed3": "배수 2 → 1.4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "ice-princess",
+  "name": "얼음 공주의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 24
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 24 잃음)",
+    "reason": "얼음 벽에 부딪혀 되돌아간다"
+   },
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "low",
+     "type": "def",
+     "low": 15
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 15 아래면 수비형으로 바뀌어요",
+    "reason": "위험하면 얼음 성에 들어간다",
+    "changed3": "하트 금 없음 → 15 · 단계 2 → 3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "frost-dancer",
+  "name": "서리 무희의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "미끄러지듯 먼저 다가간다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "snow-maiden",
+  "name": "설녀의 잉크",
+  "region": "snowfield",
+  "family": "ice",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "ice",
+     "how": "cd"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '얼음으로 바꾸기'가 한 턴 덜 쉬어요",
+    "reason": "입김 한 번에 다시 언다"
+   }
+  ]
+ },
+ {
+  "id": "lava",
+  "name": "용암의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "만지면 뜨겁다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "magma-golem",
+  "name": "마그마 골렘의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "뜨거운 돌 몸",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "굳은 용암 껍질",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "phoenix",
+  "name": "불사조의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 3
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 3 덜 냄)",
+    "reason": "재에서 다시 태어난다",
+    "changed3": "크기 9 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "불꽃 깃털이 기운을 준다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "charcoal",
+  "name": "숯의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "bounce-back",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져서 낙서로 돌아가도 금방 다시 자라요 (이 모습으로 다시 진화할 때 연필심 2 덜 냄)",
+    "reason": "꺼진 줄 알았는데 다시 불이 붙는다",
+    "changed3": "크기 5 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fire-ant",
+  "name": "불개미의 잉크",
+  "region": "volcano",
+  "family": "insect",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 3 잃음)",
+    "reason": "물리면 따끔하다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "smith-apprentice",
+  "name": "견습 대장장이의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "steel",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "강철 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "쇠를 달궈 두드린다"
+   }
+  ]
+ },
+ {
+  "id": "fire-fox",
+  "name": "불여우의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "불꼬리가 풀숲을 스친다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fire-spirit",
+  "name": "불의 정령의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "풀과 나무를 태운다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "ice"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "얼음에 걸리지 않아요",
+    "reason": "불이라 얼지 않는다"
+   }
+  ]
+ },
+ {
+  "id": "fire-giant",
+  "name": "불거인의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "region-rival",
+    "slots": {
+     "region": "snowfield",
+     "x": 12
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "설원에서 온 친구를 이기면 더 아프게 해요 (상대 하트 12 더 잃음)",
+    "reason": "설원과 오랜 맞수"
+   },
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "큰 걸음으로 먼저 닿는다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "volcano-lord",
+  "name": "화산 군주의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "용암은 막아도 흘러든다",
+    "changed3": "비율 2/3 → 1/2 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "숲을 재로 만든다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fire-chick",
+  "name": "불꽃 병아리의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "삐약삐약 작아서 잘 피한다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "ember-fairy",
+  "name": "불씨 요정의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "불씨 하나가 풀밭을 태운다 (식물 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(식물)에서 바꿈",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 20
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +20)",
+    "reason": "불씨는 쉽게 안 꺼진다",
+    "changed3": "크기 35 → 20 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "flame-princess",
+  "name": "불꽃 공주의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "얼음을 녹이는 불꽃 (서리 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(서리)에서 바꿈",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 7
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +7)",
+    "reason": "이길수록 더 활활 탄다",
+    "changed3": "크기 18 → 7 · 깎기 −9% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fire-dancer",
+  "name": "불꽃 무희의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "불꽃이 클 때도, 작을 때도 있다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "flame-witch",
+  "name": "화염 마녀의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-burn",
+    "slots": {
+     "sticker": "any",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "질 것 같은 턴에 가방 맨 뒤 스티커를 버리고 크게 한 방! (위력 +10, 한 판에 한 번)",
+    "reason": "스티커를 불쏘시개로 쓴다",
+    "changed3": "크기 15 → 10 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "volcano-goddess",
+  "name": "화산 여신의 잉크",
+  "region": "volcano",
+  "family": "fire",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 7
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 7 잃음)",
+    "reason": "가까이 가면 데인다",
+    "changed3": "크기 18 → 7 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "눈과 얼음을 녹인다 (서리 친구는 드물어서, 그 계열에 많은 수비형을 겨냥)",
+    "changed": "천적 계열(서리)에서 바꿈",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "gummy-bear",
+  "name": "젤리곰의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "말랑해서 덜 아프다",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "gingerbread",
+  "name": "쿠키의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "나 잡아 봐라! 달아나는 쿠키",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cotton-candy",
+  "name": "솜사탕의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "달콤한 한 입",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "ice-cream",
+  "name": "아이스크림의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "시원하고 달콤한 한 입",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "ice"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "얼음에 걸리지 않아요",
+    "reason": "원래 차가워서 안 언다"
+   }
+  ]
+ },
+ {
+  "id": "candy-queen",
+  "name": "사탕 여왕의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "사탕을 나눠 준다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "sip",
+     "how": "cd"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '쪽쪽'이 한 턴 덜 쉬어요",
+    "reason": "달콤한 것을 쉬지 않고 쪽쪽"
+   }
+  ]
+ },
+ {
+  "id": "lollipop",
+  "name": "막대사탕의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "sip",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '쪽쪽'이 있으면 더 세져요 (위력 +2)",
+    "reason": "쪽쪽 빨아 먹는 사탕",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "macaron",
+  "name": "마카롱의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "가운데 크림은 아껴 뒀다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "donut",
+  "name": "도넛의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "가운데 구멍으로 슝 빠져나간다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "pudding",
+  "name": "푸딩의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "counter",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 10 잃음)",
+    "reason": "탱글탱글 튕겨 낸다"
+   }
+  ]
+ },
+ {
+  "id": "chocolate",
+  "name": "초콜릿의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "last-snack",
+    "slots": {
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 30 아래로 내려가면 한 번 기운을 차려요 (하트 +10)",
+    "reason": "한 칸씩 아껴 먹는다",
+    "changed3": "크기 20 → 10 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cake",
+  "name": "케이크의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "생일 축하해!",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "patissier",
+  "name": "파티시에의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "regrow",
+    "slots": {
+     "n": 3,
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "이 모습이면 3턴째부터 턴마다 기운이 돋아요 (하트 +5)",
+    "reason": "틈틈이 간식을 구워 준다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "candy-dragon",
+  "name": "사탕 용의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 16,
+     "y": 8
+    },
+    "tier": 2,
+    "cut": 3,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +16, 뒷면이면 −8",
+    "reason": "달콤한 불일 때도, 신 사탕일 때도 있다",
+    "changed3": "깎기 −5% → −3%"
+   }
+  ]
+ },
+ {
+  "id": "macaron-fairy",
+  "name": "마카롱 요정의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +5, 한 판에 한 번)",
+    "reason": "마카롱을 나눠 준다",
+    "changed3": "크기 14 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "cherry-lady",
+  "name": "체리 아가씨의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "win-heal",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이기면 기운이 조금 돌아와요 (하트 +2)",
+    "reason": "이기면 케이크 위 체리를 차지한다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "choco-lady",
+  "name": "블랙초코 귀부인의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 5
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 5 잃음)",
+    "reason": "쌉싸름한 뒷맛",
+    "changed3": "크기 15 → 5 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sugar-empress",
+  "name": "설탕 여제의 잉크",
+  "region": "candy-land",
+  "family": "sweet",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 8
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +8, 한 판에 한 번)",
+    "reason": "달콤한 축제가 열린다",
+    "changed3": "크기 26 → 8 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 7
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 7 잃음)",
+    "reason": "설탕 결정이 뾰족하다",
+    "changed": "옷차림 잉크: 덜 잃기에서 바꿈",
+    "changed3": "크기 18 → 7 · 깎기 −9% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "toad",
+  "name": "두꺼비의 잉크",
+  "region": "ninja",
+  "family": "reptile",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "insect",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "곤충 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "벌레를 날름 삼킨다"
+   }
+  ]
+ },
+ {
+  "id": "tengu",
+  "name": "텐구의 잉크",
+  "region": "ninja",
+  "family": "bird",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "chaos",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 카오스를 묻혀요",
+    "reason": "부채 바람에 눈을 못 뜬다"
+   }
+  ]
+ },
+ {
+  "id": "ninja-master",
+  "name": "닌자 마스터의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "first",
+     "type": "beat"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "첫 턴에는 상대 타입을 이기는 타입이 돼요",
+    "reason": "상대를 읽고 자세를 고른다",
+    "changed3": "단계 2 → 3 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "눈 깜짝할 새 벤다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "genin",
+  "name": "하급 닌자의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +2)",
+    "reason": "연막을 치고 달아난다",
+    "changed3": "크기 4 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "tanuki",
+  "name": "둔갑 너구리의 잉크",
+  "region": "ninja",
+  "family": "beast",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "type-shift",
+    "slots": {
+     "when": "first",
+     "type": "same"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에는 상대와 같은 타입이 돼요",
+    "reason": "상대 모습으로 둔갑한다"
+   }
+  ]
+ },
+ {
+  "id": "ronin",
+  "name": "낭인의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "stage-bane",
+    "slots": {
+     "stage": "up",
+     "x": 10
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "나보다 더 자란 친구를 이기면 신나서 기운이 나요 (하트 +10)",
+    "reason": "주인 없는 칼은 강한 상대를 찾는다"
+   }
+  ]
+ },
+ {
+  "id": "ninja",
+  "name": "닌자의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "그림자에서 기습한다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "shadow",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '그림자'가 있으면 더 세져요 (위력 +2)",
+    "reason": "그림자와 한 몸",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "samurai-general",
+  "name": "사무라이 장군의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-burn",
+    "slots": {
+     "sticker": "blade",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "질 것 같은 턴에 가방의 '검기'를 버리고 크게 한 방! (위력 +10, 한 판에 한 번)",
+    "reason": "검기를 한 번에 쏟는 일격",
+    "changed3": "크기 15 → 10 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 3 덜 잃음)",
+    "reason": "화려한 투구와 갑옷",
+    "changed3": "크기 8 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "oni",
+  "name": "오니의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "pierce",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 필살기는 방어에 막혀도 절반은 들어가요",
+    "reason": "도깨비방망이는 막아도 아프다",
+    "changed3": "비율 2/3 → 1/2 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "type-bane",
+    "slots": {
+     "type": "def",
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "수비형 친구를 만나면 더 세져요 (위력 +16)",
+    "reason": "웅크린 상대를 방망이로 내려친다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "little-kunoichi",
+  "name": "꼬마 쿠노이치의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 8 더 잃음)",
+    "reason": "표창을 먼저 던진다",
+    "changed3": "크기 12 → 8 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "sakura-ninja",
+  "name": "벚꽃 닌자의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "doodle-dodge",
+    "slots": {
+     "x": 4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이 모습으로 지면 숨을 고르고 연필심을 더 받아요 (연필심 +4)",
+    "reason": "꽃잎 속으로 사라진다",
+    "changed": "덜 잃기에서 바꿈",
+    "changed3": "크기 7 → 4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fox-shrine-maiden",
+  "name": "여우 무녀의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "all"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "나쁜 상태(독 · 부식 · 저주 · 얼음 · 카오스)에 걸리지 않아요",
+    "reason": "방울 소리로 나쁜 것을 씻어 낸다"
+   },
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "summon",
+     "how": "max"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '소환'을 한 번 더 쓸 수 있어요",
+    "reason": "여우 신령을 한 번 더 부른다"
+   }
+  ]
+ },
+ {
+  "id": "fan-dancer",
+  "name": "부채 무희의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "stB",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '균형 자세'가 있으면 더 세져요 (위력 +2)",
+    "reason": "부채 춤의 균형이 균형 자세와 맞는다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "kunoichi",
+  "name": "쿠노이치의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "poison",
+     "when": "win",
+     "turns": 1
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "이긴 턴에 상대에게 독을 묻혀요 (한 턴 동안)",
+    "reason": "독 바른 표창",
+    "changed3": "듣는 턴 없음 → 1 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "shadow-empress",
+  "name": "그림자 여제의 잉크",
+  "region": "ninja",
+  "family": "mask",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "thorns",
+    "slots": {
+     "x": 7
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "나를 이긴 친구도 따끔해요 (상대 하트 7 잃음)",
+    "reason": "그림자를 베면 제 그림자가 베인다",
+    "changed3": "크기 18 → 7 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "shadow",
+     "how": "cd"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '그림자'가 한 턴 덜 쉬어요",
+    "reason": "그림자가 쉬지 않고 따라붙는다"
+   }
+  ]
+ },
+ {
+  "id": "spellbook",
+  "name": "마법책의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "coin-flip",
+    "slots": {
+     "x": 10,
+     "y": 6
+    },
+    "tier": 1,
+    "cut": 1,
+    "text": "턴마다 동전 던지기! 앞면이면 위력 +10, 뒷면이면 −6",
+    "reason": "펼친 쪽에 따라 주문이 다르다",
+    "changed3": "깎기 −2% → −1%"
+   }
+  ]
+ },
+ {
+  "id": "wizard",
+  "name": "마법사의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "jackpot",
+    "slots": {
+     "n": 1,
+     "mult": 1.4
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "열 번에 1 번쯤 대박이 터져요 (위력 ×1.4)",
+    "reason": "주문이 제대로 걸리는 날",
+    "changed3": "배수 2 → 1.4 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "archmage",
+  "name": "대마법사의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "1/2"
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 절반으로 줄여요",
+    "reason": "마법 지우기 주문",
+    "changed3": "비율 0 → 1/2 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "wipe-three",
+    "slots": {
+     "n": 3
+    },
+    "tier": 4,
+    "cut": 0,
+    "text": "켜진 상대 스티커를 지워요 (한 판에 세 번). 이 힘은 누구도 끌 수 없어요",
+    "reason": "주문 한 번에 걸린 것이 모두 풀린다 (잠긴 진화 전용 후보)",
+    "locked": true
+   }
+  ]
+ },
+ {
+  "id": "broom",
+  "name": "빗자루의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "fam-bane",
+    "slots": {
+     "family": "junk",
+     "x": 8
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "고물 친구를 만나면 더 세져요 (위력 +8)",
+    "reason": "먼지와 고물을 쓸어 낸다"
+   }
+  ]
+ },
+ {
+  "id": "student",
+  "name": "마법 학생의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "scribble",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '끄적끄적'이 있으면 더 세져요 (위력 +2)",
+    "reason": "공책에 끄적끄적",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "potion",
+  "name": "물약의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 3
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +3, 한 판에 한 번)",
+    "reason": "꿀꺽! 회복 물약",
+    "changed3": "크기 6 → 3 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "fortune-teller",
+  "name": "점술사의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "sticker-buddy",
+    "slots": {
+     "sticker": "bet",
+     "x": 2
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "가방에 '한 판 걸기'가 있으면 더 세져요 (위력 +2)",
+    "reason": "미리 점쳐 보고 한 판 건다",
+    "changed3": "크기 3 → 2 · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "alchemist",
+  "name": "연금술사의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "status-touch",
+    "slots": {
+     "status": "rust",
+     "when": "first"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "첫 턴에 상대에게 부식을 묻혀요",
+    "reason": "약품이 닿으면 삭는다",
+    "changed3": "이긴 턴에 부식(단계 3 값이라 희귀 잉크에 못 씀)에서 바꿈 · 때 win → first · 깎기 −2% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "witch",
+  "name": "마녀의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "curse",
+     "how": "cd"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "내 '저주 걸기'가 한 턴 덜 쉬어요",
+    "reason": "저주를 더 자주 건다"
+   }
+  ]
+ },
+ {
+  "id": "headmaster",
+  "name": "교장의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "fam-shield",
+    "slots": {
+     "family": "stardust",
+     "x": 10
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "별가루 친구에게 지면 덜 아파요 (하트 10 덜 잃음)",
+    "reason": "제자들의 마법은 다 안다"
+   },
+   {
+    "template": "counter",
+    "slots": {
+     "x": 24
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "내 방어가 상대 필살기를 막으면 되받아쳐요 (상대 하트 24 잃음)",
+    "reason": "지팡이로 되돌려 보낸다"
+   }
+  ]
+ },
+ {
+  "id": "star-witch",
+  "name": "별의 마녀의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "first-strike",
+    "slots": {
+     "x": 16
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "첫 턴에 이기면 더 아프게 해요 (상대 하트 16 더 잃음)",
+    "reason": "혜성 빗자루로 먼저 닿는다",
+    "changed3": "크기 24 → 16 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ },
+ {
+  "id": "moon-goddess",
+  "name": "달의 여신의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "evo-heal",
+    "slots": {
+     "x": 8
+    },
+    "tier": 3,
+    "cut": 0,
+    "text": "하트가 줄어 있을 때 이 모습으로 진화하면 기운이 나요 (하트 +8, 한 판에 한 번)",
+    "reason": "달빛이 모두를 낫게 한다",
+    "changed3": "크기 26 → 8 · 깎기 −9% → 안 깎음"
+   },
+   {
+    "template": "sticker-seal",
+    "slots": {
+     "sticker": "mirror"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대의 '거울'이 나한테는 안 통해요",
+    "reason": "달은 물에 비쳐도 달이다"
+   }
+  ]
+ },
+ {
+  "id": "perfume-potion",
+  "name": "향수 물약의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "COMMON",
+  "effects": [
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "poison"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "독에 걸리지 않아요",
+    "reason": "좋은 향이 나쁜 기운을 쫓는다"
+   }
+  ]
+ },
+ {
+  "id": "amethyst-witch",
+  "name": "자수정 마녀의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "RARE",
+  "effects": [
+   {
+    "template": "soft-fall",
+    "slots": {
+     "x": 6
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "져도 덜 아파요 (하트 6 덜 잃음)",
+    "reason": "보석 결계",
+    "changed3": "크기 20 → 6 · 깎기 −5% → 안 깎음"
+   },
+   {
+    "template": "status-proof",
+    "slots": {
+     "status": "chaos"
+    },
+    "tier": 1,
+    "cut": 0,
+    "text": "카오스에 걸리지 않아요",
+    "reason": "자수정은 마음을 맑게 한다"
+   }
+  ]
+ },
+ {
+  "id": "sorceress-queen",
+  "name": "마법 여제의 잉크",
+  "region": "magic-school",
+  "family": "stardust",
+  "grade": "LEGEND",
+  "effects": [
+   {
+    "template": "sticker-boost",
+    "slots": {
+     "sticker": "any",
+     "how": "cd"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "내 스티커들이 한 턴씩 덜 쉬어요",
+    "reason": "주문을 쉬지 않고 왼다"
+   },
+   {
+    "template": "sticker-damp",
+    "slots": {
+     "ratio": "2/3"
+    },
+    "tier": 2,
+    "cut": 0,
+    "text": "상대가 스티커로 올린 힘을 3분의 2로 줄여요",
+    "reason": "결계가 상대 스티커를 누른다",
+    "changed3": "비율 1/3 → 2/3 · 깎기 −5% → 안 깎음"
+   }
+  ]
+ }
+]
