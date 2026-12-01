@@ -39,4 +39,17 @@ public final class DuelViews {
 
     /** GET · PUT /api/duel/bag */
     public record Bag(String petId, List<String> pockets, String plan, boolean saved, LocalDateTime updatedAt) {}
+
+    /**
+     * 사람끼리 한 판 (duel-pvp-api-note.md 2장: 판 보기 · 광장 1대1의 duelMatch). you 는 내가 match.sides 의 몇 번째인지,
+     * match 는 받는 사람 기준으로 상대 가방을 가린 것 (규칙이 바뀌어 다시 계산할 수 없으면 null, replayable=false)
+     */
+    public record MatchView(long matchId, String kind, int you, String rule, LocalDateTime createdAt, Foe foe, boolean won,
+                            MatchResult result, boolean replayable, com.tamagochi.tamagochi.domain.duel.engine.DuelMatchView.Match match) {}
+
+    /** 상대: 광장 닉네임 · 끄적이 이름 */
+    public record Foe(String nickname, String petName) {}
+
+    /** 기록한 결과: winner 0 · 1 (match.sides 번호), life [0번, 1번] 판정 값 그대로 */
+    public record MatchResult(int winner, int turns, int[] life) {}
 }

@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 서버 판정 (카드 듀얼 한 판). 아직 API 가 부르지 않는다: 다음 일인 광장 1대1(친선)과 매일 대회가 이 서비스를 부른다.
+ * 서버 판정 (카드 듀얼 한 판). 광장 1대1(친선)과 매일 대회가 DuelMatchBook 을 거쳐 부른다.
  * ① {@link #entrant(User)} 한 사람의 지금 끄적이 + 저장한 가방 · 작전을 판정 값으로 (아무것도 쓰지 않는다)
  * ② {@link #play(Entrant, Entrant, int)} 두 사람으로 한 판을 끝까지 계산한다 (DB 를 보지 않는 순수 계산. 같은 입력 · 같은 판 번호면 같은 결과)
  * 판정은 프론트 판정 40판(딱지를 번갈아 켬)과 같다 (domain/duel/engine, 기대값 388판으로 맞춤). 두뇌는 상대 가방을 모른다 (이 듀얼에서 드러난 스티커와 이번 턴 판 위에 켠 것만 본다).
@@ -88,6 +88,16 @@ public class DuelMatchService {
     public static Outcome play(JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed) {
         DuelMatchView.Match m = DuelJudge.judgeDuel("duel-" + seed, a, b, fa, fb, seed, DuelBrain.BRAIN, DuelBrain.BRAIN);
         return new Outcome(seed, DuelRules.RULE_VERSION, m.result().winner(), m.result().turns(), m.result().life(), m);
+    }
+
+    /** 한 판의 결과와 b 가 받는 모양 (outcome.match 는 a 가 받는 모양. 둘 다 가방은 아직 안 가렸다: DuelMatchMask) */
+    public record Both(Outcome outcome, DuelMatchView.Match forB) {}
+
+    /** 한 판을 한 번만 판정하고 두 사람이 받는 모양을 둘 다 만든다 (outcome 은 {@link #play(JudgePlayer, JudgePlayer, DuelMatchView.Face, DuelMatchView.Face, int)} 와 같다) */
+    public static Both playBoth(JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed) {
+        DuelMatchView.Match[] v = DuelJudge.judgeDuelBoth("duel-" + seed, a, b, fa, fb, seed, DuelBrain.BRAIN, DuelBrain.BRAIN);
+        DuelMatchView.Match m = v[0];
+        return new Both(new Outcome(seed, DuelRules.RULE_VERSION, m.result().winner(), m.result().turns(), m.result().life(), m), v[1]);
     }
 
     /** 그림 없는 겉모습 (그림은 부르는 쪽이 채운다) */
