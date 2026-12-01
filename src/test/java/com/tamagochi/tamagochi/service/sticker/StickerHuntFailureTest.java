@@ -13,6 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,7 +31,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 광장 사냥 + 스티커 덤 (켠 앱): 덤이 실패해도 사냥의 경험치 · 잉크 · 포만감은 그대로이고, 덤 쪽은 통째로 되돌려진다.
- * 사냥 쪽 난수는 늘 "쿠폰과 스티커 둘 다 걸림"으로 바꿔 둔다 (StickerPackDropService 를 감싼다).
+ * 사냥 쪽 난수는 늘 "쿠폰과 스티커 둘 다 걸림"으로 바꿔 둔다 (StickerPackDropService 를 감싼다. 5판부터 쿠폰 확률은 0 이라 스티커만 걸린다).
  */
 class StickerHuntFailureTest extends StickerTestSupport {
 
@@ -33,6 +41,7 @@ class StickerHuntFailureTest extends StickerTestSupport {
 
     @Autowired HuntService huntService;
     @Autowired TamagotchiRepository tamagotchiRepository;
+    @Autowired PlatformTransactionManager txManager;
 
     private final String enemy = SparRoster.all().get(0).id();
 
@@ -92,5 +101,44 @@ class StickerHuntFailureTest extends StickerTestSupport {
         assertThat(fourth.sticker()).isNull();
         assertThat(fourth.ink()).isEqualTo(1);
         assertThat(ink(u)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("지갑 줄이 잠겨 있으면(같은 사람이 봉지 일 중) 덤만 건너뛰고 사냥은 기다리지 않고 그대로 받는다. 풀리면 다시 들어간다")
+    void lockedAccountSkipsDropNotHunt() throws Exception {
+        alwaysDrop();
+        User u = hunter();
+        stickerService.ensureAccount(u.getId());
+
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        ExecutorService holder = Executors.newSingleThreadExecutor();
+        Future<?> held = holder.submit(() -> tx.executeWithoutResult(st -> {
+            accountRepository.lockByUserId(u.getId()).orElseThrow();
+            locked.countDown();
+            try {
+                release.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+        try {
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            HuntResult r = huntService.hunt(u.getId(), enemy, false);
+            assertThat(r.ok()).isTrue();
+            assertThat(r.ink()).isEqualTo(1);
+            assertThat(r.sticker()).isNull();
+            assertThat(ink(u)).isEqualTo(1);
+        } finally {
+            release.countDown();
+            held.get(30, TimeUnit.SECONDS);
+            holder.shutdown();
+        }
+        assertThat(openRepository.findByUserIdOrderByIdAsc(u.getId())).isEmpty();
+
+        HuntResult after = huntService.hunt(u.getId(), enemy, false);
+        assertThat(after.sticker()).isNotNull();
+        assertThat(after.sticker().sticker()).isNotNull();
     }
 }

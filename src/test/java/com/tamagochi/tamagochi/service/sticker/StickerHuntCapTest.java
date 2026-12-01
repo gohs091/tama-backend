@@ -1,23 +1,14 @@
 package com.tamagochi.tamagochi.service.sticker;
 
-import com.tamagochi.tamagochi.domain.spar.SparRoster;
 import com.tamagochi.tamagochi.domain.sticker.PackPay;
-import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
-import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.repository.sticker.StickerAccountRepository;
-import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
-import com.tamagochi.tamagochi.service.plaza.HuntService;
-import com.tamagochi.tamagochi.service.plaza.PlazaService.HuntResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,25 +21,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 
 /**
- * 광장 덤의 하루 상한(스티커 3장)이 동시 사냥에서도 넘지 않고, 덤이 막혀도 사냥은 된다.
+ * 광장 덤의 하루 상한(스티커 3장)이 동시 사냥에서도 넘지 않는다 (덤이 막혀도 사냥이 되는 것은 StickerHuntFailureTest).
  * 운영 MySQL 처럼 REPEATABLE READ 로 띄운다 (트랜잭션은 첫 읽기 때 본 것을 끝까지 본다).
  */
 @TestPropertySource(properties = "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
 class StickerHuntCapTest extends StickerTestSupport {
 
     @MockitoSpyBean StickerAccountRepository spiedAccounts;
-    @MockitoSpyBean StickerPackDropService drops;
-
-    @Autowired HuntService huntService;
-    @Autowired TamagotchiRepository tamagotchiRepository;
-    @Autowired PlatformTransactionManager txManager;
-
-    private final String enemy = SparRoster.all().get(0).id();
 
     private long huntStickers(long userId) {
         return openRepository.findByUserIdOrderByIdAsc(userId).stream().filter(o -> o.getPay() == PackPay.HUNT).count();
@@ -115,46 +98,5 @@ class StickerHuntCapTest extends StickerTestSupport {
         assertThat(stickerService.huntDrop(id, "boar", false, true, 0.4, null)).isNull();
         assertThat(beforeLock.get()).isNull();
         assertThat(huntStickers(id)).isEqualTo(3);
-    }
-
-    @Test
-    @DisplayName("지갑 줄이 잠겨 있으면(같은 사람이 봉지 일 중) 덤만 건너뛰고 사냥은 기다리지 않고 그대로 받는다")
-    void lockedAccountSkipsDropNotHunt() throws Exception {
-        User u = newUser(0, 0);
-        tamagotchiRepository.save(Tamagotchi.builder().user(u).name("끄적이").evolutionStage(EvolutionStage.BABY)
-                .hunger(40).strength(60).poopCount(0).sleeping(false).build());
-        stickerService.ensureAccount(u.getId());
-        doAnswer(inv -> drops.roll(inv.getArgument(0), inv.getArgument(1), 0.0, 0.0, 0.5)).when(drops).roll(anyLong(), any());
-
-        CountDownLatch locked = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-        TransactionTemplate tx = new TransactionTemplate(txManager);
-        ExecutorService holder = Executors.newSingleThreadExecutor();
-        Future<?> held = holder.submit(() -> tx.executeWithoutResult(st -> {
-            spiedAccounts.lockByUserId(u.getId()).orElseThrow();
-            locked.countDown();
-            try {
-                release.await(30, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }));
-        try {
-            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
-            HuntResult r = huntService.hunt(u.getId(), enemy, false);
-            assertThat(r.ok()).isTrue();
-            assertThat(r.ink()).isEqualTo(1);
-            assertThat(r.sticker()).isNull();
-            assertThat(ink(u)).isEqualTo(1);
-        } finally {
-            release.countDown();
-            held.get(30, TimeUnit.SECONDS);
-            holder.shutdown();
-        }
-        assertThat(huntStickers(u.getId())).isZero();
-
-        HuntResult after = huntService.hunt(u.getId(), enemy, false);   // 풀리면 다시 들어간다
-        assertThat(after.sticker()).isNotNull();
-        assertThat(after.sticker().sticker()).isNotNull();
     }
 }
