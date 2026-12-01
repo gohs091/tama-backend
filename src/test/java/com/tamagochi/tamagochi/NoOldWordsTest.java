@@ -19,14 +19,14 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 사용자 글에 옛 이름 "딱지" · "스티커"가 남지 않았는지 (2026-12-01 주인 결정: 딱지 · 스티커 → 계책. 프론트 noOldWords.test.ts 와 같은 일).
+ * 사용자 글에 옛 이름 "딱지" · "스티커" · "듀얼"이 남지 않았는지 (2026-12-01 주인 결정: 딱지 · 스티커 → 계책, 12-02: 듀얼 → 겨루기. 프론트 noOldWords.test.ts 와 같은 일).
  * <p>
  * 본다: src/main/java 의 문자열 글(예외 메시지 · 응답 글 · 효과 문장 · 판정 기록), src/main/resources 의 .json 값.
  * 빼는 것: 주석 · 코드 이름(문자열 밖) · 로그 글(log.xxx( 로 시작하는 문장) · JSON 의 "_" 로 시작하는 설명 칸 · 등딱지(거북 등껍질).
  */
 class NoOldWordsTest {
 
-    private static final Pattern OLD = Pattern.compile("딱지|스티커");
+    private static final Pattern OLD = Pattern.compile("딱지|스티커|듀얼");
     private static final Pattern ALLOW = Pattern.compile("등딱지");
     private static final Pattern LOG_CALL = Pattern.compile("\\blog\\s*\\.\\s*(trace|debug|info|warn|error)\\s*\\(");
 
@@ -35,7 +35,7 @@ class NoOldWordsTest {
     }
 
     @Test
-    @DisplayName("자바 문자열 글(로그 · 주석 빼고)에 딱지 · 스티커 0건")
+    @DisplayName("자바 문자열 글(로그 · 주석 빼고)에 딱지 · 스티커 · 듀얼 0건")
     void javaStrings() throws IOException {
         List<String> hits = new ArrayList<>();
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
@@ -45,7 +45,7 @@ class NoOldWordsTest {
     }
 
     @Test
-    @DisplayName("자료 파일(.json) 값(\"_\" 설명 칸 빼고)에 딱지 · 스티커 0건")
+    @DisplayName("자료 파일(.json) 값(\"_\" 설명 칸 빼고)에 딱지 · 스티커 · 듀얼 0건")
     void jsonValues() throws IOException {
         ObjectMapper om = new ObjectMapper();
         List<String> hits = new ArrayList<>();
@@ -64,6 +64,8 @@ class NoOldWordsTest {
         assertThat(bad("없는 스티커예요.")).isTrue();
         assertThat(bad("등딱지에 쏙 들어간다")).isFalse();
         assertThat(bad("계책 대회")).isFalse();
+        assertThat(bad("듀얼 판을 찾을 수 없어요.")).isTrue();
+        assertThat(bad("겨루기가 시작되면")).isFalse();
 
         String src = """
                 class A {

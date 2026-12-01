@@ -30,6 +30,6 @@ public class DuelMatchController {
         Long userId = userIdentity.resolve(tossUserId).getId();
         return book.view(matchId, userId)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of("MATCH_NOT_FOUND", "듀얼 판을 찾을 수 없어요.")));
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of("MATCH_NOT_FOUND", "겨루기 판을 찾을 수 없어요.")));
     }
 }

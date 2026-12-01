@@ -143,7 +143,7 @@ public class DuelMatchBook {
         try {
             return JSON.writeValueAsString(in);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("듀얼 저장본을 적지 못함", e);
+            throw new IllegalStateException("겨루기 저장본을 적지 못함", e);
         }
     }
 
