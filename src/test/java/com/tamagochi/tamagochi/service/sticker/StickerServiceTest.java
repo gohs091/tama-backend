@@ -271,7 +271,7 @@ class StickerServiceTest extends StickerTestSupport {
         StickerCatalog capped;
         try (InputStream in = getClass().getResourceAsStream("/duel/stickers.json")) { capped = StickerCatalog.parse(om.readTree(in), packs); }
         StickerService service = new StickerService(capped, accountRepository, stockRepository, packStockRepository, openRepository,
-                grantRepository, cardRepository, eventRepository, walletRepository, pointService, clock, txManager, false);
+                grantRepository, cardRepository, eventRepository, walletRepository, pointService, clock, txManager, false, true);
 
         User u = newUser(5000, 5);
         service.open(u, "forest", rid(), "INK", 1);
@@ -294,7 +294,7 @@ class StickerServiceTest extends StickerTestSupport {
         StickerPackCardRepository broken = mock(StickerPackCardRepository.class);
         when(broken.save(any())).thenThrow(new IllegalStateException("디스크가 가득 참"));
         StickerService service = new StickerService(stickerService.catalog(), accountRepository, stockRepository, packStockRepository,
-                openRepository, grantRepository, broken, eventRepository, walletRepository, pointService, clock, txManager, false);
+                openRepository, grantRepository, broken, eventRepository, walletRepository, pointService, clock, txManager, false, true);
         User u = newUser(1000, 2);
         stickerService.album(u);   // 쿠폰 3
         long before = rows(u);

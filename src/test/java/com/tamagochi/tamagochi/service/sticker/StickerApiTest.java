@@ -61,6 +61,7 @@ class StickerApiTest extends StickerTestSupport {
                 .andExpect(jsonPath("$.wallet.coupons").value(3))
                 .andExpect(jsonPath("$.packs[0].prices[1].pay").value("INK"))
                 .andExpect(jsonPath("$.packs[0].prices[1].options[0].amount").value(500))
+                .andExpect(jsonPath("$.packs[0].prices[1].options[0].canBuy").value(true))
                 .andExpect(jsonPath("$.packs[0].odds.tiers[0].stickers[0].percent").value("1.15%"))
                 .andExpect(jsonPath("$.packs[0].odds.pity.after").value(10))
                 .andExpect(jsonPath("$.packs[0].rules.length()").value(5));

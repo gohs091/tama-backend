@@ -34,7 +34,7 @@ public class StickerController {
         return ResponseEntity.ok(stickerService.shop(userIdentity.resolve(tossUserId)));
     }
 
-    /** 봉지 뜯기 (같은 requestId 는 같은 결과) */
+    /** 봉지 뜯기 (같은 requestId 는 같은 결과). tamagotchi.sticker.open-enabled 가 꺼져 있으면 400 PACK_OPEN_OFF (아무것도 쓰지 않는다) */
     @PostMapping("/packs/open")
     public ResponseEntity<?> open(@RequestBody StickerRequest r) {
         return ResponseEntity.ok(stickerService.open(userIdentity.resolve(r.getTossUserId()), r.getPack(), r.getRequestId(),

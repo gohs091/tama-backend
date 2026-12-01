@@ -75,6 +75,9 @@ import java.util.stream.Collectors;
  *   잉크는 PointService.usePoint, 붉은 잉크는 PointService.useRedInk(알 깨우기와 같은 방식: 멱등 키)로만 뺀다.
  * - 같은 사람의 일은 sticker_account 줄을 잠가(FOR UPDATE) 한 줄로 세운다: 값이 두 번 빠지거나 스티커가 두 번 나오지 않는다.
  * - 문구점 GET 은 아무것도 쓰지 않는다. 수첩 GET 은 첫 선물을 아직 안 받았을 때만 한 번 쓴다.
+ * - 봉지 뜯기는 tamagotchi.sticker.open-enabled(STICKER_OPEN_ENABLED, 운영 기본 끔)가 켜져 있을 때만 된다. 꺼져 있으면 뜯기는
+ *   무엇으로 내든 아무것도 보거나 쓰지 않고 PACK_OPEN_OFF 로 거절하고, 문구점의 값마다 block = PACK_OPEN_OFF 다.
+ *   수첩 · 첫 선물 · 별가루로 바꾸기(별가루만 쓴다) · 광장 덤 · 화면 사건은 그대로다 (2026-12-01: 토스에서는 유료 뽑기를 팔지 않는다).
  */
 @Slf4j
 @Service
@@ -98,6 +101,7 @@ public class StickerService {
     private final PointService pointService;
     private final Clock clock;
     private final boolean huntEnabled;
+    private final boolean openEnabled;
     private final TransactionTemplate tx;
     private final TransactionTemplate newTx;
     /** 뽑기 난수 (테스트가 바꿀 수 있다) */
@@ -108,7 +112,8 @@ public class StickerService {
                           StickerPackGrantRepository grantRepository, StickerPackCardRepository cardRepository,
                           StickerEventRepository eventRepository, PointWalletRepository walletRepository,
                           PointService pointService, Clock clock, PlatformTransactionManager txManager,
-                          @Value("${tamagotchi.sticker.hunt-enabled:false}") boolean huntEnabled) {
+                          @Value("${tamagotchi.sticker.hunt-enabled:false}") boolean huntEnabled,
+                          @Value("${tamagotchi.sticker.open-enabled:false}") boolean openEnabled) {
         this.catalog = catalog;
         this.cardRepository = cardRepository;
         this.eventRepository = eventRepository;
@@ -121,12 +126,16 @@ public class StickerService {
         this.pointService = pointService;
         this.clock = clock;
         this.huntEnabled = huntEnabled;
+        this.openEnabled = openEnabled;
         this.tx = new TransactionTemplate(txManager);
         this.newTx = new TransactionTemplate(txManager);
         this.newTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public StickerCatalog catalog() { return catalog; }
+
+    /** 봉지 뜯기(잉크 · 붉은 잉크 · 쿠폰)가 켜져 있나 */
+    public boolean openEnabled() { return openEnabled; }
 
     /** 광장 덤이 켜져 있으면 표의 확률, 꺼져 있으면 0 */
     public BigDecimal huntCouponChance() { return huntEnabled ? catalog.hunt().couponChance() : BigDecimal.ZERO; }
@@ -236,7 +245,8 @@ public class StickerService {
                 default -> coupons;
             };
             List<PriceOption> options = p.multi().stream().map(n -> {
-                String block = pay == PackPay.INK && inkLeft != null && n > inkLeft ? "INK_DAILY_CAP"
+                String block = !openEnabled ? "PACK_OPEN_OFF"
+                        : pay == PackPay.INK && inkLeft != null && n > inkLeft ? "INK_DAILY_CAP"
                         : have < unit * n ? shortOf(pay) : null;
                 return new PriceOption(n, unit * n, block == null, block);
             }).toList();
@@ -342,9 +352,11 @@ public class StickerService {
     /**
      * 봉지를 count 개(표의 multi 가운데 하나, 비우면 1) 뜯는다. pay = INK · RED_INK · COUPON (꼭 보낸다: 무엇으로 낼지는 유저가 고른다).
      * 같은 requestId 는 같은 결과(replay)를 돌려주고 아무것도 다시 받지 않는다. 오류면 아무것도 빠지지 않는다(한 트랜잭션).
-     * count 봉지는 한 봉지씩 차례로 뽑으며 봉지마다 천장 세기를 고친다 (한 봉지씩 count 번 뜯은 것과 같다)
+     * count 봉지는 한 봉지씩 차례로 뽑으며 봉지마다 천장 세기를 고친다 (한 봉지씩 count 번 뜯은 것과 같다).
+     * 뜯기가 꺼져 있으면(open-enabled=false) 맨 먼저 PACK_OPEN_OFF 로 거절한다: 잠그지도, 값을 받지도, 지난 결과를 돌려주지도 않는다
      */
     public OpenResult open(User user, String packId, String requestId, String payRaw, Integer countRaw) {
+        if (!openEnabled) throw new CodedException("PACK_OPEN_OFF", "지금은 봉지를 뜯을 수 없어요.");
         String rid = requestId(requestId);
         Pack pack = catalog.pack(packId).orElseThrow(() -> new CodedException("UNKNOWN_PACK", "없는 봉지예요."));
         PackPay pay = pay(payRaw);
