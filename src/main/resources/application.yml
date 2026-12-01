@@ -55,6 +55,10 @@ tamagotchi:
   admin:
     key: ${ADMIN_KEY:}                 # 비우면 관리자 API(/api/admin/**)가 아예 만들어지지 않는다
   dev-tools: true                 # 로컬 개발 전용 엔드포인트(/api/dev/*)
+  retouch:                        # 끄적이 그림 보강하기(retouch-api-note.md): 그림 안 칸 몇 개 고치기. 꺼져 있으면 /api/tamagotchi/retouch/** 가 404
+    enabled: ${PET_RETOUCH_ENABLED:true}
+    max-cells: ${PET_RETOUCH_MAX_CELLS:40}               # 처음 그림과 다를 수 있는 칸 수
+    min-interval-seconds: ${PET_RETOUCH_MIN_INTERVAL_SECONDS:5}   # 같은 모습을 다시 저장하기까지
   sticker:                        # 스티커 봉지. 꺼져 있으면 /api/stickers/** 빈이 없고 광장 사냥도 그대로다 (localdev 프로필은 켠다)
     enabled: ${STICKER_ENABLED:false}
     hunt-enabled: ${STICKER_HUNT_ENABLED:false}   # 광장 사냥의 덤(봉지 쿠폰 · 스티커 한 장)을 굴린다. 꺼져 있으면 확률 0. 확률 · 하루 상한은 duel/sticker-packs.json 의 hunt
