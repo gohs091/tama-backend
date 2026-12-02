@@ -25,6 +25,9 @@ public final class DraftRules {
     public static final String RESOURCE = "/draft/draft-rules.json";
     static final StickerTier[] TIERS = StickerTier.values();
 
+    /** 드래프트에서 빼는 계책: 지름길은 진화값을 깎는 계책인데 드래프트 판은 진화가 연필심 0 이라 뜻이 없다 (주인 12/2) */
+    static final java.util.Set<String> OUT = java.util.Set.of("shortcut");
+
     private final int picks, maxWins, maxLosses, lookbackDays;
     private final List<Map<StickerTier, Integer>> tierOdds;
     private final int[] rewardInk, rewardRedInk;
@@ -80,7 +83,7 @@ public final class DraftRules {
         if (ink.length != maxWins + 1 || red.length != maxWins + 1) throw new IllegalStateException("보상 표는 승수 0 ~ maxWins 만큼 있어야 해요");
         Map<StickerTier, List<String>> pool = new EnumMap<>(StickerTier.class);
         for (StickerTier t : TIERS) pool.put(t, new ArrayList<>());
-        for (StickerCatalog.Sticker s : catalog.stickers()) if (DuelRules.bagCard(s.id())) pool.get(s.tier()).add(s.id());
+        for (StickerCatalog.Sticker s : catalog.stickers()) if (DuelRules.bagCard(s.id()) && !OUT.contains(s.id())) pool.get(s.tier()).add(s.id());
         return new DraftRules(picks, maxWins, maxLosses, lookback, odds, ink, red, pool);
     }
 

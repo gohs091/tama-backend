@@ -329,7 +329,7 @@ public class DraftService {
     }
 
     private static DuelManual.State play(DraftGame g, Sides s, List<DuelManual.Move> moves) {
-        return DuelManual.play("draft-" + g.getId(), s.me().player(), s.foe().player(), s.me().face(), s.foe().face(), g.getSeed(), moves);
+        return DuelManual.draft("draft-" + g.getId(), s.me().player(), s.foe().player(), s.me().face(), s.foe().face(), g.getSeed(), moves);
     }
 
     private static List<DuelManual.Move> movesOf(DraftGame g) {

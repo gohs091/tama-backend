@@ -80,7 +80,7 @@ public final class DuelBrain {
         if (me.life <= 0) v -= DuelRules.BRAIN_KILL;
         boolean iLost = r.lost > 0 && r.l == i, iWon = r.lost > 0 && r.w == i;
         v += memW * Math.min(DuelRules.MEM_CAP, me.mem + DuelRules.MEM_INCOME + (iLost ? DuelRules.MEM_LOSE_BONUS : 0));
-        v += roundDiv100(memW * DuelRules.BRAIN_KEEP * evoHeartsTo(me.stage, p.evoCost()));
+        if (!me.tune.freeEvo()) v += roundDiv100(memW * DuelRules.BRAIN_KEEP * evoHeartsTo(me.stage, p.evoCost()));
         if (iLost) v += DuelRules.BRAIN_SECOND;
         else if (iWon) v -= DuelRules.BRAIN_SECOND;
         v += (long) DuelRules.BRAIN_POISON * (foe.poison - me.poison) + (long) DuelRules.BRAIN_RUST * (foe.rust - me.rust) + (long) DuelRules.BRAIN_CURSE * (foe.curse - me.curse);
@@ -102,6 +102,8 @@ public final class DuelBrain {
     static List<Guess> foeGuess(View view) {
         int o = 1 - view.me();
         List<String> known = DuelCore.choices(view.P(), view.S(), o);
+        int room = DuelCore.armRoom(view.P(), view.S(), o);
+        if (known.size() > room) known = known.subList(0, room);
         if (known.isEmpty()) return List.of(new Guess(List.of(), 100));
         return List.of(new Guess(known, DuelRules.BRAIN_FOE_ON), new Guess(List.of(), 100 - DuelRules.BRAIN_FOE_ON));
     }
@@ -149,7 +151,7 @@ public final class DuelBrain {
                     cost += DuelCore.costNow(view.P(), view.S(), i, opts.get(k));
                 }
             }
-            if (cost > view.S()[i].mem) continue;
+            if (cost > view.S()[i].mem || set.size() > DuelCore.armRoom(view.P(), view.S(), i)) continue;
             Eval e = evalArms(view, w, burst, guess, set);
             if (mask == 0) none = e;
             if (best == null || e.score() > best.score()) {
@@ -257,6 +259,7 @@ public final class DuelBrain {
         int left = S[i].mem;
         for (String id : mine) left -= DuelCore.costNow(P, S, i, id);
         List<String> out = new ArrayList<>();
+        if (mine.size() >= DuelCore.armRoom(P, S, i)) return out; // 드래프트: 한 턴 상한
         for (String id : DuelCore.choices(P, S, i)) if (!mine.contains(id) && DuelCore.costNow(P, S, i, id) <= left) out.add(id);
         return out;
     }
@@ -308,7 +311,7 @@ public final class DuelBrain {
                     cost += DuelCore.costNow(view.P(), view.S(), i, opts.get(k));
                 }
             }
-            if (cost > left) continue;
+            if (cost > left || u.size() + sideSeq(seq, i).size() > DuelCore.armRoom(view.P(), view.S(), i)) continue;
             List<DuelCore.Arm> s1 = new ArrayList<>(seq);
             for (String id : u) s1.add(new DuelCore.Arm(i, id));
             long stay = evalSeq(view, w, burst, s1).score();

@@ -20,6 +20,8 @@ public final class SideState {
     final Set<String> seen;
     int poison, rust, curse, ice, tick, stage, reached;
     boolean shortOn;
+    /** 이 판의 규칙 손잡이 (드래프트만) */
+    DuelTune tune = DuelTune.NONE;
     int chaos;
     final Set<String> burned;
     final boolean[] fxUsed;
@@ -50,6 +52,7 @@ public final class SideState {
         stage = x.stage;
         reached = x.reached;
         shortOn = x.shortOn;
+        tune = x.tune;
         chaos = x.chaos;
         burned = new HashSet<>(x.burned);
         fxUsed = x.fxUsed.clone();

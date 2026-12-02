@@ -73,7 +73,7 @@ public final class DuelManual {
     /** 내 차례에 멈춘 곳 (draft-api-note.md 의 Now) */
     public record Now(int t, int lead, boolean form, boolean canArm, List<Object[]> seq, List<Object[]> steps, List<int[]> pows,
                       boolean passEnds, int[] life, int[] mem, int[] stage, String[] type, List<Status> status, int memLeft,
-                      List<DuelEvent> startEvents, List<Hand> hand, Evo evo) {
+                      List<DuelEvent> startEvents, List<Hand> hand, Evo evo, Integer armsLeft) {
 
         /** 이 손패를 지금 켤 수 있나 */
         public boolean canArmCard(String card) {
@@ -238,9 +238,18 @@ public final class DuelManual {
 
     /** 지금까지 둔 수로 판을 다시 돌린다: 내 차례에서 멈춘 곳, 또는 끝난 판 */
     public static State play(String id, JudgePlayer me, JudgePlayer foe, DuelMatchView.Face fMe, DuelMatchView.Face fFoe, int seed, List<Move> moves) {
+        return play(id, me, foe, fMe, fFoe, seed, moves, DuelTune.NONE);
+    }
+
+    /** 드래프트 판: 주인 규칙(DuelTune.DRAFT: 진화 연필심 0 · 진화하면 칸 닫힘 · 한 턴 3장)을 켠다 */
+    public static State draft(String id, JudgePlayer me, JudgePlayer foe, DuelMatchView.Face fMe, DuelMatchView.Face fFoe, int seed, List<Move> moves) {
+        return play(id, me, foe, fMe, fFoe, seed, moves, DuelTune.DRAFT);
+    }
+
+    public static State play(String id, JudgePlayer me, JudgePlayer foe, DuelMatchView.Face fMe, DuelMatchView.Face fFoe, int seed, List<Move> moves, DuelTune tune) {
         Mine mine = new Mine(moves, seed);
         Foe brain = new Foe(mine.events);
-        DuelJudge.Stopped run = DuelJudge.judgeUntilStop(id, me, foe, fMe, fFoe, seed, mine, brain);
+        DuelJudge.Stopped run = DuelJudge.judgeUntilStop(id, me, foe, fMe, fFoe, seed, mine, brain, tune);
         List<Event> events = mine.events;
         if (!run.stopped()) {
             events.add(new Event("END", null, null, null, null, null, run.match().result().winner()));
@@ -326,7 +335,7 @@ public final class DuelManual {
         int evoCost = 0;
         int[] evoPow = null;
         if (to != null) {
-            evoCost = P[0].evoCost()[st];
+            evoCost = view.S()[0].tune.freeEvo() ? 0 : P[0].evoCost()[st];
             if (form) {
                 // 지름길 · 오뚝이 할인 뒤 실제로 낼 값: 턴 시작에서 to 까지 낸 값 - st 까지 낸 값
                 FormPay upTo = evoTo(P, view.S(), to);
@@ -346,8 +355,10 @@ public final class DuelManual {
         List<Status> status = List.of(statusOf(shown[0]), statusOf(shown[1]));
         String[] type = {P[0].types()[shown[0].stage], P[1].types()[shown[1].stage]};
         List<DuelEvent> start = form ? List.of() : mine.startOf.getOrDefault(t, List.of());
+        int room = DuelCore.armRoom(P, S, 0);
+        Integer armsLeft = room == Integer.MAX_VALUE ? null : Math.max(0, room - DuelBrain.sideSeq(seq, 0).size());
         return new Now(t, p.lead(), form, canArm, seqOut, steps, pows, !form && p.passEnds(), new int[]{shown[0].life, shown[1].life},
-                new int[]{shown[0].mem, shown[1].mem}, new int[]{shown[0].stage, shown[1].stage}, type, status, left, start, hand, evo);
+                new int[]{shown[0].mem, shown[1].mem}, new int[]{shown[0].stage, shown[1].stage}, type, status, left, start, hand, evo, armsLeft);
     }
 
     private static Status statusOf(SideState s) {
@@ -356,11 +367,13 @@ public final class DuelManual {
 
     private static String whyNot(Fighter[] P, SideState[] S, String id, List<DuelCore.Arm> seq, int left) {
         if (DuelBrain.sideSeq(seq, 0).contains(id)) return "ARMED";
+        if (S[0].tune.locked(P[0].slotOf(id), S[0].stage)) return "LOCKED";
         if (DuelCore.alwaysOn(id) && DuelCore.autoOn(P, S, 0, id)) return "ALWAYS";
         if (S[0].burned.contains(id)) return "BURNED";
         if (!DuelCore.usable(id, P[0].body())) return "BLOCKED";
         if (S[0].cdOf(id) > 0) return "REST";
         if (DuelCore.spent(P, S, 0, id)) return "SPENT";
+        if (DuelBrain.sideSeq(seq, 0).size() >= DuelCore.armRoom(P, S, 0)) return "LIMIT";
         if (DuelCore.costNow(P, S, 0, id) > left) return "MEMORY";
         return "BLOCKED";
     }
