@@ -51,6 +51,9 @@ tamagotchi:
     public-final-enabled: ${DUEL_PUBLIC_FINAL_ENABLED:true}   # 지난 결승 다시 보기. 운영 기본은 켬 (docker-compose.prod.yml 과 같은 값). 대회가 꺼져 있으면 쓰이지 않는다. 끄려면 GitHub 변수 DUEL_PUBLIC_FINAL_ENABLED=false
     league-prize-ink: ${LEAGUE_PRIZE_INK:1000}       # 매일 대회 우승 보상(우승자 한 명): 검은 잉크 (docker-compose.prod.yml 과 같은 값). 대회가 꺼져 있으면 쓰이지 않는다
     league-prize-red-ink: ${LEAGUE_PRIZE_RED_INK:10}  # 매일 대회 우승 보상: 붉은 잉크
+  draft:                           # 오늘의 드래프트 (draft-api-note.md). 듀얼도 켜져 있어야 한다. 꺼져 있으면 /api/duel/draft/** 가 404
+    enabled: ${DRAFT_ENABLED:false}     # 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 DRAFT_ENABLED=true
+    runs-per-day: ${DRAFT_RUNS_PER_DAY:1}   # 하루에 열 수 있는 런 (무료 1)
   iap:
     verify: toss                   # 토스 서버에 주문 결제 여부를 확인(mTLS 인증서 필요)
     keystore-path: ${IAP_KEYSTORE_PATH:}

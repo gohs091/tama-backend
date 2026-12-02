@@ -34,6 +34,10 @@ public final class DuelBrain {
         default ArmPick why(View view, List<DuelCore.Arm> seq, int nOpts) {
             return null;
         }
+
+        /** 번갈아 켜기를 막 시작할 때 (턴 t · 턴 플레이어 lead · 이번 턴 시작에 일어난 일, 바꾸지 말 것). 판에는 아무 영향이 없다 (직접 두기가 기록에 쓴다) */
+        default void armStart(int t, int lead, List<DuelEvent> startEvents) {
+        }
     }
 
     static PlanWeights planOf(Fighter p) {

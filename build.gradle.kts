@@ -37,5 +37,7 @@ dependencies {
 }
 
 tasks.withType<Test> {
+	// 테스트 JVM 기본 힙(512MB)이 스프링 문맥 캐시(문맥 20여 개 × 저장소 메타데이터)로 가득 차 OOM 이 나서 늘린다 (2026-12-02, 드래프트 표 둘을 더하며)
+	maxHeapSize = "1g"
 	useJUnitPlatform()
 }

@@ -77,6 +77,8 @@ jobs:
             DUEL_PUBLIC_FINAL_ENABLED=${{ vars.DUEL_PUBLIC_FINAL_ENABLED }}
             LEAGUE_PRIZE_INK=${{ vars.LEAGUE_PRIZE_INK }}
             LEAGUE_PRIZE_RED_INK=${{ vars.LEAGUE_PRIZE_RED_INK }}
+            DRAFT_ENABLED=${{ vars.DRAFT_ENABLED }}
+            DRAFT_RUNS_PER_DAY=${{ vars.DRAFT_RUNS_PER_DAY }}
             PET_RETOUCH_ENABLED=${{ vars.PET_RETOUCH_ENABLED }}
             PET_RETOUCH_MAX_CELLS=${{ vars.PET_RETOUCH_MAX_CELLS }}
             PUSH_ENABLED=${{ vars.PUSH_ENABLED }}

@@ -70,6 +70,9 @@ tamagotchi:
     public-final-enabled: ${DUEL_PUBLIC_FINAL_ENABLED:true}   # 지난 결승 다시 보기(GET /api/duel/league/final/latest, final-replay-api-note.md): 가장 최근에 끝난 대회의 결승을 로그인한 사람 누구나. 듀얼 · 대회도 켜져 있어야 한다. 꺼져 있으면 404
     league-prize-ink: ${LEAGUE_PRIZE_INK:1000}       # 매일 대회 우승 보상(우승자 한 명): 검은 잉크. 0 이면 안 준다
     league-prize-red-ink: ${LEAGUE_PRIZE_RED_INK:10}  # 매일 대회 우승 보상: 붉은 잉크. 0 이면 안 준다
+  draft:                          # 오늘의 드래프트 (draft-api-note.md: 계책 3장 중 1장 × 5 → 직접 두는 판, 5승 또는 2패). 듀얼도 켜져 있어야 한다. 꺼져 있으면 /api/duel/draft/** 가 404. 운영 기본은 끔
+    enabled: ${DRAFT_ENABLED:true}
+    runs-per-day: ${DRAFT_RUNS_PER_DAY:1}   # 하루(한국 날짜)에 열 수 있는 런 (무료 1). 규칙 숫자(등급 확률 · 보상 · 상대 넓히기)는 draft/draft-rules.json
   iap:
     verify: skip                   # 로컬 개발 전용: 주문 검증을 건너뜀. 운영은 toss
 
