@@ -33,15 +33,55 @@ public final class DuelJudge {
     }
 
     public static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1) {
+        return duel(a, b, seed, c0, c1, null, DuelTune.NONE);
+    }
+
+    /** 규칙 손잡이(드래프트)를 켠 한 판 */
+    public static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1, DuelTune tune) {
+        return duel(a, b, seed, c0, c1, null, tune);
+    }
+
+    /**
+     * 수를 두는 쪽(Ctl)이 "여기서 멈춰"를 던지는 것 (직접 두기: 다음 수가 아직 없다). 두뇌 · 시험용은 던지지 않는다.
+     * {@link #judgeUntilStop} 만 받아서 끝난 턴까지를 돌려준다 (그 밖에서 던지면 그대로 밖으로 나간다).
+     */
+    public static final class Stop extends RuntimeException {
+        public Stop() {
+            super(null, null, false, false);
+        }
+    }
+
+    /** 멈출 수 있는 한 판: stopped 이면 match 에는 끝난 턴만 있고 result 는 뜻이 없다 */
+    public record Stopped(DuelMatchView.Match match, boolean stopped) {}
+
+    /**
+     * {@link #judgeDuel} 과 같되, 수를 두는 쪽이 {@link Stop} 을 던지면 거기서 멈추고 그때까지 끝난 턴만 화면 모양으로 돌려준다 (viewer 0 기준).
+     * 멈추지 않으면 judgeDuel 과 같은 값이다.
+     */
+    public static Stopped judgeUntilStop(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
+        return judgeUntilStop(id, a, b, fa, fb, seed, c0, c1, DuelTune.NONE);
+    }
+
+    /** 규칙 손잡이(드래프트)를 켠 멈출 수 있는 한 판 */
+    public static Stopped judgeUntilStop(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1, DuelTune tune) {
+        boolean[] stopped = {false};
+        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, stopped, tune);
+        return new Stopped(view(id, raw, a, b, fa, fb, 0), stopped[0]);
+    }
+
+    private static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1, boolean[] stoppedOut, DuelTune tune) {
         Fighter[] P = {check(a.fighter()), check(b.fighter())};
         Ctl[] ctl = {c0, c1};
         SideState[] S = DuelCore.newState();
+        S[0].tune = tune;
+        S[1].tune = tune;
         List<DuelRaw.Turn> log = new ArrayList<>();
         List<DuelRaw.Detail> detail = new ArrayList<>();
         List<Integer> wseq = new ArrayList<>();
         int[] paid = {0, 0}, evos = {0, 0}, spentAll = {0, 0};
-        int lastL = -1, prevLead = -1, t;
+        int lastL = -1, prevLead = -1, t = 0;
         int poisonP = (int) (double) DuelRules.card("poison").p();
+        try {
         for (t = 0; t < DuelRules.MAX_TURNS; t++) {
             final int tt = t;
             List<String> note = new ArrayList<>();
@@ -121,6 +161,9 @@ public final class DuelJudge {
             //   끝나는 법(DuelRules.END): BOTH 두 쪽이 잇달아 넘기면 · LEAD 턴 플레이어가 넘기면 (상대가 한 번이라도 고른 뒤)
             int lead = DuelCore.leadOf(t, seed, lastL, prevLead);
             prevLead = lead;
+            List<DuelEvent> startEvents = List.copyOf(events);
+            ctl[0].armStart(t, lead, startEvents);
+            ctl[1].armStart(t, lead, startEvents);
             List<DuelCore.Arm> seq = new ArrayList<>(), steps = new ArrayList<>();
             int[] n0 = {DuelCore.choices(P, S, 0).size(), DuelCore.choices(P, S, 1).size()}, next = {0, 0};
             int passes = 0, actor = lead;
@@ -189,6 +232,10 @@ public final class DuelJudge {
                 break;
             }
         }
+        } catch (Stop stop) {
+            if (stoppedOut == null) throw stop;
+            stoppedOut[0] = true;
+        }
         int win = S[0].life == S[1].life ? (seed % 2) : (S[0].life > S[1].life ? 0 : 1);
         List<List<Integer>> fxSeen = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
@@ -217,7 +264,7 @@ public final class DuelJudge {
      * 판정 결과를 화면이 받는 모양으로 (프론트 judgeDuel). 상대 쪽 스티커 까닭(armWhy)은 그 턴에 상대 스티커가 하나라도 켜졌을 때만 싣는다.
      */
     public static DuelMatchView.Match judgeDuel(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
-        return view(id, duel(a, b, seed, c0, c1), a, b, fa, fb, 0);
+        return view(id, duel(a, b, seed, c0, c1, null, DuelTune.NONE), a, b, fa, fb, 0);
     }
 
     /**
@@ -225,7 +272,7 @@ public final class DuelJudge {
      * 다른 것은 armWhy 하나다: 받는 사람 쪽 까닭은 늘 싣고, 상대 쪽 까닭은 그 턴에 상대 스티커가 하나라도 켜졌을 때만. 가방을 가리는 일은 부르는 쪽이 한다.
      */
     public static DuelMatchView.Match[] judgeDuelBoth(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
-        DuelRaw.Duel raw = duel(a, b, seed, c0, c1);
+        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, null, DuelTune.NONE);
         return new DuelMatchView.Match[]{view(id, raw, a, b, fa, fb, 0), view(id, raw, a, b, fa, fb, 1)};
     }
 

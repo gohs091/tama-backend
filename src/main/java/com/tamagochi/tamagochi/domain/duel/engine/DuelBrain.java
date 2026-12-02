@@ -34,6 +34,10 @@ public final class DuelBrain {
         default ArmPick why(View view, List<DuelCore.Arm> seq, int nOpts) {
             return null;
         }
+
+        /** 번갈아 켜기를 막 시작할 때 (턴 t · 턴 플레이어 lead · 이번 턴 시작에 일어난 일, 바꾸지 말 것). 판에는 아무 영향이 없다 (직접 두기가 기록에 쓴다) */
+        default void armStart(int t, int lead, List<DuelEvent> startEvents) {
+        }
     }
 
     static PlanWeights planOf(Fighter p) {
@@ -76,7 +80,7 @@ public final class DuelBrain {
         if (me.life <= 0) v -= DuelRules.BRAIN_KILL;
         boolean iLost = r.lost > 0 && r.l == i, iWon = r.lost > 0 && r.w == i;
         v += memW * Math.min(DuelRules.MEM_CAP, me.mem + DuelRules.MEM_INCOME + (iLost ? DuelRules.MEM_LOSE_BONUS : 0));
-        v += roundDiv100(memW * DuelRules.BRAIN_KEEP * evoHeartsTo(me.stage, p.evoCost()));
+        if (!me.tune.freeEvo()) v += roundDiv100(memW * DuelRules.BRAIN_KEEP * evoHeartsTo(me.stage, p.evoCost()));
         if (iLost) v += DuelRules.BRAIN_SECOND;
         else if (iWon) v -= DuelRules.BRAIN_SECOND;
         v += (long) DuelRules.BRAIN_POISON * (foe.poison - me.poison) + (long) DuelRules.BRAIN_RUST * (foe.rust - me.rust) + (long) DuelRules.BRAIN_CURSE * (foe.curse - me.curse);
@@ -98,6 +102,8 @@ public final class DuelBrain {
     static List<Guess> foeGuess(View view) {
         int o = 1 - view.me();
         List<String> known = DuelCore.choices(view.P(), view.S(), o);
+        int room = DuelCore.armRoom(view.P(), view.S(), o);
+        if (known.size() > room) known = known.subList(0, room);
         if (known.isEmpty()) return List.of(new Guess(List.of(), 100));
         return List.of(new Guess(known, DuelRules.BRAIN_FOE_ON), new Guess(List.of(), 100 - DuelRules.BRAIN_FOE_ON));
     }
@@ -145,7 +151,7 @@ public final class DuelBrain {
                     cost += DuelCore.costNow(view.P(), view.S(), i, opts.get(k));
                 }
             }
-            if (cost > view.S()[i].mem) continue;
+            if (cost > view.S()[i].mem || set.size() > DuelCore.armRoom(view.P(), view.S(), i)) continue;
             Eval e = evalArms(view, w, burst, guess, set);
             if (mask == 0) none = e;
             if (best == null || e.score() > best.score()) {
@@ -203,7 +209,8 @@ public final class DuelBrain {
                 sc += g[1] * (b.score() + (long) w.match() * r * 100000);
                 edge += (long) g[1] * r;
             }
-            sc += strongW * f * 10000000L;
+            // 드래프트(칸 닫힘)는 "자랄수록 좋다" 덤을 빼고 계책까지 센 점수로만 고른다: 자라면 4 · 5번 칸이 닫혀 그 칸의 계책(예: 거인 사냥)을 못 쓴다
+            if (!view.S()[i].tune.slotLock()) sc += strongW * f * 10000000L;
             if (bestStage < 0 || sc > bestScore) {
                 bestStage = f;
                 bestScore = sc;
@@ -253,6 +260,7 @@ public final class DuelBrain {
         int left = S[i].mem;
         for (String id : mine) left -= DuelCore.costNow(P, S, i, id);
         List<String> out = new ArrayList<>();
+        if (mine.size() >= DuelCore.armRoom(P, S, i)) return out; // 드래프트: 한 턴 상한
         for (String id : DuelCore.choices(P, S, i)) if (!mine.contains(id) && DuelCore.costNow(P, S, i, id) <= left) out.add(id);
         return out;
     }
@@ -294,7 +302,8 @@ public final class DuelBrain {
         int left = view.S()[i].mem;
         for (String id : sideSeq(seq, i)) left -= DuelCore.costNow(view.P(), view.S(), i, id);
         List<String> bestU = null;
-        long bestScore = 0;
+        long bestScore = 0, bestEdge = 0;
+        boolean draft = view.S()[i].tune.maxArms() > 0;
         for (int mask = 0; mask < (1 << n); mask++) {
             List<String> u = new ArrayList<>();
             int cost = 0;
@@ -304,7 +313,7 @@ public final class DuelBrain {
                     cost += DuelCore.costNow(view.P(), view.S(), i, opts.get(k));
                 }
             }
-            if (cost > left) continue;
+            if (cost > left || u.size() + sideSeq(seq, i).size() > DuelCore.armRoom(view.P(), view.S(), i)) continue;
             List<DuelCore.Arm> s1 = new ArrayList<>(seq);
             for (String id : u) s1.add(new DuelCore.Arm(i, id));
             long stay = evalSeq(view, w, burst, s1).score();
@@ -319,15 +328,27 @@ public final class DuelBrain {
                 }
                 sc = DuelRules.BRAIN_FOE_ON * worst + (100 - DuelRules.BRAIN_FOE_ON) * stay;
             }
-            if (bestU == null || sc > bestScore) {
+            // 드래프트 두뇌: 점수가 같으면(이길 확률이 0 이거나 1 이라 묶음이 다 같아 보일 때) 위력 차를 더 벌리는 쪽.
+            // 예전에는 빈 묶음(넘김)이 먼저라 지는 턴에 연필심이 상한에 차도록 넘기기만 했다 (로컬 판: 10턴 내내 계책 0장)
+            long edge = draft ? powEdge(view, s1) : 0;
+            if (bestU == null || sc > bestScore || (draft && sc == bestScore && edge > bestEdge)) {
                 bestU = u;
                 bestScore = sc;
+                bestEdge = edge;
             }
         }
         if (bestU.isEmpty()) return null;
         for (String id : bestU) if (!LATE.contains(id)) return id;
         return bestU.get(0);
     }
+
+    /** 내 위력 - 상대 위력 (운 뺌, 보이는 것만). 맞붙지 않으면 0 */
+    static long powEdge(View view, List<DuelCore.Arm> seq) {
+        int i = view.me();
+        TurnResult r = DuelCore.resolveTurn(view.P(), SideState.copy(view.S()), view.t(), 0, List.of(sideSeq(seq, 0), sideSeq(seq, 1)), new TurnOpt(false, true, i, seq));
+        return r.clash && r.pow != null ? r.pow[i] - r.pow[1 - i] : 0;
+    }
+
 
     /** 켜기가 끝난 뒤 한쪽의 까닭 (brainArm 과 같은 갈래. nOpts 켜기를 시작할 때 고를 수 있던 수. pwin 십만분율) */
     static ArmPick brainWhy(View view, List<DuelCore.Arm> seq, int nOpts) {

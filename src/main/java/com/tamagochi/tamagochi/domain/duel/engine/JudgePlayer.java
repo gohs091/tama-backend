@@ -25,7 +25,7 @@ public record JudgePlayer(
         DuelFx[] f = fx == null ? null : padded(fx).toArray(new DuelFx[0]);
         return new Fighter(types.toArray(new String[0]), s, l, Boolean.TRUE.equals(noZero), inkMatch == null ? 0 : inkMatch,
                 body == null ? "NONE" : body, faction == null ? "" : faction, fam == null ? "" : fam, List.copyOf(deck), g, plan, e, f,
-                inkFam == null ? null : padded(inkFam).toArray(new String[0]), inkRegion == null ? null : padded(inkRegion).toArray(new String[0]));
+                inkFam == null ? null : padded(inkFam).toArray(new String[0]), inkRegion == null ? null : padded(inkRegion).toArray(new String[0]), List.copyOf(deck));
     }
 
     private static <T> List<T> padded(List<T> v) {

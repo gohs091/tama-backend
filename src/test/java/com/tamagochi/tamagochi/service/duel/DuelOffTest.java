@@ -48,6 +48,8 @@ class DuelOffTest extends TowerLunchTestSupport {
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelLeagueController.class)).isEmpty();
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelPublicFinalController.class)).isEmpty();   // 지난 결승 다시 보기도 (스위치는 기본 켬이어도)
         assertThat(context.getBeanNamesForType(DuelPublicFinalService.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.draft.DraftService.class)).isEmpty();   // 오늘의 드래프트도 (스위치는 로컬 기본 켬이어도)
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.draft.DraftController.class)).isEmpty();
         assertThat(bags).isNotNull();
         assertThat(results).isNotNull();
     }
@@ -62,6 +64,7 @@ class DuelOffTest extends TowerLunchTestSupport {
         mvc.perform(get("/api/duel/match/1/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(get("/api/duel/league/today/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(get("/api/duel/league/final/latest/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/duel/draft/today/" + u.getTossUserId()).header("Authorization", bearer)).andExpect(status().isNotFound());
         mvc.perform(put("/api/duel/bag").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tossUserId\":\"" + u.getTossUserId() + "\",\"pockets\":[null,null,null,null,null]}"))
                 .andExpect(status().isNotFound());

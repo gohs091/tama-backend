@@ -138,6 +138,7 @@ public final class DuelCore {
     static boolean ready(Fighter[] P, SideState[] S, int i, String id) {
         CardRule c = DuelRules.card(id);
         if (!usable(id, P[i].body()) || S[i].burned.contains(id)) return false;
+        if (S[i].tune.slotLock() && S[i].tune.locked(P[i].slotOf(id), S[i].stage)) return false; // 드래프트: 진화해서 닫힌 칸
         return c.passive() || !(S[i].cdOf(id) > 0 || spent(P, S, i, id));
     }
 
@@ -156,6 +157,14 @@ public final class DuelCore {
         return out;
     }
 
+    /** 이번 턴에 더 고를 수 있는 계책 수 (드래프트 한 턴 상한에서 붙어 있는 늘 켜짐을 뺀 것. 상한이 없으면 아주 큰 수) */
+    static int armRoom(Fighter[] P, SideState[] S, int i) {
+        if (S[i].tune.maxArms() <= 0) return Integer.MAX_VALUE;
+        int auto = 0;
+        for (String id : P[i].deck()) if (ready(P, S, i, id) && autoOn(P, S, i, id)) auto++;
+        return Math.max(0, S[i].tune.maxArms() - auto);
+    }
+
     record Armed(List<String> list, int left, List<Integer> at) {}
 
     /** 켠 목록 (칸 순서). 고른 것의 값 합이 남은 메모리를 넘으면 뒤 칸부터 빠진다 */
@@ -164,16 +173,17 @@ public final class DuelCore {
         List<String> a = new ArrayList<>();
         List<Integer> at = new ArrayList<>();
         List<String> deck = P[i].deck();
+        int cap = S[i].tune.maxArms() > 0 ? S[i].tune.maxArms() : Integer.MAX_VALUE;
         for (int k = 0; k < deck.size(); k++) {
             String id = deck.get(k);
-            if (ready(P, S, i, id) && autoOn(P, S, i, id)) {
+            if (ready(P, S, i, id) && autoOn(P, S, i, id) && a.size() < cap) {
                 a.add(id);
                 at.add(k);
             }
         }
         for (String id : arm) {
             int k = deck.indexOf(id);
-            if (k < 0 || a.contains(id) || !ready(P, S, i, id) || autoOn(P, S, i, id)) continue;
+            if (k < 0 || a.contains(id) || !ready(P, S, i, id) || autoOn(P, S, i, id) || a.size() >= cap) continue;
             int c = costNow(P, S, i, id);
             if (c > left) continue;
             left -= c;
@@ -218,7 +228,7 @@ public final class DuelCore {
     /** 메모리가 찬다 (턴이 시작할 때. 첫 턴은 처음 값 그대로). lastL 지난 턴에 하트를 잃은 쪽 (없으면 -1) */
     static void income(SideState[] S, int t, int lastL) {
         if (t == 0) return;
-        for (int i = 0; i < 2; i++) S[i].mem = Math.min(DuelRules.MEM_CAP, S[i].mem + DuelRules.MEM_INCOME + (lastL == i ? DuelRules.MEM_LOSE_BONUS : 0));
+        for (int i = 0; i < 2; i++) S[i].mem = Math.min(DuelRules.MEM_CAP, S[i].mem + DuelRules.MEM_INCOME + (lastL == i ? DuelRules.MEM_LOSE_BONUS + S[i].tune.loseMem() : 0));
     }
 
     /** 모습 고르기의 결과. bounce 오뚝이로 덜 낸 진화 수 · bounceOff 덜 낸 연필심 · heal 진화 회복으로 얻은 하트 */
@@ -240,6 +250,7 @@ public final class DuelCore {
             return out;
         }
         double shortP = DuelRules.card("shortcut").p();
+        int rebought = 0;
         while (x.stage < target) {
             int c = ec[x.stage], first = 0;
             boolean cutNow = false;
@@ -255,6 +266,17 @@ public final class DuelCore {
                 }
             }
             if (off != 0 && !cutNow) c = Math.max(1, c - off);
+            // 드래프트(DuelTune): 진 쪽이 낙서로 돌아간 뒤 이미 가 본 모습까지 다시 오를 때
+            if (!cutNow && x.tune.rebuy() && x.stage + 1 <= x.reached) {
+                c = rebought < x.tune.freeSteps() ? 0 : (int) Math.round(c * x.tune.rebuyPct() / 100.0);
+                rebought++;
+            }
+            if (x.tune.freeEvo()) { // 드래프트: 진화는 연필심 0
+                c = 0;
+                first = 0;
+                cutNow = false;
+                off = 0;
+            }
             if (c + first > x.mem) break;
             x.mem -= c + first;
             out.pay += c;

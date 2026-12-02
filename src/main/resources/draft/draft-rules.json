@@ -1,0 +1,19 @@
+{
+  "_doc": "오늘의 드래프트 규칙 (2026-12-02 주인 결정, draft-api-note.md). 숫자는 여기 한 곳. 밑줄(_)로 시작하는 칸은 설명이라 서버가 읽지 않는다. 켜고 끄기 · 하루 런 수는 설정(tamagotchi.draft.*)에 있다.",
+  "picks": 5,
+  "maxWins": 5,
+  "maxLosses": 2,
+  "_tierOdds": "칸마다(1 ~ 5번째) 세 장의 등급 확률. 한 번에 나오는 세 장은 같은 등급 (스티커 표의 등급: BASIC=C · STAR=U · SHINY=R · RAINBOW=SR). 5번째는 R 이상 보장. 같은 등급이 세 장이 안 되면 옆 등급에서 채운다",
+  "tierOdds": [
+    { "BASIC": 50, "STAR": 32, "SHINY": 14, "RAINBOW": 4 },
+    { "BASIC": 50, "STAR": 32, "SHINY": 14, "RAINBOW": 4 },
+    { "BASIC": 50, "STAR": 32, "SHINY": 14, "RAINBOW": 4 },
+    { "BASIC": 50, "STAR": 32, "SHINY": 14, "RAINBOW": 4 },
+    { "BASIC": 0, "STAR": 0, "SHINY": 75, "RAINBOW": 25 }
+  ],
+  "_reward": "승수(0 ~ maxWins)마다 검은 잉크 · 붉은 잉크. 견줌: 광고 1번 = 잉크 200, 대회 우승 = 잉크 1,000 + 붉은 10 (rank-collect-design.md 1.7). 하루 5승을 대회 우승보다 낮게",
+  "rewardInk": [50, 100, 200, 350, 550, 800],
+  "rewardRedInk": [0, 0, 0, 0, 0, 3],
+  "_lookbackDays": "오늘 상대 풀이 비면 며칠 전까지의 실제 기록으로 넓히나 (오늘 포함하지 않은 날 수)",
+  "lookbackDays": 3
+}
