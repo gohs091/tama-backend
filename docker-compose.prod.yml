@@ -44,6 +44,7 @@ services:
       DUEL_ENABLED: ${DUEL_ENABLED:-true}                  # 카드 듀얼 API(/api/duel/**). 운영 기본은 켬. 끄려면 GitHub 변수 DUEL_ENABLED=false
       DUEL_FRIENDLY_ENABLED: ${DUEL_FRIENDLY_ENABLED:-false}  # 광장 1대1 카드 듀얼(친선). 운영 기본은 끔. 켜려면 GitHub 변수 DUEL_FRIENDLY_ENABLED=true
       DUEL_LEAGUE_ENABLED: ${DUEL_LEAGUE_ENABLED:-false}      # 매일 카드 듀얼 대회(밤 9시 · 정원 32). 운영 기본은 끔. 켜려면 GitHub 변수 DUEL_LEAGUE_ENABLED=true
+      DUEL_PUBLIC_FINAL_ENABLED: ${DUEL_PUBLIC_FINAL_ENABLED:-true}  # 지난 대회 결승을 누구나 다시 보기(GET /api/duel/league/final/latest). 운영 기본은 켬. 끄려면 GitHub 변수 DUEL_PUBLIC_FINAL_ENABLED=false
       LEAGUE_PRIZE_INK: ${LEAGUE_PRIZE_INK:-1000}          # 매일 대회 우승 보상: 검은 잉크 (0 이면 안 준다)
       LEAGUE_PRIZE_RED_INK: ${LEAGUE_PRIZE_RED_INK:-10}    # 매일 대회 우승 보상: 붉은 잉크 (0 이면 안 준다)
       PET_RETOUCH_ENABLED: ${PET_RETOUCH_ENABLED:-true}    # 끄적이 그림 보강하기 API(/api/tamagotchi/retouch/**). 운영 기본은 켬. 끄려면 GitHub 변수 PET_RETOUCH_ENABLED=false
