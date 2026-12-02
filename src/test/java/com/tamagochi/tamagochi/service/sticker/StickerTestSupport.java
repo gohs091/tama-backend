@@ -34,10 +34,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 스티커 봉지를 켠 앱(메모리 DB)을 띄운다: tamagotchi.sticker.enabled=true, hunt-enabled=true.
+ * 스티커 봉지를 켠 앱(메모리 DB)을 띄운다: tamagotchi.sticker.enabled=true, hunt-enabled=true. 계책 퀘스트(CollectRewardsTest)를 보려고 잉크 퀘스트도 켠다 (두루마리 스위치는 로컬 · 테스트 기본 켬).
  * Redis 는 흉내 낸다(같은 키를 두 번 넣으면 두 번째는 실패 — usePoint 의 중복 막기와 같다). 시계는 옮길 수 있다.
  */
-@SpringBootTest(properties = {"tamagotchi.sticker.enabled=true", "tamagotchi.sticker.hunt-enabled=true"})
+@SpringBootTest(properties = {"tamagotchi.sticker.enabled=true", "tamagotchi.sticker.hunt-enabled=true", "economy.quest.enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(StickerTestSupport.ClockConfig.class)

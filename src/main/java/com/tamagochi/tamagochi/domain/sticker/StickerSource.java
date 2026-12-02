@@ -11,5 +11,7 @@ public enum StickerSource {
     /** 별가루로 바꿈 */
     DUST,
     /** 관리자가 넣음 */
-    ADMIN
+    ADMIN,
+    /** 퀘스트 보상 */
+    QUEST
 }

@@ -210,7 +210,7 @@ class PlazaHuntTest {
         result = new HuntResult(true, null, 2, 1, 7, "CHILD", false, null, 9, 9,
                 new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop(
                         new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Coupon("forest", 4),
-                        new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Sticker("ice", "얼음으로 바꾸기", "🧊", "STAR", true, 0)));
+                        new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Sticker("ice", "얼음으로 바꾸기", "🧊", "STAR", true, 0, 12, 34, true)));
         FakePeer a = enter3(20);   // 한 방
         goTo(a, 0);
         atk(a, "r", 0);
@@ -225,6 +225,9 @@ class PlazaHuntTest {
         assertThat(loot.path("stk").path("tier").asText()).isEqualTo("STAR");
         assertThat(loot.path("stk").path("isNew").asBoolean()).isTrue();
         assertThat(loot.path("stk").path("dust").asInt()).isZero();
+        assertThat(loot.path("stk").path("owned").asInt()).isEqualTo(12);   // 두루마리 12 / 34
+        assertThat(loot.path("stk").path("total").asInt()).isEqualTo(34);
+        assertThat(loot.path("stk").path("firstTier").asBoolean()).isTrue();   // "처음 주운 별"
     }
 
     @Test
