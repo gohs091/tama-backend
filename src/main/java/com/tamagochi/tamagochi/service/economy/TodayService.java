@@ -3,6 +3,7 @@ package com.tamagochi.tamagochi.service.economy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.tamagochi.tamagochi.domain.economy.AttendanceCatalog;
 import com.tamagochi.tamagochi.domain.economy.EconomyRules;
+import com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.repository.point.PointWalletRepository;
 import com.tamagochi.tamagochi.service.membership.PainterMembershipService;
@@ -35,8 +36,9 @@ public class TodayService {
     private final EconomyRules rules;
     private final Clock clock;
 
+    /** card: 퀘스트로 받은 계책 한 장 (사냥 덤 stk 와 같은 꼴, 없으면 null) */
     public record TodayView(String date, int balance, int granted, int claimable, AttendanceView attendance, VisitView visit,
-                            QuestsView quests, PlayView play) {}
+                            QuestsView quests, PlayView play, StickerHuntDrop.Sticker card) {}
 
     /** 꺼져 있으면 enabled=false 에 나머지는 비운다 (목록은 빈 배열) */
     public record AttendanceView(boolean enabled, boolean stampedToday, int filled, Integer nextSlot, int streak, TodayInk today,
@@ -63,24 +65,24 @@ public class TodayService {
 
     @Transactional(readOnly = true)
     public TodayView view(User user) {
-        return build(user, 0);
+        return build(user, 0, null);
     }
 
     /** 오늘 도장을 찍고 새 상태를 돌려준다 (granted = 받은 잉크) */
     @Transactional
     public TodayView attend(User user) {
         int granted = attendanceService.stamp(user);
-        return build(user, granted);
+        return build(user, granted, null);
     }
 
-    /** 끝낸 퀘스트의 잉크를 받고 새 상태를 돌려준다 (granted = 받은 잉크) */
+    /** 끝낸 퀘스트의 보상을 받고 새 상태를 돌려준다 (granted = 받은 잉크, card = 받은 계책) */
     @Transactional
     public TodayView claimQuest(User user, String questId) {
-        int granted = inkQuestService.claim(user, questId);
-        return build(user, granted);
+        InkQuestService.Claimed got = inkQuestService.claimFull(user, questId);
+        return build(user, got.ink(), got.card());
     }
 
-    private TodayView build(User user, int granted) {
+    private TodayView build(User user, int granted, StickerHuntDrop.Sticker card) {
         long userId = user.getId();
         LocalDate today = LocalDate.now(clock);
         int balance = pointWalletRepository.findByUserId(userId).map(w -> w.getBalance()).orElse(0);
@@ -101,7 +103,7 @@ public class TodayService {
 
         VisitRewardService.Peek peek = visitRewardService.peek(user);
         return new TodayView(today.toString(), balance, granted, claimable, attendance,
-                new VisitView(peek.amount(), peek.nextInSeconds()), quests, play(userId, painter));
+                new VisitView(peek.amount(), peek.nextInSeconds()), quests, play(userId, painter), card);
     }
 
     private AttendanceView attendance(long userId) {

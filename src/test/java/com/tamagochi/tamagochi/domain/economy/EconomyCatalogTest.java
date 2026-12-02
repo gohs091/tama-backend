@@ -52,12 +52,13 @@ class EconomyCatalogTest {
             assertThat(ids.add(q.id())).as(q.id()).isTrue();
             assertThat(q.id().length()).isLessThanOrEqualTo(32);
             assertThat(q.need()).isPositive();
-            assertThat(q.ink()).isPositive();
+            assertThat(q.ink() > 0 || q.card() > 0).as(q.id() + " 보상 (잉크 또는 계책)").isTrue();
+            if (q.metric() == Metric.CARD || q.card() > 0) assertThat(q.needs()).as(q.id()).isEqualTo("card");
             assertThat(q.go() == null || InkQuestCatalog.GO.contains(q.go())).isTrue();
         }
         book.daily().forEach(q -> assertThat(q.id()).startsWith("d-"));
         book.weekly().forEach(q -> assertThat(q.id()).startsWith("w-"));
-        long counted = book.daily().stream().filter(q -> q.metric() != Metric.DAILY_DONE).count();
+        long counted = book.daily().stream().filter(q -> q.metric() != Metric.DAILY_DONE && q.needs() == null).count();
         book.daily().stream().filter(q -> q.metric() == Metric.DAILY_DONE).forEach(q -> assertThat(q.need()).isLessThanOrEqualTo((int) counted));
         assertThat(book.find("d-hunt-30")).isPresent();
         assertThat(book.find("nope")).isEmpty();
@@ -102,5 +103,17 @@ class EconomyCatalogTest {
         // need 0
         assertThatThrownBy(() -> InkQuestCatalog.parse(json("{'version':1,'daily':[" + ok.replace("'need':3", "'need':0") + "],'weekly':[]}")))
                 .isInstanceOf(IllegalStateException.class);
+        // 계책 보상: ink 0 이어도 되지만 needs card 여야 한다 (스위치가 꺼져 있으면 숨게)
+        String card = "{'id':'w-c','emoji':'📜','title':'계책','metric':'CARD','need':10,'ink':0,'card':1,'needs':'card'}";
+        Quest q = InkQuestCatalog.parse(json("{'version':2,'daily':[],'weekly':[" + card + "]}")).weekly().get(0);
+        assertThat(q.card()).isEqualTo(1);
+        assertThat(q.ink()).isZero();
+        assertThat(q.needs()).isEqualTo("card");
+        assertThatThrownBy(() -> InkQuestCatalog.parse(json("{'version':2,'daily':[],'weekly':[" + card.replace(",'needs':'card'", "") + "]}")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> InkQuestCatalog.parse(json("{'version':2,'daily':[],'weekly':[" + card.replace("'card'}", "'rank'}") + "]}")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> InkQuestCatalog.parse(json("{'version':2,'daily':[],'weekly':[" + card.replace("'card':1,", "") + "]}")))
+                .as("보상이 없다").isInstanceOf(IllegalStateException.class);
     }
 }

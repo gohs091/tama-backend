@@ -326,6 +326,7 @@ public class StickerService {
             case RED_INK -> "붉은 잉크";
             case COUPON -> "쿠폰";
             case HUNT -> "사냥";
+            case QUEST -> "퀘스트";
         };
     }
 
@@ -497,11 +498,54 @@ public class StickerService {
                         json(List.of(card)), false, card.dust(), 1, after, null, foe, killNo, now));
                 saveCards(row, List.of(card), -1);
                 milestones(userId, before, after, now);
-                s = new StickerHuntDrop.Sticker(one.id(), one.name(), one.emoji(), one.tier().name(), card.isNew(), card.dust());
+                s = new StickerHuntDrop.Sticker(one.id(), one.name(), one.emoji(), one.tier().name(), card.isNew(), card.dust(), after,
+                        catalog.stickers().size(), card.isNew() && tierCount(owned, one.tier()) == 1);
                 log.info("광장 덤: 스티커 - user: {}, enemy: {}, sticker: {}, new: {}, dust: {}", userId, enemy, one.id(), card.isNew(), card.dust());
             }
             return c == null && s == null ? null : new StickerHuntDrop(c, s);
         });
+    }
+
+    // ── 퀘스트 보상 계책 한 장 (InkQuestService 가 부른다)
+
+    /**
+     * 계책 한 장을 준다 (rank-collect-design.md 4.3): 광장 덤과 같은 봉지 표(hunt.stickerFrom, 숲 봉지)의 등급 확률로 한 장, 이미 가졌으면 별가루.
+     * 출처는 QUEST, 봉지 기록은 pay = QUEST 한 줄(사냥 하루 상한 · 퀘스트 CARD 세기에는 들지 않는다). ref 로 한 번만: 같은 ref 면 그때 준 장을 돌려준다.
+     * 부른 쪽 트랜잭션에 함께 든다 (계정 줄을 잠근다): 퀘스트 받기가 되돌려지면 이 장도 되돌려진다.
+     */
+    public StickerHuntDrop.Sticker questCard(long userId, String ref) {
+        Pack pool = catalog.pack(catalog.hunt().stickerFrom()).orElseThrow();
+        return locked(userId, account -> {
+            List<StickerPackOpen> done = openRepository.findByUserIdAndRequestIdOrderBySeqAsc(userId, ref);
+            if (!done.isEmpty()) {
+                OpenResult r = result(userId, ref, done, true);
+                Card c = r.packs().get(0).cards().get(0);
+                return new StickerHuntDrop.Sticker(c.id(), c.name(), c.emoji(), c.tier(), c.isNew(), c.dust(), r.owned(), r.total(), false);
+            }
+            Sticker one = StickerPackRoller.pickOne(pool, random.get().nextDouble());
+            Instant now = clock.instant();
+            Map<String, StickerStock> owned = owned(userId);
+            int before = ownedCount(owned);
+            CardRecord card = apply(userId, account, owned, one, 1, StickerSource.QUEST, ref, now);
+            int after = ownedCount(owned);
+            StickerPackOpen row = openRepository.save(new StickerPackOpen(userId, pool.id(), catalog.version(), ref, 1, PackPay.QUEST, 0,
+                    json(List.of(card)), false, card.dust(), 1, after, null, null, null, now));
+            saveCards(row, List.of(card), -1);
+            milestones(userId, before, after, now);
+            log.info("퀘스트 계책 - user: {}, ref: {}, sticker: {}, new: {}, dust: {}", userId, ref, one.id(), card.isNew(), card.dust());
+            return new StickerHuntDrop.Sticker(one.id(), one.name(), one.emoji(), one.tier().name(), card.isNew(), card.dust(), after,
+                    catalog.stickers().size(), card.isNew() && tierCount(owned, one.tier()) == 1);
+        });
+    }
+
+    /** 가진 장수 (표에 있는 것만) */
+    public int ownedCount(long userId) {
+        return ownedCount(owned(userId));
+    }
+
+    /** 이 등급에서 가진 장수 */
+    private int tierCount(Map<String, StickerStock> owned, StickerTier tier) {
+        return (int) catalog.stickers().stream().filter(s -> s.tier() == tier && owned.containsKey(s.id())).count();
     }
 
     // ── 안쪽

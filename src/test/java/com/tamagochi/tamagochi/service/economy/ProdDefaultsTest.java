@@ -56,6 +56,7 @@ class ProdDefaultsTest {
         EXPECTED.put("DUEL_PUBLIC_FINAL_ENABLED", "true");   // 2026-12-02: 지난 대회 결승을 누구나 다시 보기 (대회가 꺼져 있으면 쓰이지 않는다)
         EXPECTED.put("LEAGUE_PRIZE_INK", "1000");        // 2026-12-01: 매일 대회 우승 보상 (대회가 꺼져 있으면 쓰이지 않는다)
         EXPECTED.put("LEAGUE_PRIZE_RED_INK", "10");
+        EXPECTED.put("SCROLL_REWARD_ENABLED", "false");  // 2026-12-02: 두루마리 보상 · 계책 퀘스트는 앱 화면이 나온 뒤 켠다
     }
 
     @MockitoBean StringRedisTemplate redisTemplate;
@@ -107,5 +108,12 @@ class ProdDefaultsTest {
         assertThat(context.getBean(StickerService.class).openEnabled()).isFalse();   // 봉지 뜯기는 끔 (PACK_OPEN_OFF)
         StickerPackDropService drops = context.getBean(StickerPackDropService.class);
         assertThat(drops.on()).isTrue();                                         // 광장 사냥의 덤
+        // 2026-12-02: 두루마리 보상은 운영 기본 끔 → 빈이 없다 (스티커는 켜져 있어도). 계책 퀘스트(needs: card)도 안 보인다
+        assertThat(context.getBeansOfType(com.tamagochi.tamagochi.service.sticker.StickerScrollService.class)).isEmpty();
+        InkQuestService quests = context.getBean(InkQuestService.class);
+        var book = com.tamagochi.tamagochi.domain.economy.InkQuestCatalog.book();
+        assertThat(book.daily()).anyMatch(q -> "card".equals(q.needs()));
+        java.util.stream.Stream.concat(book.daily().stream(), book.weekly().stream())
+                .forEach(q -> assertThat(quests.visible(q)).as(q.id()).isEqualTo(q.needs() == null));
     }
 }

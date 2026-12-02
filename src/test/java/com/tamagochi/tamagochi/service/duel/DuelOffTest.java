@@ -48,6 +48,7 @@ class DuelOffTest extends TowerLunchTestSupport {
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelLeagueController.class)).isEmpty();
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelPublicFinalController.class)).isEmpty();   // 지난 결승 다시 보기도 (스위치는 기본 켬이어도)
         assertThat(context.getBeanNamesForType(DuelPublicFinalService.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.sticker.StickerScrollService.class)).isEmpty();   // 스티커가 꺼지면 두루마리 보상도 없다 (스위치는 로컬 기본 켬이어도)
         assertThat(bags).isNotNull();
         assertThat(results).isNotNull();
     }
