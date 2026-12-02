@@ -209,7 +209,8 @@ public final class DuelBrain {
                 sc += g[1] * (b.score() + (long) w.match() * r * 100000);
                 edge += (long) g[1] * r;
             }
-            sc += strongW * f * 10000000L;
+            // 드래프트(칸 닫힘)는 "자랄수록 좋다" 덤을 빼고 계책까지 센 점수로만 고른다: 자라면 4 · 5번 칸이 닫혀 그 칸의 계책(예: 거인 사냥)을 못 쓴다
+            if (!view.S()[i].tune.slotLock()) sc += strongW * f * 10000000L;
             if (bestStage < 0 || sc > bestScore) {
                 bestStage = f;
                 bestScore = sc;
@@ -301,7 +302,8 @@ public final class DuelBrain {
         int left = view.S()[i].mem;
         for (String id : sideSeq(seq, i)) left -= DuelCore.costNow(view.P(), view.S(), i, id);
         List<String> bestU = null;
-        long bestScore = 0;
+        long bestScore = 0, bestEdge = 0;
+        boolean draft = view.S()[i].tune.maxArms() > 0;
         for (int mask = 0; mask < (1 << n); mask++) {
             List<String> u = new ArrayList<>();
             int cost = 0;
@@ -326,15 +328,27 @@ public final class DuelBrain {
                 }
                 sc = DuelRules.BRAIN_FOE_ON * worst + (100 - DuelRules.BRAIN_FOE_ON) * stay;
             }
-            if (bestU == null || sc > bestScore) {
+            // 드래프트 두뇌: 점수가 같으면(이길 확률이 0 이거나 1 이라 묶음이 다 같아 보일 때) 위력 차를 더 벌리는 쪽.
+            // 예전에는 빈 묶음(넘김)이 먼저라 지는 턴에 연필심이 상한에 차도록 넘기기만 했다 (로컬 판: 10턴 내내 계책 0장)
+            long edge = draft ? powEdge(view, s1) : 0;
+            if (bestU == null || sc > bestScore || (draft && sc == bestScore && edge > bestEdge)) {
                 bestU = u;
                 bestScore = sc;
+                bestEdge = edge;
             }
         }
         if (bestU.isEmpty()) return null;
         for (String id : bestU) if (!LATE.contains(id)) return id;
         return bestU.get(0);
     }
+
+    /** 내 위력 - 상대 위력 (운 뺌, 보이는 것만). 맞붙지 않으면 0 */
+    static long powEdge(View view, List<DuelCore.Arm> seq) {
+        int i = view.me();
+        TurnResult r = DuelCore.resolveTurn(view.P(), SideState.copy(view.S()), view.t(), 0, List.of(sideSeq(seq, 0), sideSeq(seq, 1)), new TurnOpt(false, true, i, seq));
+        return r.clash && r.pow != null ? r.pow[i] - r.pow[1 - i] : 0;
+    }
+
 
     /** 켜기가 끝난 뒤 한쪽의 까닭 (brainArm 과 같은 갈래. nOpts 켜기를 시작할 때 고를 수 있던 수. pwin 십만분율) */
     static ArmPick brainWhy(View view, List<DuelCore.Arm> seq, int nOpts) {
