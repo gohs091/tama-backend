@@ -223,10 +223,26 @@ public class CharacterController {
         }
     }
 
-    /** 유저 식별자가 없으면 400, 생성 한도(유저 한 달·전체 하루)를 넘으면 429 (화가 회원은 유저 한도에 걸리지 않는다). 통과하면 null. */
+    /** 지금 키우는 끄적이가 스타팅인가 (미리 만든 그림을 쓰는 아이). 확인하지 못하면 아니라고 본다 */
+    private boolean isStarterPet(String tossUserId) {
+        try {
+            return tamagotchiRepository.findActiveByUserId(userIdentity.resolve(tossUserId).getId())
+                    .map(com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi::isStarter).orElse(false);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * 유저 식별자가 없으면 400, 스타팅 끄적이면 409, 생성 한도(유저 한 달·전체 하루)를 넘으면 429 (화가 회원은 유저 한도에 걸리지 않는다). 통과하면 null.
+     * 스타팅 끄적이는 그림을 새로 만들지 않는다: 앱이 잘못 불러도 그림값이 나가지 않게 한도를 잡기 전에 막는다.
+     */
     private ResponseEntity<GenerateImageResponse> checkQuota(String tossUserId) {
         if (tossUserId == null || tossUserId.isBlank()) {
             return ResponseEntity.badRequest().build();
+        }
+        if (isStarterPet(tossUserId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
         if (!imageQuotaService.tryAcquire(tossUserId, () -> isPainter(tossUserId))) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();

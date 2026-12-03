@@ -84,6 +84,20 @@ public class TamagotchiController {
 
     @lombok.Getter
     @lombok.NoArgsConstructor
+    public static class StarterRequest {
+        private String tossUserId;
+        private String starterId;
+    }
+
+    /** 지금 알을 스타팅 끄적이로 정한다 (그리기 대신 받은 아이). 알일 때만 된다. 응답의 starterId 로 앱이 그림을 채운다 */
+    @PostMapping("/starter")
+    public ResponseEntity<?> starter(@RequestBody StarterRequest request) {
+        User user = userIdentity.resolve(request.getTossUserId());
+        return ResponseEntity.ok(TamagotchiResponse.from(tamagotchiService.adoptStarter(user, request.getStarterId())));
+    }
+
+    @lombok.Getter
+    @lombok.NoArgsConstructor
     public static class RenameRequest {
         private String tossUserId;
         private String name;

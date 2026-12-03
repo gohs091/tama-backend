@@ -1,0 +1,75 @@
+package com.tamagochi.tamagochi.domain.tamagotchi;
+
+import com.tamagochi.tamagochi.domain.battle.BattleSkill;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * 스타팅 끄적이: 미리 만들어 둔 아이들. 그리지 않고 받아서 키운다 (그림은 앱에 들어 있다: src/assets/starters/&lt;id&gt;).
+ * 서버는 "이 끄적이는 어느 스타팅인가"만 기억한다. 그 덕에
+ * <ul>
+ *   <li>기기 저장소가 지워져도 앱이 그림을 다시 채울 수 있고 (원본 그림이 없어도 잃어버린 끄적이가 아니다),</li>
+ *   <li>단계마다의 배틀 기술을 여기서 바로 준다 (그림을 보고 기술을 정하는 AI 를 부르지 않는다),</li>
+ *   <li>알을 깨울 때 붉은 잉크를 받지 않는다 (그림을 새로 만들지 않으니 값이 들지 않는다).</li>
+ * </ul>
+ * 아이를 더하려면 아래 목록에 한 줄을 더하고, 앱에 같은 id 로 그림을 넣는다. 기술 이름 · 색은 임시다.
+ */
+public final class StarterCatalog {
+
+    /** kind: 무슨 아이인지 (앱이 종족으로 보여 준다). skills: 낙서 · 스케치 · 완성작의 배틀 기술 */
+    public record Starter(String id, String kind, List<BattleSkill> skills) {
+        public Starter {
+            if (skills.size() != 3) throw new IllegalArgumentException("기술은 세 단계에 하나씩이어야 해요: " + id);
+        }
+    }
+
+    private static final Map<String, Starter> ALL = new LinkedHashMap<>();
+
+    private static void add(String id, String kind, BattleSkill baby, BattleSkill child, BattleSkill adult) {
+        ALL.put(id, new Starter(id, kind, List.of(baby, child, adult)));
+    }
+
+    private static BattleSkill skill(String template, String name, String main, String sub, String light, String particle) {
+        return new BattleSkill(template, name, List.of(main, sub, light), particle);
+    }
+
+    static {
+        add("rabbit", "토끼",
+                skill("charm", "깡총 하트", "#ff8fb0", "#d6517a", "#fff0f4", "heart"),
+                skill("vortex", "목도리 회오리", "#e23b4a", "#a81f33", "#ffe3e8", "circle"),
+                skill("slash", "분홍 검기", "#ff7fa8", "#b3204a", "#fff0f4", "spark"));
+        add("tiger", "호랑이",
+                skill("slash", "아기 발톱", "#ffb24a", "#d9632a", "#fff3d6", "spark"),
+                skill("dash", "망토 돌진", "#ff9a2e", "#c4401f", "#fff3d6", "spark"),
+                skill("soundwave", "호령", "#ffb020", "#b83a1a", "#fff6d8", "star"));
+    }
+
+    private StarterCatalog() {}
+
+    public static boolean has(String id) {
+        return id != null && ALL.containsKey(id);
+    }
+
+    public static Optional<Starter> find(String id) {
+        return id == null ? Optional.empty() : Optional.ofNullable(ALL.get(id));
+    }
+
+    public static List<Starter> all() {
+        return List.copyOf(ALL.values());
+    }
+
+    /** 그 스타팅의 그 단계 기술. 스타팅이 아니거나 알이면 빈 값 */
+    public static Optional<BattleSkill> skill(String id, EvolutionStage stage) {
+        if (stage == null || stage == EvolutionStage.EGG) return Optional.empty();
+        int at = switch (stage) {
+            case BABY -> 0;
+            case CHILD -> 1;
+            case ADULT -> 2;
+            default -> -1;
+        };
+        return at < 0 ? Optional.empty() : find(id).map(s -> s.skills().get(at));
+    }
+}
