@@ -83,7 +83,10 @@ public class BattleSkillService {
 
     /** 저장된 기술 (지금 단계 것만). 없으면 빈 값 */
     public static Optional<BattleSkill> current(Tamagotchi t) {
-        if (!t.hasSkillForCurrentStage()) return Optional.empty();
+        if (!t.hasSkillForCurrentStage()) {
+            // 스타팅 끄적이는 단계마다의 기술이 미리 정해져 있다: 저장하지 않고 바로 준다 (AI 를 부르지 않는다)
+            return com.tamagochi.tamagochi.domain.tamagotchi.StarterCatalog.skill(t.getStarterId(), t.getEvolutionStage());
+        }
         return Optional.of(new BattleSkill(t.getSkillTemplate(), t.getSkillName(), BattleSkill.parseColors(t.getSkillColors()), t.getSkillParticle()));
     }
 

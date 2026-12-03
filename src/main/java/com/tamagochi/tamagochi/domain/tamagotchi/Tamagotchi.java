@@ -380,6 +380,22 @@ public class Tamagotchi {
     @Column(length = 50)
     private String faction;
 
+    // 스타팅 끄적이로 키우는 중이면 그 id (StarterCatalog). 그리지 않고 받은 아이라 원본 그림이 없다. 새 알이 되면 비운다
+    @Column(name = "starter_id", length = 20)
+    private String starterId;
+
+    public boolean isStarter() {
+        return this.starterId != null;
+    }
+
+    /** 이 알을 스타팅 끄적이로 정한다 (알일 때만: 깨어난 뒤에는 바꾸지 못한다). 같은 알에서 다른 아이로 바꾸는 것은 된다 */
+    public void adoptStarter(String starterId) {
+        if (!StarterCatalog.has(starterId)) throw new IllegalArgumentException("모르는 스타팅 끄적이예요.");
+        if (isDead()) throw new IllegalStateException("다마고치가 죽었어요.");
+        if (this.evolutionStage != EvolutionStage.EGG) throw new IllegalStateException("알 상태가 아닙니다.");
+        this.starterId = starterId;
+    }
+
     @Column(columnDefinition = "LONGTEXT")
     private String babyImageBase64;
 
@@ -825,7 +841,8 @@ public class Tamagotchi {
 
     /** 첫 알은 그냥 깨운다. 그다음 알부터 붉은 잉크({@link #HATCH_RED_INK})가 든다 (알이 된 지 오래되면 무료: {@link #hatchFree(LocalDateTime)}) */
     public boolean hatchFree() {
-        return hatchCount() == 0;
+        // 스타팅 끄적이의 알은 늘 그냥 깨운다: 그림을 새로 만들지 않으니 받을 값이 없다
+        return isStarter() || hatchCount() == 0;
     }
 
     // 알이 된 뒤 이만큼 지나면 붉은 잉크 없이 깨운다 (tamagotchi.free-hatch-after-hours). 응답 DTO(정적 from)에서도 쓰려고 정적으로 둔다
@@ -1296,6 +1313,7 @@ public class Tamagotchi {
         this.childImageKey = null;
         this.adultImageKey = null;
         this.sketchImageKey = null;
+        this.starterId = null;   // 새 알은 다시 정한다 (같은 스타팅으로 다시 시작해도 앱이 새로 알려 준다)
         this.retouchJson = null;
         this.babyFacing = null;
         this.childFacing = null;

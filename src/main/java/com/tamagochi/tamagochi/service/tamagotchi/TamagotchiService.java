@@ -175,6 +175,16 @@ public class TamagotchiService {
         return tamagotchi;
     }
 
+    /** 지금 알을 스타팅 끄적이로 정한다 (그리기 대신). 알일 때만 된다 */
+    @Transactional
+    public Tamagotchi adoptStarter(User user, String starterId) {
+        Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(user.getId())
+                .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
+        tamagotchi.adoptStarter(starterId);
+        log.info("스타팅 끄적이 - tamagotchi: {}, starter: {}", tamagotchi.getPublicId(), starterId);
+        return tamagotchi;
+    }
+
     @Transactional
     public Tamagotchi create(User user, String name, String faction) {
         Tamagotchi tamagotchi = Tamagotchi.builder()
