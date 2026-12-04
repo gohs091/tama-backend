@@ -1,0 +1,257 @@
+package com.tamagochi.tamagochi.domain.invasion;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 한 사람의 침공 상태 (유저마다 한 줄). 두 가지가 한 줄에 있다:
+ * <ul>
+ *   <li>지금 끄적이의 기록 (pet_public_id 의 것): 가진 응원카드 · 지켜 낸 횟수 · 다음 침공 시각 · 단계(기다림 / 카드 고르기 / 잡혀감) · 열려 있는 판.
+ *       끄적이가 바뀌면(잡혀간 뒤 다시 시작 · 떠난 뒤 새 알) 처음으로 돌아간다</li>
+ *   <li>잡혀가도 남는 것: 별 · 패시브 · 퀘스트 기록</li>
+ * </ul>
+ * 모든 일은 이 줄을 잠그고 차례로 한다 (InvasionStateRepository.lockByUserId).
+ */
+@Entity
+@Table(name = "invasion_state", uniqueConstraints = @UniqueConstraint(name = "uk_invasion_state_user", columnNames = "user_id"))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class InvasionState {
+
+    public static final String WAIT = "WAIT";
+    public static final String PICK = "PICK";
+    public static final String CAPTURED = "CAPTURED";
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    /** 이 기록의 끄적이 (Tamagotchi.publicId). 비어 있으면 아직 시작하지 않았다 */
+    @Column(name = "pet_public_id", length = 32)
+    private String petPublicId;
+
+    /** 그 끄적이의 스타팅 id */
+    @Column(name = "starter_id", length = 20)
+    private String starterId;
+
+    /** 가진 응원카드 (쉼표, 얻은 차례) */
+    @Column(name = "cards", length = 400)
+    private String cards;
+
+    /** 이번 끄적이로 지켜 낸 횟수 */
+    @Column(name = "wins", nullable = false)
+    private int wins;
+
+    /** 다음 침공 시각 (한국 시각). 비어 있으면 아직 알이라 시계가 돌지 않는다 */
+    @Column(name = "next_at")
+    private LocalDateTime nextAt;
+
+    /** WAIT | PICK | CAPTURED */
+    @Column(name = "phase", nullable = false, length = 10)
+    private String phase;
+
+    /** 고를 카드 (PICK 일 때. 쉼표) */
+    @Column(name = "offer", length = 200)
+    private String offer;
+
+    /** 지금까지 시작한 끄적이 수 - 1 (부서를 뽑는 씨앗) */
+    @Column(name = "runs", nullable = false)
+    private int runs;
+
+    /** 이번 끄적이로 치른 판 수 (고를 카드를 뽑는 씨앗) */
+    @Column(name = "fights", nullable = false)
+    private int fights;
+
+    /** 방금 잡혀가며 받은 별 (CAPTURED 일 때) */
+    @Column(name = "gained", nullable = false)
+    private int gained;
+
+    /** 이번 침공을 이미 미뤘다 */
+    @Column(name = "postponed", nullable = false)
+    private boolean postponed;
+
+    /** 열려 있는 판 (InvasionRules.Fight JSON). 비어 있으면 맞붙는 중이 아니다 */
+    @Column(name = "fight_json", columnDefinition = "TEXT")
+    private String fightJson;
+
+    @Column(name = "fight_started_at")
+    private LocalDateTime fightStartedAt;
+
+    // ── 잡혀가도 남는 것 ──
+
+    @Column(name = "stars", nullable = false)
+    private int stars;
+
+    /** 찍은 패시브 (id:단계 를 쉼표로) */
+    @Column(name = "passives", length = 300)
+    private String passives;
+
+    /** 보상을 받은 퀘스트 (쉼표) */
+    @Column(name = "claimed", length = 400)
+    private String claimed;
+
+    /** 지켜 낸 횟수 (모든 끄적이를 합쳐) */
+    @Column(name = "total", nullable = false)
+    private int total;
+
+    /** 한 끄적이로 가장 많이 지켜 낸 횟수 */
+    @Column(name = "best_streak", nullable = false)
+    private int bestStreak;
+
+    /** 가장 많이 가졌던 카드 수 */
+    @Column(name = "best_cards", nullable = false)
+    private int bestCards;
+
+    /** 지켜 냈을 때의 가장 높은 단계 (-1 이면 아직 지켜 낸 적이 없다) */
+    @Column(name = "stage_win", nullable = false)
+    private int stageWin;
+
+    /** 카드를 다 터뜨리고 지켜 낸 적이 있다 */
+    @Column(name = "perfect", nullable = false)
+    private boolean perfect;
+
+    /** 패시브를 찍어 본 적이 있다 */
+    @Column(name = "learned", nullable = false)
+    private boolean learned;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    /** 빈 줄 (아직 어느 끄적이의 것도 아니다) */
+    public static InvasionState blank(Long userId, LocalDateTime now) {
+        InvasionState s = new InvasionState();
+        s.userId = userId;
+        s.phase = WAIT;
+        s.stageWin = -1;
+        s.createdAt = now;
+        s.updatedAt = now;
+        return s;
+    }
+
+    private static List<String> split(String csv) {
+        return csv == null || csv.isBlank() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(csv.split(",")));
+    }
+
+    public List<String> cardList() { return split(cards); }
+    public List<String> offerList() { return split(offer); }
+    public List<String> claimedList() { return split(claimed); }
+    public boolean isFighting() { return fightJson != null; }
+
+    public Map<String, Integer> passiveLevels() {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (String p : split(passives)) {
+            int at = p.indexOf(':');
+            if (at > 0) out.put(p.substring(0, at), Integer.parseInt(p.substring(at + 1)));
+        }
+        return out;
+    }
+
+    /** 새 끄적이로 시작한다: 잡혀가도 남는 것(별 · 패시브 · 퀘스트 기록)은 그대로 둔다. nextAt 이 null 이면 아직 알이다 */
+    public void startRun(String petPublicId, String starterId, List<String> firstCards, LocalDateTime nextAt, LocalDateTime now) {
+        if (this.petPublicId != null) this.runs++;
+        this.petPublicId = petPublicId;
+        this.starterId = starterId;
+        this.cards = String.join(",", firstCards);
+        this.wins = 0;
+        this.nextAt = nextAt;
+        this.phase = WAIT;
+        this.offer = null;
+        this.fights = 0;
+        this.gained = 0;
+        this.postponed = false;
+        this.fightJson = null;
+        this.fightStartedAt = null;
+        this.bestCards = Math.max(this.bestCards, firstCards.size());
+        this.updatedAt = now;
+    }
+
+    public void schedule(LocalDateTime nextAt, LocalDateTime now) {
+        this.nextAt = nextAt;
+        this.updatedAt = now;
+    }
+
+    public void postponeTo(LocalDateTime nextAt, LocalDateTime now) {
+        this.nextAt = nextAt;
+        this.postponed = true;
+        this.updatedAt = now;
+    }
+
+    public void openFight(String fightJson, LocalDateTime now) {
+        this.fightJson = fightJson;
+        this.fightStartedAt = now;
+        this.updatedAt = now;
+    }
+
+    /** 지켜 냈다: 카드 한 장을 고를 차례 */
+    public void defended(List<String> offer, int stage, boolean burstAll, LocalDateTime now) {
+        closeFight(now);
+        this.phase = PICK;
+        this.offer = String.join(",", offer);
+        this.total++;
+        this.bestStreak = Math.max(this.bestStreak, this.wins + 1);
+        this.stageWin = Math.max(this.stageWin, stage);
+        this.perfect = this.perfect || burstAll;
+    }
+
+    /** 잡혀갔다: 별을 받는다 */
+    public void captured(int gained, LocalDateTime now) {
+        closeFight(now);
+        this.phase = CAPTURED;
+        this.offer = null;
+        this.gained = gained;
+        this.stars += gained;
+    }
+
+    private void closeFight(LocalDateTime now) {
+        this.fightJson = null;
+        this.fightStartedAt = null;
+        this.fights++;
+        this.updatedAt = now;
+    }
+
+    /** 고른 카드를 갖고 다시 기다린다 (가질 수 있는 수를 넘으면 가장 오래된 것이 빠진다) */
+    public void picked(String card, int maxCards, LocalDateTime nextAt, LocalDateTime now) {
+        List<String> mine = cardList();
+        mine.add(card);
+        while (mine.size() > maxCards) mine.remove(0);
+        this.cards = String.join(",", mine);
+        this.wins++;
+        this.phase = WAIT;
+        this.offer = null;
+        this.nextAt = nextAt;
+        this.postponed = false;
+        this.bestCards = Math.max(this.bestCards, mine.size());
+        this.updatedAt = now;
+    }
+
+    public void setPassives(Map<String, Integer> levels, int stars, LocalDateTime now) {
+        StringBuilder sb = new StringBuilder();
+        levels.forEach((id, lv) -> { if (lv > 0) sb.append(sb.isEmpty() ? "" : ",").append(id).append(':').append(lv); });
+        this.passives = sb.isEmpty() ? null : sb.toString();
+        this.stars = stars;
+        if (!levels.isEmpty()) this.learned = true;
+        this.updatedAt = now;
+    }
+
+    public void claim(String quest, LocalDateTime now) {
+        List<String> got = claimedList();
+        got.add(quest);
+        this.claimed = String.join(",", got);
+        this.updatedAt = now;
+    }
+}

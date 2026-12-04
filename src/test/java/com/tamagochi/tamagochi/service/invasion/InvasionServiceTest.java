@@ -1,0 +1,383 @@
+package com.tamagochi.tamagochi.service.invasion;
+
+import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
+import com.tamagochi.tamagochi.domain.invasion.InvasionState;
+import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
+import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
+import com.tamagochi.tamagochi.domain.user.User;
+import com.tamagochi.tamagochi.exception.CodedException;
+import com.tamagochi.tamagochi.repository.invasion.InvasionStateRepository;
+import com.tamagochi.tamagochi.repository.point.PointWalletRepository;
+import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
+import com.tamagochi.tamagochi.service.auth.AuthTokenService;
+import com.tamagochi.tamagochi.service.economy.EconomyTestClock;
+import com.tamagochi.tamagochi.service.invasion.InvasionViews.Fight;
+import com.tamagochi.tamagochi.service.invasion.InvasionViews.Home;
+import com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService;
+import com.tamagochi.tamagochi.service.user.UserService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * 침공 한 바퀴 (진짜 DB, 시계를 옮긴다): 기다림 → 맞서기 → 끝내기 → 카드 고르기 / 잡혀감 → 패시브 → 다시 시작. 미루기 · 밤 · 끝내지 않은 판 · 퀘스트 보상 · API.
+ * 스프링 문맥은 StarterPetIntegrationTest 와 같이 쓴다 (같은 설정).
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class InvasionServiceTest {
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    StringRedisTemplate redisTemplate;
+
+    @Autowired InvasionService service;
+    @Autowired InvasionRules rules;
+    @Autowired InvasionStateRepository states;
+    @Autowired UserService userService;
+    @Autowired TamagotchiRepository pets;
+    @Autowired TamagotchiService tamagotchiService;
+    @Autowired PointWalletRepository wallets;
+    @Autowired MockMvc mvc;
+    @Autowired AuthTokenService tokens;
+
+    private final EconomyTestClock clock = new EconomyTestClock();
+    private Clock before;
+    /** 다 터뜨리고도 남는 연타 수 */
+    private static final int MASH = 99;
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void setUp() {
+        ValueOperations<String, String> ops = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
+        before = service.clock();
+        service.useClock(clock);
+        clock.setKst("2026-12-04T10:00:00");   // 낮 (밤에 걸리지 않게)
+    }
+
+    @AfterEach
+    void restoreClock() {
+        service.useClock(before);
+    }
+
+    private User starter(String tag, EvolutionStage stage, String starterId) {
+        User u = userService.createUser("toss_inv_" + tag + "_" + System.nanoTime(), "침" + tag);
+        pets.save(Tamagotchi.builder().user(u).name("끄적이").evolutionStage(stage).starterId(starterId).eggSince(LocalDateTime.now()).hunger(50).strength(50).build());
+        return u;
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock);
+    }
+
+    private long ms(LocalDateTime at) {
+        return at.atZone(EconomyTestClock.SEOUL).toInstant().toEpochMilli();
+    }
+
+    /** 침공이 올 때까지 기다렸다가 맞서고, 응원 시간이 지난 뒤 그만큼 두드렸다고 알린다 */
+    private Home bout(User u, int taps) {
+        Home h = service.home(u);
+        if (ms(now()) < h.nextAt()) clock.now = java.time.Instant.ofEpochMilli(h.nextAt());
+        service.fight(u);
+        clock.plusSeconds(9);
+        return service.finish(u, taps);
+    }
+
+    private static List<String> ids(List<InvasionRules.Card> cards) {
+        return cards.stream().map(InvasionRules.Card::id).toList();
+    }
+
+    @Test
+    @DisplayName("침공이 없는 사람: 알 · 스타팅이 아닌 끄적이 · 끄적이 없음은 INVASION_NOT_READY (줄도 만들지 않는다)")
+    void notReady() {
+        User egg = starter("egg", EvolutionStage.EGG, "rabbit");
+        User drawn = starter("drawn", EvolutionStage.ADULT, null);
+        User none = userService.createUser("toss_inv_none_" + System.nanoTime(), "없음");
+        for (User u : List.of(egg, drawn, none)) {
+            assertThatThrownBy(() -> service.home(u)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_READY");
+            assertThat(states.existsByUserId(u.getId())).isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("한 바퀴: 처음 카드 두 장 · 2시간 뒤 영업부 인턴 → 시각 전에는 못 맞선다 → 맞서기 → 끝내기 → 세 장 중 한 장 → 다시 기다림(사원)")
+    void defendAndPick() {
+        User u = starter("adult", EvolutionStage.ADULT, "rabbit");
+        Home h = service.home(u);
+        assertThat(h.starter()).isEqualTo("rabbit");
+        assertThat(h.stage()).isEqualTo(2);
+        assertThat(h.phase()).isEqualTo("wait");
+        assertThat(ids(h.cards())).containsExactly("blade", "hold");
+        assertThat(h.cards()).allMatch(c -> c.plus() > 0 && !c.name().isBlank());
+        assertThat(h.nextAt()).isEqualTo(ms(now().plusHours(2)));
+        assertThat(h).extracting(Home::wins, Home::dept, Home::deptId, Home::rank, Home::foeStage, Home::canPostpone, Home::fighting)
+                .containsExactly(0, "영업부", "sales", "인턴", 0, false, false);
+        assertThat(h.quests()).hasSize(8).allMatch(q -> !q.claimed());
+
+        assertThatThrownBy(() -> service.fight(u)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_DUE");
+        assertThat(service.finish(u, MASH).phase()).isEqualTo("wait");   // 열린 판이 없으면 아무 일도 없다
+
+        clock.plusSeconds(7200);
+        Fight f = service.fight(u);
+        assertThat(f.foeTag()).isEqualTo("카트리지 영업부 인턴");
+        assertThat(f.foe().deptId()).isEqualTo("sales");
+        assertThat(f.base()).containsExactly(85, 26);
+        assertThat(f.cards()).extracting(InvasionRules.Card::plus).containsExactly(8, 16);
+        assertThat(f.foeCards()).hasSize(1);
+        assertThat(f).extracting(Fight::stage, Fight::foeStage, Fight::windowMs, Fight::fullTaps).containsExactly(2, 0, 6000, 25);
+        assertThat(f.skills()).extracting(s -> s.name()).containsExactly("분홍 검기", "잉크 계약서");
+        assertThat(service.home(u).fighting()).isTrue();
+
+        clock.plusSeconds(9);
+        Home won = service.finish(u, MASH);
+        assertThat(won.phase()).isEqualTo("pick");
+        assertThat(won.fighting()).isFalse();
+        assertThat(won.offer()).hasSize(3).allMatch(c -> c.plus() > 0);
+        assertThat(ids(won.offer())).doesNotContain("blade", "hold");
+        assertThat(service.finish(u, 0).phase()).isEqualTo("pick");       // 끝내기는 한 번만 먹는다
+        assertThat(ids(service.home(u).offer())).isEqualTo(ids(won.offer()));   // 다시 들어와도 같은 세 장
+        assertThat(service.pick(u, "없는카드").phase()).isEqualTo("pick");
+
+        Home next = service.pick(u, won.offer().get(1).id());
+        assertThat(next.phase()).isEqualTo("wait");
+        assertThat(next.wins()).isEqualTo(1);
+        assertThat(next.rank()).isEqualTo("사원");
+        assertThat(next.foeStage()).isEqualTo(1);
+        assertThat(ids(next.cards())).containsExactly("blade", "hold", won.offer().get(1).id());
+        assertThat(next.nextAt()).isEqualTo(ms(now().plusHours(2)));
+        assertThat(next.quests()).filteredOn(q -> List.of("first", "sketch", "adult", "perfect").contains(q.id())).allMatch(q -> q.value() == q.goal());
+    }
+
+    @Test
+    @DisplayName("두드린 만큼만: 낙서는 인턴을 응원 없이는 못 이기고(30 대 37) 한 장만 터뜨려도 이긴다. 판이 열리자마자 온 끝내기는 두드릴 시간이 없었던 것이다")
+    void tapsDecide() {
+        assertThat(bout(starter("idle", EvolutionStage.BABY, "rabbit"), 0).phase()).isEqualTo("captured");
+        assertThat(bout(starter("one", EvolutionStage.BABY, "rabbit"), 13).phase()).isEqualTo("pick");
+        assertThat(bout(starter("huge", EvolutionStage.BABY, "rabbit"), Integer.MAX_VALUE).phase()).isEqualTo("pick");
+        User fast = starter("fast", EvolutionStage.BABY, "rabbit");
+        service.home(fast);
+        clock.plusSeconds(7200);
+        service.fight(fast);
+        assertThat(service.finish(fast, MASH).phase()).isEqualTo("captured");   // 0초 만에 99번은 사람이 아니다
+    }
+
+    @Test
+    @DisplayName("끝내지 않은 판: 곧 다시 맞서기를 누르면 같은 판이 이어지고, 2분이 지나도록 끝내지 않으면 한 번도 안 두드린 것으로 결판난다")
+    void leftFight() {
+        User u = starter("left", EvolutionStage.BABY, "rabbit");
+        service.home(u);
+        clock.plusSeconds(7200);
+        Fight f = service.fight(u);
+        clock.plusSeconds(60);
+        Home h = service.home(u);
+        assertThat(h.phase()).isEqualTo("wait");
+        assertThat(h.fighting()).isTrue();
+        assertThat(h.canPostpone()).isFalse();          // 맞서기로 한 침공은 미루지 못한다
+        assertThat(service.postpone(u).nextAt()).isEqualTo(h.nextAt());
+        assertThat(service.fight(u)).isEqualTo(f);       // 같은 판
+        clock.plusSeconds(61);
+        assertThat(service.home(u).phase()).isEqualTo("captured");
+    }
+
+    @Test
+    @DisplayName("잡혀감 → 별 → 패시브 → 다시 시작: 끄적이는 고른 스타팅의 새 알이 되고, 카드 · 지켜 낸 횟수는 처음으로, 별 · 패시브는 남는다. 시계는 깨어난 뒤부터")
+    void capturedAndRestart() {
+        User u = starter("cap", EvolutionStage.BABY, "rabbit");
+        assertThatThrownBy(() -> service.restart(u, "tiger")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
+        String oldPet = pets.findActiveByUserId(u.getId()).orElseThrow().getPublicId();
+
+        Home cap = bout(u, 0);
+        assertThat(cap.phase()).isEqualTo("captured");
+        assertThat(cap.gained()).isEqualTo(1);
+        assertThat(cap.stars()).isEqualTo(1);
+        assertThat(service.home(u).phase()).isEqualTo("captured");   // 다시 들어와도 잡혀간 채다
+        assertThatThrownBy(() -> service.fight(u)).isInstanceOf(CodedException.class);
+
+        assertThat(service.learn(u, "vigor").passives()).isEmpty();   // 앞 노드를 안 배웠다
+        Home learned = service.learn(u, "tough");
+        assertThat(learned.stars()).isZero();
+        assertThat(learned.passives()).containsEntry("tough", 1);
+        assertThat(service.learn(u, "tough").passives()).containsEntry("tough", 1);   // 별이 없다
+        assertThat(service.unlearn(u).stars()).isEqualTo(1);
+        service.learn(u, "kit");
+        assertThatThrownBy(() -> service.restart(u, "dragon")).isInstanceOf(IllegalArgumentException.class);
+
+        Home again = service.restart(u, "tiger");
+        assertThat(again).extracting(Home::starter, Home::phase, Home::wins, Home::stage, Home::gained, Home::stars).containsExactly("tiger", "wait", 0, 0, 0, 0);
+        assertThat(again.passives()).containsEntry("kit", 1);
+        assertThat(ids(again.cards())).containsExactly("blade", "hold", "shadow");   // 준비물: 한 장 더 들고 시작한다
+        Tamagotchi egg = pets.findActiveByUserId(u.getId()).orElseThrow();
+        assertThat(egg.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
+        assertThat(egg.getStarterId()).isEqualTo("tiger");
+        assertThat(egg.getPublicId()).isNotEqualTo(oldPet);
+        assertThat(again.quests()).filteredOn(q -> q.id().equals("passive")).allMatch(q -> q.value() == 1);
+
+        // 알인 동안에는 침공이 없다. 깨어난 뒤부터 시계가 돈다
+        assertThatThrownBy(() -> service.home(u)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_READY");
+        clock.plusSeconds(3 * 3600);
+        tamagotchiService.forceEvolve(u);
+        Home awake = service.home(u);
+        assertThat(awake.phase()).isEqualTo("wait");
+        assertThat(awake.nextAt()).isEqualTo(ms(now().plusHours(2)));
+        assertThat(awake.dept()).isNotBlank();
+        InvasionState row = states.findByUserId(u.getId()).orElseThrow();
+        assertThat(row.getRuns()).isEqualTo(1);
+        assertThat(row.getPetPublicId()).isEqualTo(egg.getPublicId());
+    }
+
+    @Test
+    @DisplayName("끄적이가 다른 길로 바뀌어도(새 알 → 다른 스타팅) 그 아이의 기록으로 새로 시작하고 별은 남는다")
+    void petChanged() {
+        User u = starter("chg", EvolutionStage.BABY, "rabbit");
+        Home cap = bout(u, 0);
+        tamagotchiService.reset(u);
+        tamagotchiService.adoptStarter(u, "tiger");
+        tamagotchiService.forceEvolve(u);
+        Home h = service.home(u);
+        assertThat(h).extracting(Home::starter, Home::phase, Home::wins, Home::stars).containsExactly("tiger", "wait", 0, cap.stars());
+    }
+
+    @Test
+    @DisplayName("미루기: 침공 30분 전부터, 한 침공에 한 번만 1시간. 지킨 뒤 다음 침공은 다시 미룰 수 있다")
+    void postpone() {
+        clock.setKst("2026-12-04T12:00:00");
+        User u = starter("post", EvolutionStage.ADULT, "rabbit");
+        Home h = service.home(u);                                   // 14시에 온다
+        assertThat(h.canPostpone()).isFalse();
+        assertThat(service.postpone(u).nextAt()).isEqualTo(h.nextAt());   // 이르면 안 미뤄진다
+        clock.setKst("2026-12-04T13:40:00");
+        assertThat(service.home(u).canPostpone()).isTrue();
+        Home p = service.postpone(u);
+        assertThat(p.nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 4, 15, 0)));
+        assertThat(p.canPostpone()).isFalse();
+        clock.setKst("2026-12-04T14:50:00");
+        assertThat(service.postpone(u).nextAt()).isEqualTo(p.nextAt());   // 두 번은 안 된다
+        clock.setKst("2026-12-04T15:05:00");                           // 침공이 와 있다
+        Home won = bout(u, MASH);
+        Home next = service.pick(u, won.offer().get(0).id());
+        clock.now = java.time.Instant.ofEpochMilli(next.nextAt());     // 다음 침공이 왔다: 온 뒤에도 미룰 수 있다
+        assertThat(service.home(u).canPostpone()).isTrue();
+        assertThat(service.postpone(u).nextAt()).isEqualTo(next.nextAt() + 3_600_000);
+    }
+
+    @Test
+    @DisplayName("밤(11시 ~ 아침 8시)에는 오지 않는다: 밤에 걸리면 아침 8시로. 미뤄서 밤이 되어도 같다")
+    void quietHours() {
+        clock.setKst("2026-12-04T21:30:00");
+        User u = starter("night", EvolutionStage.ADULT, "rabbit");
+        long morning = ms(LocalDateTime.of(2026, 12, 5, 8, 0));
+        assertThat(service.home(u).nextAt()).isEqualTo(morning);       // 2시간 뒤 = 밤 11시 30분 → 아침
+        clock.setKst("2026-12-05T07:45:00");
+        assertThat(service.postpone(u).nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 5, 9, 0)));
+    }
+
+    @Test
+    @DisplayName("퀘스트 보상: 다 찬 것만 한 번 받고 검은 잉크가 들어온다")
+    void claim() {
+        User u = starter("quest", EvolutionStage.ADULT, "rabbit");
+        assertThatThrownBy(() -> service.claim(u, "first")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.claim(u, "없는것")).isInstanceOf(IllegalArgumentException.class);
+        Home won = bout(u, 0);   // 완성작은 인턴을 응원 없이도 지킨다
+        assertThat(won.quests()).filteredOn(q -> q.id().equals("perfect")).allMatch(q -> q.value() == 0);
+        service.pick(u, won.offer().get(0).id());
+        int ink0 = wallets.findByUserId(u.getId()).map(w -> w.getBalance()).orElse(0);
+        Home got = service.claim(u, "first");
+        assertThat(got.granted()).isEqualTo(50);
+        assertThat(got.quests()).filteredOn(q -> q.id().equals("first")).allMatch(q -> q.claimed());
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().getBalance()).isEqualTo(ink0 + 50);
+        assertThatThrownBy(() -> service.claim(u, "first")).isInstanceOf(IllegalStateException.class);
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().getBalance()).isEqualTo(ink0 + 50);
+    }
+
+    @Test
+    @DisplayName("지켜 낼수록 세져서 완성작도 언젠가 잡혀간다. 카드는 여덟 장까지만 가진다")
+    void eventuallyCaptured() {
+        User u = starter("long", EvolutionStage.ADULT, "tiger");
+        Home h = service.home(u);
+        for (int i = 0; i < 60 && !h.phase().equals("captured"); i++) {
+            h = bout(u, MASH);
+            if (h.phase().equals("pick")) h = service.pick(u, h.offer().get(0).id());
+            assertThat(h.cards().size()).isLessThanOrEqualTo(rules.maxCards());
+        }
+        assertThat(h.phase()).isEqualTo("captured");
+        assertThat(h.wins()).isGreaterThan(3);
+        assertThat(h.gained()).isEqualTo(rules.stars(h.wins(), 2, java.util.Map.of()));
+    }
+
+    @Test
+    @DisplayName("API: 홈 · 지금 침공(개발) · 맞서기 · 끝내기 · 고르기가 앱이 쓰는 모양으로 오고, 남의 것은 못 부른다")
+    void api() throws Exception {
+        User u = starter("api", EvolutionStage.CHILD, "tiger");
+        String id = u.getTossUserId(), bearer = "Bearer " + tokens.issue(id), me = "{\"tossUserId\":\"" + id + "\"";
+        mvc.perform(get("/api/invasion/" + id).header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.starter").value("tiger"))
+                .andExpect(jsonPath("$.stage").value(1))
+                .andExpect(jsonPath("$.phase").value("wait"))
+                .andExpect(jsonPath("$.cards[0].id").value("blade"))
+                .andExpect(jsonPath("$.cards[0].plus").value(8))
+                .andExpect(jsonPath("$.cards[0].grade").value("c"))
+                .andExpect(jsonPath("$.nextAt").isNumber())
+                .andExpect(jsonPath("$.quests.length()").value(8))
+                .andExpect(jsonPath("$.passives").isMap());
+        mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVASION_NOT_DUE"));
+        mvc.perform(post("/api/invasion/rush").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.foeTag").value("카트리지 영업부 인턴"))
+                .andExpect(jsonPath("$.foe.deptId").value("sales"))
+                .andExpect(jsonPath("$.base[0]").value(55))
+                .andExpect(jsonPath("$.base[1]").value(26))
+                .andExpect(jsonPath("$.cards.length()").value(2))
+                .andExpect(jsonPath("$.foeCards[0].at").isNumber())
+                .andExpect(jsonPath("$.windowMs").value(6000))
+                .andExpect(jsonPath("$.fullTaps").value(25))
+                .andExpect(jsonPath("$.skills[0].name").value("망토 돌진"))
+                .andExpect(jsonPath("$.skills[1].template").value("projectile"));
+        clock.plusSeconds(9);
+        mvc.perform(post("/api/invasion/finish").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"taps\":40}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("pick"))
+                .andExpect(jsonPath("$.offer.length()").value(3));
+        String card = service.home(u).offer().get(0).id();
+        mvc.perform(post("/api/invasion/pick").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"card\":\"" + card + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("wait"))
+                .andExpect(jsonPath("$.wins").value(1))
+                .andExpect(jsonPath("$.cards.length()").value(3));
+        // 남의 침공은 볼 수 없다
+        User other = starter("api2", EvolutionStage.CHILD, "rabbit");
+        mvc.perform(get("/api/invasion/" + other.getTossUserId()).header("Authorization", bearer)).andExpect(status().is4xxClientError());
+    }
+}

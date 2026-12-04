@@ -1,0 +1,34 @@
+package com.tamagochi.tamagochi.service.invasion;
+
+import com.tamagochi.tamagochi.domain.battle.BattleSkill;
+import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
+
+import java.util.List;
+import java.util.Map;
+
+/** 침공 응답. 앱의 src/invasion/loopApi.ts (InvasionHome · InvasionFight) 와 같은 모양이다 */
+public final class InvasionViews {
+
+    private InvasionViews() {}
+
+    public record QuestView(String id, String name, int value, int goal, int ink, boolean claimed) {}
+
+    /**
+     * 홈의 침공 상태. phase: wait(기다리는 중. nextAt 이 지났으면 침공이 와 있다) · pick(지켜 냈다: offer 중 한 장을 고른다) · captured(잡혀갔다).
+     * nextAt 은 ms(1970년부터). stage · foeStage 는 0 낙서 · 1 스케치 · 2 완성작. deptId 는 악당 그림을 고르는 데 쓴다(sales · pickup · lab).
+     * fighting: 맞서기를 눌러 놓고 끝내지 않은 판이 있다 (다시 맞서기를 누르면 그 판이 이어진다).
+     * granted: 이번 요청으로 받은 검은 잉크 (퀘스트 보상을 받았을 때만)
+     */
+    public record Home(String starter, int stage, List<InvasionRules.Card> cards, long nextAt, int wins, String dept, String deptId, String rank, int foeStage,
+                       boolean canPostpone, String phase, List<InvasionRules.Card> offer, int stars, int gained, Map<String, Integer> passives,
+                       List<QuestView> quests, boolean fighting, int granted) {}
+
+    public record Foe(String name, String deptId) {}
+
+    /**
+     * 맞붙을 판: 양쪽 기본 숫자 base [나, 악당] · 내 카드(터지는 순서) · 악당의 카드(쓰는 때 at ms) · 응원 시간 · 다 터뜨리는 데 드는 연타 수.
+     * skills: 결판을 내는 기술 [나, 악당]
+     */
+    public record Fight(Foe foe, String foeTag, int stage, int foeStage, List<Integer> base, List<InvasionRules.Card> cards, List<InvasionRules.FoeCard> foeCards,
+                        int windowMs, int fullTaps, List<BattleSkill> skills) {}
+}
