@@ -312,7 +312,7 @@ public class InvasionService {
         return new Home(s.getStarterId(), stageOf(pet), s.cardList().stream().map(rules::card).toList(),
                 next.atZone(clock.getZone()).toInstant().toEpochMilli(), s.getWins(), dept.name(), dept.id(), rules.rank(s.getWins()), rules.foeStage(s.getWins()),
                 canPostpone(s, now), s.getPhase().toLowerCase(), s.offerList().stream().map(rules::card).toList(), s.getStars(), s.getGained(), levels,
-                quests, s.isFighting(), granted);
+                quests, s.isFighting(), granted, rules.passiveRule());
     }
 
     private static String write(InvasionRules.Fight f) {

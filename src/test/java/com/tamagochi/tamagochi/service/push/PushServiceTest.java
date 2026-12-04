@@ -102,6 +102,30 @@ class PushServiceTest {
     }
 
     @Test
+    @DisplayName("일 알림(침공이 곧 와요): push.kinds 에 적어야만 가고, 같은 일에 한 번 · 하루 횟수까지 · 동의 · 방금 접속 · 밤은 상태 알림과 같다. 상태 알림의 쉬는 시간과는 따로 센다")
+    void eventPush() {
+        ReflectionTestUtils.setField(push, "enabled", true);
+        Tamagotchi p = pet(user(true), 80);
+        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON)).isFalse();          // 종류를 적지 않았다 (캠페인이 아직 없다)
+        ReflectionTestUtils.setField(push, "enabledKinds", "hungry,invasion");
+        assertThat(push.consider(pet(user(true), 15), NOON)).isTrue();                // 배고픔 알림이 방금 갔어도 (쉬는 시간 중)
+        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON)).isTrue();
+        verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-invasion", "context", Map.of("petName", "냥냥이가"))), eq(Map.of("x-anon-key", "ANON")));
+        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON.plusMinutes(5))).isFalse();   // 같은 침공에는 한 번
+        assertThat(push.sendEvent(p, "invasion", "b", 2, NOON.plusHours(2))).isTrue();
+        assertThat(push.sendEvent(p, "invasion", "c", 2, NOON.plusHours(4))).isFalse();     // 하루 두 번까지
+        assertThat(push.sendEvent(p, "invasion", "d", 2, NOON.plusDays(1))).isTrue();
+        assertThat(push.sendEvent(p, "invasion", "e", 9, NOON.plusDays(1).withHour(23))).isFalse();   // 밤
+        assertThat(push.sendEvent(pet(user(false), 80), "invasion", "f", 9, NOON.plusDays(2))).isFalse();   // 동의 안 함
+        push.seen(1L);
+        assertThat(push.sendEvent(p, "invasion", "g", 9, NOON.plusDays(2))).isFalse();      // 지금 보고 있다
+        ReflectionTestUtils.setField(push, "codeOverrides", "invasion=doodle-app-invasion2");
+        redis.delete("push:seen:1");
+        assertThat(push.sendEvent(p, "invasion", "h", 9, NOON.plusDays(2))).isTrue();
+        verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-invasion2", "context", Map.of("petName", "냥냥이가"))), anyMap());
+    }
+
+    @Test
     @DisplayName("곧 떠나요: 밤사이 떠날 끄적이는 늦은 밤에도 자기 전에 알린다 (평소 배고픔 알림은 밤이라 안 가지만, 떠나기 전에는 그 문구로 간다)")
     void dyingOvernightIsSentInTheEvening() {
         // 포만감 15 → 2시간 뒤 0, 그 뒤 6시간 → 23시 기준 아침 7시에 떠난다. 자정~7시에는 알릴 수 없다

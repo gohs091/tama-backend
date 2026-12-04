@@ -58,6 +58,12 @@ public final class InvasionRules {
      */
     public record Fight(String deptId, int stage, int foeStage, int myBase, int foeBase, List<Card> cards, List<FoeCard> foeCards, int windowMs, int fullTaps) {}
 
+    /**
+     * 패시브의 값 (앱이 이것으로 드는 별 · 설명 글의 숫자를 보여 준다: 값은 이 표 한 곳에만 둔다).
+     * costs: 패시브마다 단계별로 드는 별. toughMs · vigorPct · quickTaps · latePct: 단계 하나마다의 크기. firstCount: 처음 카드 수
+     */
+    public record PassiveRule(Map<String, List<Integer>> costs, int toughMs, int vigorPct, int quickTaps, int latePct, int firstCount) {}
+
     /** 판의 끝: 터뜨린 카드 수 · 양쪽 숫자 · 지켜 냈는지 */
     public record Result(int burst, int myPow, int foePow, boolean won) {}
 
@@ -218,6 +224,12 @@ public final class InvasionRules {
     public List<Dept> depts() { return depts; }
     public List<Quest> quests() { return quests; }
     public Map<String, Passive> passives() { return passives; }
+
+    public PassiveRule passiveRule() {
+        Map<String, List<Integer>> costs = new LinkedHashMap<>();
+        passives.values().forEach(p -> costs.put(p.id(), p.costs()));
+        return new PassiveRule(costs, toughMs, vigorPct, quickTaps, latePct, firstCount);
+    }
 
     /** 다음 침공까지 (초). 패시브 '늦은 침공' 만큼 늦어진다. intervalSeconds 가 0 보다 크면 표 대신 그 값을 쓴다 (로컬에서 짧게 돌려 볼 때) */
     public long waitSeconds(Map<String, Integer> passiveLevels, int intervalOverride) {

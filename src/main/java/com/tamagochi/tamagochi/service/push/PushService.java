@@ -192,6 +192,57 @@ public class PushService {
         return false;
     }
 
+    /**
+     * 끄적이의 상태가 아니라 일(침공이 곧 온다)을 알리는 알림. kind: 종류 글자("invasion"), episode: 같은 일을 가르는 글자(그 침공의 시각).
+     * 상태 알림과 따로 센다: 쉬는 시간 · 하루 횟수를 같이 쓰지 않고, 같은 일에는 한 번, 하루에 dailyMax 번까지만 보낸다.
+     * 콘솔 캠페인(code-prefix + kind, 또는 push.codes 에 적은 코드)이 승인돼 push.kinds 에 그 종류를 적었을 때만 간다 (비워 두면 가지 않는다).
+     * 알림 동의 · 방금 접속 · 아침 8시 ~ 밤 10시는 상태 알림과 같다. 보냈으면 true
+     */
+    public boolean sendEvent(Tamagotchi pet, String kind, String episode, int dailyMax, LocalDateTime now) {
+        if (!enabled || !eventEnabled(kind) || pet == null || pet.isDead()) return false;
+        if (now.getHour() < 8 || now.getHour() >= 22) return false;
+        User user = pet.getUser();
+        if (user == null || !user.isPushAgreed()) return false;
+        String anonKey = anonKey(user.getTossUserId());
+        if (anonKey == null || seenRecently(user.getId(), now)) return false;
+        String epKey = "push:ev:" + pet.getId() + ":" + kind + ":" + episode, dayKey = "push:evday:" + pet.getId() + ":" + kind + ":" + now.toLocalDate();
+        if (redis.opsForValue().get(epKey) != null) return false;
+        String countText = redis.opsForValue().get(dayKey);
+        int count = countText == null ? 0 : Integer.parseInt(countText);
+        if (count >= dailyMax) return false;
+        redis.opsForValue().set(epKey, "1", Duration.ofDays(2));   // 못 보냈어도 같은 일로 다시 해 보지 않는다 (곧 지나갈 일이다)
+        String code = codeOf(kind);
+        String petName = inlineParticle.contains(kind) ? PushRules.calling(pet.getName()) : PushRules.withParticle(pet.getName(), PushKind.Particle.SUBJECT);
+        try {
+            JsonNode res = toss.post(SEND_PATH, Map.of("templateSetCode", code, "context", Map.of("petName", petName)), Map.of("x-anon-key", anonKey));
+            if (!"SUCCESS".equals(res.path("resultType").asText())) {
+                log.warn("알림: 실패 - pet={}, kind={}, 응답={}", pet.getId(), code, res.toString().substring(0, Math.min(300, res.toString().length())));
+                return false;
+            }
+        } catch (Exception e) {
+            log.warn("알림: 실패 - pet={}, kind={}: {}", pet.getId(), code, e.getMessage());
+            return false;
+        }
+        redis.opsForValue().set(dayKey, String.valueOf(count + 1), Duration.ofHours(30));
+        log.info("알림: 보냄 - pet={}, kind={}", pet.getId(), code);
+        return true;
+    }
+
+    /** 일 알림은 push.kinds 에 적어야만 켜진다 (상태 알림은 비워 두면 모두 켜지지만, 일 알림은 캠페인이 있어야 하니 적은 것만) */
+    boolean eventEnabled(String kind) {
+        if (enabledKinds == null) return false;
+        for (String k : enabledKinds.split(",")) if (k.trim().equals(kind)) return true;
+        return false;
+    }
+
+    private String codeOf(String kind) {
+        for (String pair : (codeOverrides == null ? "" : codeOverrides).split(",")) {
+            String[] kv = pair.trim().split("=", 2);
+            if (kv.length == 2 && kv[0].trim().equals(kind) && !kv[1].isBlank()) return kv[1].trim();
+        }
+        return codePrefix + kind;
+    }
+
     private boolean send(String anonKey, PushKind kind, String petName, Tamagotchi pet) {
         String code = codeOf(kind);
         try {
