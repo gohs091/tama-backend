@@ -72,6 +72,12 @@ public class InvasionController {
         return ResponseEntity.ok(invasionService.claim(userIdentity.resolve(r.getTossUserId()), r.getQuest()));
     }
 
+    /** 개발: 소화한 양(digested) · 파워(strength)를 정해 놓는다. tamagotchi.invasion.rush-enabled 가 꺼져 있으면 400 INVASION_RUSH_OFF */
+    @PostMapping("/dev-condition")
+    public ResponseEntity<?> devCondition(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.devCondition(userIdentity.resolve(r.getTossUserId()), r.getDigested(), r.getStrength()));
+    }
+
     /** 개발: 기다리지 않고 바로 침공. tamagotchi.invasion.rush-enabled 가 꺼져 있으면 400 INVASION_RUSH_OFF */
     @PostMapping("/rush")
     public ResponseEntity<?> rush(@RequestBody InvasionRequest r) {

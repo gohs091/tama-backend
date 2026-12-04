@@ -54,9 +54,14 @@ public final class InvasionRules {
 
     /**
      * 맞붙을 판의 숫자 (맞서기를 누른 순간 굳힌다: 그 뒤에 진화하거나 패시브를 찍어도 이 판은 그대로다).
-     * stage · foeStage: 서는 모습 (0 ~ 2). cards 는 터지는 순서 (작은 숫자부터: 가장 큰 카드가 마지막 한 방)
+     * stage · foeStage: 서는 모습 (0 ~ 2). cards 는 터지는 순서 (작은 숫자부터: 가장 큰 카드가 마지막 한 방).
+     * myBase 는 판에 쓰는 내 기본 숫자. fullBase 는 아프지 않았다면의 숫자 (단계 + 소화), sick 이면 myBase 가 그보다 작다
      */
-    public record Fight(String deptId, int stage, int foeStage, int myBase, int foeBase, List<Card> cards, List<FoeCard> foeCards, int windowMs, int fullTaps) {}
+    public record Fight(String deptId, int stage, int foeStage, int myBase, int foeBase, List<Card> cards, List<FoeCard> foeCards, int windowMs, int fullTaps,
+                        int fullBase, boolean sick) {}
+
+    /** 내 기본 숫자가 어디서 오나: 단계 + 소화 = full, 아프면 깎여서 base */
+    public record Power(int stageBase, int digestPlus, int full, int base, boolean sick) {}
 
     /**
      * 패시브의 값 (앱이 이것으로 드는 별 · 설명 글의 숫자를 보여 준다: 값은 이 표 한 곳에만 둔다).
@@ -71,6 +76,7 @@ public final class InvasionRules {
     private final int intervalSeconds, soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds;
     private final int windowMs, fullTaps, maxTapsPerSec;
     private final int[] myBase, foeGrownAt;
+    private final double digestRate, sickMul;
     private final int foeStart, foePerWin, foeMaxCards;
     private final Map<StickerTier, Integer> plus;
     private final double foeMul;
@@ -109,6 +115,9 @@ public final class InvasionRules {
         maxTapsPerSec = positive(root, "maxTapsPerSec");
         myBase = ints(root.path("myBase"));
         if (myBase.length != 3) throw bad("myBase 는 세 단계에 하나씩이어야 해요");
+        digestRate = root.path("digestRate").asDouble(-1);
+        sickMul = root.path("sickMul").asDouble(-1);
+        if (digestRate < 0 || sickMul <= 0 || sickMul > 1) throw bad("digestRate · sickMul 이 이상해요");
         foeStart = root.path("foeBase").path("start").asInt(-1);
         foePerWin = root.path("foeBase").path("perWin").asInt(-1);
         if (foeStart < 0 || foePerWin < 0) throw bad("foeBase 가 이상해요");
@@ -362,9 +371,24 @@ public final class InvasionRules {
 
     // ── 판 ──
 
-    /** 맞붙을 판을 짠다. owned: 가진 카드. stage: 내 단계 (0 ~ 2) */
-    public Fight fight(Dept dept, int stage, int wins, List<String> owned, Map<String, Integer> passiveLevels) {
+    /** 내 기본 숫자: 단계의 숫자(패시브 '기운' 포함) + 소화한 양 × digestRate. 아프면 sickMul 을 곱한다 */
+    public Power power(int stage, int digested, boolean sick, Map<String, Integer> passiveLevels) {
         int st = Math.max(0, Math.min(2, stage));
+        int stageBase = (int) Math.round(myBase[st] * (1 + level(passiveLevels, "vigor") * vigorPct / 100.0));
+        int digestPlus = (int) Math.floor(Math.max(0, digested) * digestRate);
+        int full = stageBase + digestPlus;
+        return new Power(stageBase, digestPlus, full, sick ? (int) Math.round(full * sickMul) : full, sick);
+    }
+
+    /** 맞붙을 판을 짠다 (소화한 것 없이 건강한 끄적이로) */
+    public Fight fight(Dept dept, int stage, int wins, List<String> owned, Map<String, Integer> passiveLevels) {
+        return fight(dept, stage, wins, owned, passiveLevels, 0, false);
+    }
+
+    /** 맞붙을 판을 짠다. owned: 가진 카드. stage: 내 단계 (0 ~ 2). digested: 소화한 양. sick: 아프다(낫는 중 포함) */
+    public Fight fight(Dept dept, int stage, int wins, List<String> owned, Map<String, Integer> passiveLevels, int digested, boolean sick) {
+        int st = Math.max(0, Math.min(2, stage));
+        Power power = power(st, digested, sick, passiveLevels);
         int window = windowMs + level(passiveLevels, "tough") * toughMs;
         int foeCount = Math.max(0, Math.min(Math.min(foeMaxCards, dept.cards().size()), 1 + wins) - level(passiveLevels, "weak"));
         List<FoeCard> foe = new ArrayList<>();
@@ -374,9 +398,8 @@ public final class InvasionRules {
         }
         List<Card> mine = new ArrayList<>(owned.stream().map(this::card).toList());
         mine.sort(Comparator.comparingInt(Card::plus)); // 작은 숫자부터 터진다 (같은 숫자는 가진 차례)
-        return new Fight(dept.id(), st, foeStage(wins),
-                (int) Math.round(myBase[st] * (1 + level(passiveLevels, "vigor") * vigorPct / 100.0)), foeStart + foePerWin * wins,
-                List.copyOf(mine), List.copyOf(foe), window, Math.max(5, fullTaps - level(passiveLevels, "quick") * quickTaps));
+        return new Fight(dept.id(), st, foeStage(wins), power.base(), foeStart + foePerWin * wins,
+                List.copyOf(mine), List.copyOf(foe), window, Math.max(5, fullTaps - level(passiveLevels, "quick") * quickTaps), power.full(), power.sick());
     }
 
     /** 악당이 i 번째(0부터) 카드를 쓰는 때 (응원 시간 안의 ms): 버릇에 따라 초반 · 막판 · 고르게 */

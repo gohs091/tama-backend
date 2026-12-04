@@ -73,8 +73,27 @@ class InvasionRulesTest {
         assertThat(InvasionRules.result(f, 13)).isEqualTo(new InvasionRules.Result(1, 38, 37, true));
         assertThat(InvasionRules.result(f, 99)).isEqualTo(new InvasionRules.Result(2, 54, 37, true));
         // 같으면 지켜 낸 것
-        Fight tie = new Fight("sales", 0, 0, 37, 26, List.of(), f.foeCards(), 6000, 25);
+        Fight tie = new Fight("sales", 0, 0, 37, 26, List.of(), f.foeCards(), 6000, 25, 37, false);
         assertThat(InvasionRules.result(tie, 0).won()).isTrue();
+    }
+
+    @Test
+    @DisplayName("돌봄: 기본 숫자 = 단계의 숫자 + 소화한 양 × 0.4. 아프면 그 합의 절반만 나온다 (카드는 그대로)")
+    void care() {
+        assertThat(RULES.power(0, 0, false, Map.of())).isEqualTo(new InvasionRules.Power(30, 0, 30, 30, false));
+        assertThat(RULES.power(1, 180, false, Map.of())).isEqualTo(new InvasionRules.Power(55, 72, 127, 127, false));   // 하루 내내 배가 차 있었다
+        assertThat(RULES.power(1, 180, true, Map.of())).isEqualTo(new InvasionRules.Power(55, 72, 127, 64, true));
+        assertThat(RULES.power(2, 101, false, Map.of("vigor", 5)).stageBase()).isEqualTo(98);
+        assertThat(RULES.power(2, 101, false, Map.of("vigor", 5)).digestPlus()).isEqualTo(40);
+        assertThat(RULES.power(0, -5, false, Map.of()).digestPlus()).isZero();
+
+        Fight well = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of(), 100, false), ill = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of(), 100, true);
+        assertThat(well).extracting(Fight::myBase, Fight::fullBase, Fight::sick).containsExactly(70, 70, false);
+        assertThat(ill).extracting(Fight::myBase, Fight::fullBase, Fight::sick).containsExactly(35, 70, true);
+        assertThat(ill.cards()).isEqualTo(well.cards());
+        assertThat(InvasionRules.result(well, 0).won()).isTrue();    // 70 대 37
+        assertThat(InvasionRules.result(ill, 0).won()).isFalse();    // 35 대 37: 아프면 응원 없이는 진다
+        assertThat(InvasionRules.result(ill, 13).won()).isTrue();    // 그래도 카드를 터뜨리면 만회한다
     }
 
     @Test

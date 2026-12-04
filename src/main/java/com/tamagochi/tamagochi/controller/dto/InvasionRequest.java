@@ -20,4 +20,7 @@ public class InvasionRequest {
     private String passive;
     /** 보상 받기: 퀘스트 id */
     private String quest;
+    /** 개발: 소화한 양 · 파워를 정해 놓는다 */
+    private Integer digested;
+    private Integer strength;
 }
