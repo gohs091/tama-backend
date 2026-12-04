@@ -334,6 +334,33 @@ class InvasionServiceTest {
     }
 
     @Test
+    @DisplayName("돌봄이 숫자가 된다: 소화한 양이 기본 숫자에 더해지고, 아프면 절반 · 알약으로 파워를 올리면 낫는 중(여전히 절반) · 판의 숫자는 맞설 때 굳는다")
+    void careCounts() {
+        User u = starter("care", EvolutionStage.BABY, "rabbit");
+        Home h = service.devCondition(u, 100, 60);
+        assertThat(h.power()).isEqualTo(new InvasionViews.PowerView(30, 40, 70, 70, "none", 0));
+
+        Home ill = service.devCondition(u, null, 10);
+        assertThat(ill.power()).isEqualTo(new InvasionViews.PowerView(30, 40, 70, 35, "sick", 0));
+        Home mend = service.devCondition(u, null, 45);
+        assertThat(mend.power()).isEqualTo(new InvasionViews.PowerView(30, 40, 70, 35, "mend", 3600));
+        clock.plusSeconds(600);
+        assertThat(service.home(u).power().mendLeftSeconds()).isEqualTo(3000);
+
+        clock.plusSeconds(7200);                       // 낫는 시간이 지났다 (병의 시각은 1분마다 도는 시간 반영이 지우지만, 보이는 상태는 바로 건강이다)
+        assertThat(service.home(u).power().sick()).isEqualTo("none");
+        service.devCondition(u, null, 10);             // 다시 아픈 채로 침공을 맞는다
+        Fight f = service.fight(u);
+        assertThat(f.base()).containsExactly(35, 26);
+        assertThat(f.sick()).isTrue();
+        assertThat(f.fullBase()).isEqualTo(70);
+        service.devCondition(u, 500, 100);             // 맞선 뒤에 바뀐 것은 이 판에 들어가지 않는다
+        assertThat(service.fight(u).base()).containsExactly(35, 26);
+        clock.plusSeconds(9);
+        assertThat(service.finish(u, 0).phase()).isEqualTo("captured");   // 35 대 37
+    }
+
+    @Test
     @DisplayName("침공 알람: 침공이 30분 안에 오는 사람에게만, 그 침공의 시각을 표로 삼아 알림을 맡긴다. 맞서는 중 · 카드 고르는 중 · 끄적이가 바뀐 사람은 뺀다")
     void soonPush() {
         com.tamagochi.tamagochi.service.push.PushService push = mock(com.tamagochi.tamagochi.service.push.PushService.class);
@@ -382,7 +409,19 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.passiveRule.costs.tough.length()").value(5))
                 .andExpect(jsonPath("$.passiveRule.costs.weak[0]").value(4))
                 .andExpect(jsonPath("$.passiveRule.toughMs").value(400))
-                .andExpect(jsonPath("$.passiveRule.firstCount").value(2));
+                .andExpect(jsonPath("$.passiveRule.firstCount").value(2))
+                .andExpect(jsonPath("$.power.stageBase").value(55))
+                .andExpect(jsonPath("$.power.digestPlus").value(0))
+                .andExpect(jsonPath("$.power.base").value(55))
+                .andExpect(jsonPath("$.power.sick").value("none"));
+        mvc.perform(post("/api/invasion/dev-condition").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"digested\":50,\"strength\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.power.full").value(75))
+                .andExpect(jsonPath("$.power.base").value(38))
+                .andExpect(jsonPath("$.power.sick").value("sick"));
+        mvc.perform(post("/api/invasion/dev-condition").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"digested\":0,\"strength\":100}"))
+                .andExpect(status().isOk());
+        clock.plusSeconds(3700);   // 낫는 시간이 지났다
         mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVASION_NOT_DUE"));
         mvc.perform(post("/api/invasion/rush").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))

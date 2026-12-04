@@ -15,6 +15,9 @@
 
   "_numbers": "myBase: 내 기본 숫자 [낙서, 스케치, 완성작]. foeBase: 악당의 기본 숫자 = start + perWin × 지켜 낸 횟수(끝이 없다). plus: 응원카드가 터질 때 더하는 숫자(등급별). foeMul: 악당 카드는 이만큼만 더한다. foeGrownAt: 지켜 낸 횟수가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다",
   "myBase": [30, 55, 85],
+  "_care": "돌봄이 숫자가 되는 곳 (2026-12-04 주인: 소화시킬수록 강해진다 · 아프면 아쉽다). digestRate: 소화한 양 1마다 기본 숫자에 더하는 값 (포만감은 8분에 1 줄어든다: 하루 내내 배가 차 있으면 180). sickMul: 아플 때(낫는 중 포함) 기본 숫자(단계 + 소화)에 곱한다. 병의 조건은 SickRules",
+  "digestRate": 0.4,
+  "sickMul": 0.5,
   "foeBase": {"start": 26, "perWin": 13},
   "plus": {"BASIC": 8, "STAR": 12, "SHINY": 16, "RAINBOW": 22},
   "foeMul": 0.5,

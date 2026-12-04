@@ -7,6 +7,7 @@ import com.tamagochi.tamagochi.domain.battle.BattleSkill;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
 import com.tamagochi.tamagochi.domain.invasion.InvasionState;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
+import com.tamagochi.tamagochi.domain.tamagotchi.SickRules;
 import com.tamagochi.tamagochi.domain.tamagotchi.StarterCatalog;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
@@ -16,6 +17,7 @@ import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Fight;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Foe;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Home;
+import com.tamagochi.tamagochi.service.invasion.InvasionViews.PowerView;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.QuestView;
 import com.tamagochi.tamagochi.service.point.PointService;
 import com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService;
@@ -107,9 +109,10 @@ public class InvasionService {
             if (!InvasionState.WAIT.equals(s.getPhase())) throw new CodedException("INVASION_NOT_DUE", "지금은 맞설 침공이 없어요.");
             if (s.isFighting()) return fightView(s, read(s.getFightJson()));
             if (now.isBefore(s.getNextAt())) throw new CodedException("INVASION_NOT_DUE", "아직 침공이 오지 않았어요.");
-            InvasionRules.Fight f = rules.fight(rules.dept(s.getUserId(), s.getRuns(), s.getWins()), stageOf(pet), s.getWins(), s.cardList(), s.passiveLevels());
+            InvasionRules.Fight f = rules.fight(rules.dept(s.getUserId(), s.getRuns(), s.getWins()), stageOf(pet), s.getWins(), s.cardList(), s.passiveLevels(),
+                    pet.digested(), pet.sick(now).ill());
             s.openFight(write(f), now);
-            log.info("침공 맞서기 - user={}, {} {} · 내 {} 대 악당 {} · 카드 {}장", s.getUserId(), f.deptId(), rules.rank(s.getWins()), f.myBase(), f.foeBase(), f.cards().size());
+            log.info("침공 맞서기 - user={}, {} {} · 내 {}{} 대 악당 {} · 카드 {}장", s.getUserId(), f.deptId(), rules.rank(s.getWins()), f.myBase(), f.sick() ? "(아픔, 원래 " + f.fullBase() + ")" : "", f.foeBase(), f.cards().size());
             return fightView(s, f);
         });
     }
@@ -193,6 +196,15 @@ public class InvasionService {
             if (quest.ink() > 0) points.earnPoint(user, quest.ink(), "invasion-quest-" + user.getId() + "-" + quest.id());
             log.info("침공 퀘스트 보상 - user={}, quest={}, 잉크 {}", user.getId(), quest.id(), quest.ink());
             return view(s, pet, now, quest.ink());
+        });
+    }
+
+    /** 개발: 소화한 양 · 파워를 정해 놓는다 (아픈 모습 · 숫자를 바로 보려고. tamagotchi.invasion.rush-enabled 가 켜져 있을 때만). 비운 것은 그대로 둔다 */
+    public Home devCondition(User user, Integer digested, Integer strength) {
+        if (!rushEnabled) throw new CodedException("INVASION_RUSH_OFF", "쓸 수 없는 기능이에요.");
+        return locked(user, (s, pet, now) -> {
+            pet.devCondition(digested, strength, now);
+            return view(s, pet, now, 0);
         });
     }
 
@@ -285,7 +297,7 @@ public class InvasionService {
         EvolutionStage stage = f.stage() >= 2 ? EvolutionStage.ADULT : f.stage() == 1 ? EvolutionStage.CHILD : EvolutionStage.BABY;
         BattleSkill mine = StarterCatalog.skill(s.getStarterId(), stage).orElse(PLAIN_SKILL);
         return new Fight(new Foe(name, dept.id()), "카트리지 " + name, f.stage(), f.foeStage(), List.of(f.myBase(), f.foeBase()), f.cards(), f.foeCards(),
-                f.windowMs(), f.fullTaps(), List.of(mine, dept.skill()));
+                f.windowMs(), f.fullTaps(), List.of(mine, dept.skill()), f.sick(), f.fullBase() > 0 ? f.fullBase() : f.myBase());
     }
 
     private int questValue(InvasionState s, InvasionRules.Quest q) {
@@ -312,7 +324,13 @@ public class InvasionService {
         return new Home(s.getStarterId(), stageOf(pet), s.cardList().stream().map(rules::card).toList(),
                 next.atZone(clock.getZone()).toInstant().toEpochMilli(), s.getWins(), dept.name(), dept.id(), rules.rank(s.getWins()), rules.foeStage(s.getWins()),
                 canPostpone(s, now), s.getPhase().toLowerCase(), s.offerList().stream().map(rules::card).toList(), s.getStars(), s.getGained(), levels,
-                quests, s.isFighting(), granted, rules.passiveRule());
+                quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now));
+    }
+
+    private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {
+        SickRules.Sick sick = pet.sick(now);
+        InvasionRules.Power p = rules.power(stageOf(pet), pet.digested(), sick.ill(), levels);
+        return new PowerView(p.stageBase(), p.digestPlus(), p.full(), p.base(), sick.state().name().toLowerCase(), sick.mendLeftSeconds());
     }
 
     private static String write(InvasionRules.Fight f) {

@@ -384,6 +384,58 @@ public class Tamagotchi {
     @Column(name = "starter_id", length = 20)
     private String starterId;
 
+    // 소화한 양: 시간이 지나 포만감이 줄어든 만큼이 쌓인다 (배가 차 있어야 쌓이고, 몰아 먹여도 빨라지지 않는다). 침공의 기본 숫자가 된다 (InvasionRules).
+    // 새 알이 되면 0으로 돌아간다. 이 칸이 생기기 전의 행은 비어 있다(0)
+    @Column(name = "digested")
+    private Integer digested;
+
+    // 병 (SickRules): 걸린 시각 · 낫기 시작한 시각. 둘 다 비어 있으면 건강하다
+    @Column(name = "sick_since")
+    private LocalDateTime sickSince;
+    @Column(name = "mend_since")
+    private LocalDateTime mendSince;
+
+    public int digested() {
+        return this.digested == null ? 0 : this.digested;
+    }
+
+    /**
+     * 지금의 병. 저장된 시각(1분마다 applyTime 이 맞춘다)에 지금의 파워를 겹쳐 본다: 방금 알약을 먹였으면 다음 틱을 기다리지 않고 낫는 중으로 보인다
+     */
+    public SickRules.Sick sick(LocalDateTime now) {
+        if (isDead() || this.evolutionStage == EvolutionStage.EGG) return SickRules.Sick.NONE;
+        if (this.strength < SickRules.SICK_BELOW) return new SickRules.Sick(SickRules.State.SICK, 0);
+        if (this.sickSince == null) return SickRules.Sick.NONE;
+        if (this.mendSince == null) {
+            return this.strength >= SickRules.MEND_AT ? new SickRules.Sick(SickRules.State.MEND, SickRules.MEND.toSeconds()) : new SickRules.Sick(SickRules.State.SICK, 0);
+        }
+        long left = Duration.between(now, this.mendSince.plus(SickRules.MEND)).toSeconds();
+        return left <= 0 ? SickRules.Sick.NONE : new SickRules.Sick(SickRules.State.MEND, left);
+    }
+
+    /** 병의 시각을 지금의 파워에 맞춘다 (걸림 · 낫기 시작 · 다 나음) */
+    private void tickSick(LocalDateTime now) {
+        if (this.strength < SickRules.SICK_BELOW) {
+            if (this.sickSince == null) this.sickSince = now;
+            this.mendSince = null;
+            return;
+        }
+        if (this.sickSince == null) return;
+        if (this.mendSince == null && this.strength >= SickRules.MEND_AT) this.mendSince = now;
+        if (this.mendSince != null && !now.isBefore(this.mendSince.plus(SickRules.MEND))) {
+            this.sickSince = null;
+            this.mendSince = null;
+        }
+    }
+
+    /** 개발 · 테스트: 소화한 양과 파워를 정해 놓는다 (병의 시각은 다음 applyTime 이 맞춘다) */
+    public void devCondition(Integer digested, Integer strength, LocalDateTime now) {
+        tickSick(now);   // 바꾸기 전의 상태부터 적는다 (아픈 채로 있었으면 걸린 것으로)
+        if (digested != null) this.digested = Math.max(0, digested);
+        if (strength != null) this.strength = Math.max(0, Math.min(100, strength));
+        tickSick(now);
+    }
+
     public boolean isStarter() {
         return this.starterId != null;
     }
@@ -654,7 +706,8 @@ public class Tamagotchi {
 
     /** 여신의 가호: 완성작은 가만히 있어도 포만감이 시간으로 줄지 않는다 (2026-11-18). 탑에서 쓰는 포만감은 그대로 쓴다 */
     public boolean hasGoddessBlessing() {
-        return this.evolutionStage == EvolutionStage.ADULT;
+        // 스타팅 끄적이는 받지 않는다 (2026-12-04): 소화한 만큼 강해지는 아이라 완성작이 되어도 배가 꺼져야 한다 (침공에 맞서는 힘이 여기서 나온다)
+        return this.evolutionStage == EvolutionStage.ADULT && !isStarter();
     }
 
     /** 포만감을 쓴다 (탑 맵 통과). 0 아래로 내려가지 않는다. 실제로 쓴 양을 돌려준다 */
@@ -1112,6 +1165,7 @@ public class Tamagotchi {
             growPoop(now, rule);
         }
         syncEmptyMarkers(now);
+        tickSick(now);
         checkDeath(now, rule);
         this.lastVitalsTickAt = now;
     }
@@ -1145,7 +1199,9 @@ public class Tamagotchi {
         long points = Duration.between(this.lastHungerTickAt, now).toMinutes() / minutesPerPoint;
         if (points <= 0) return;
         this.lastHungerTickAt = this.lastHungerTickAt.plusMinutes(points * minutesPerPoint);
+        int before = this.hunger;
         this.hunger = (int) Math.min(100, this.hunger + points);
+        this.digested = digested() + (this.hunger - before);   // 줄어든 포만감만큼 소화했다 (배가 비어 있던 시간은 쌓이지 않는다)
     }
 
     private void decayStrength(LocalDateTime now, int minutesPerPoint) {
@@ -1313,6 +1369,9 @@ public class Tamagotchi {
         this.childImageKey = null;
         this.adultImageKey = null;
         this.sketchImageKey = null;
+        this.digested = 0;
+        this.sickSince = null;
+        this.mendSince = null;
         this.starterId = null;   // 새 알은 다시 정한다 (같은 스타팅으로 다시 시작해도 앱이 새로 알려 준다)
         this.retouchJson = null;
         this.babyFacing = null;
