@@ -29,6 +29,7 @@ push:
   # 보내는 알림 종류. 콘솔 캠페인이 승인·활성화된 것만 (나머지는 다시 만드는 중)
   # dying(곧 떠나요)은 제 캠페인 없이 까닭에 맞는 알림(hungry·sick·poop)의 문구로 보낸다: 여기에 dying을 더하면 켜진다.
   # codes에 dying=코드 가 있으면 그 전용 캠페인으로 보낸다 (doodle-app-dying2: "지금 돌봄이 필요해요", 11/25 등록)
+  # invasion(침공이 곧 와요)은 침공 30분 전에 한 번 보내는 알림: 콘솔에 캠페인(doodle-app-invasion, 문맥 petName)을 만들어 승인받은 뒤 여기에 invasion 을 더하면 켜진다
   kinds: ${PUSH_KINDS:hungry,sick}
   # 앱이 알림 동의 창을 띄울 때 쓰는 캠페인 코드. 그 캠페인에 붙은 동의문이 뜬다
   agreement-code: ${PUSH_AGREEMENT_CODE:doodle-app-hungry2}

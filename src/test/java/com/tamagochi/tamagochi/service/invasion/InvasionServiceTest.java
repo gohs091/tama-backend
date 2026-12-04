@@ -334,6 +334,35 @@ class InvasionServiceTest {
     }
 
     @Test
+    @DisplayName("침공 알람: 침공이 30분 안에 오는 사람에게만, 그 침공의 시각을 표로 삼아 알림을 맡긴다. 맞서는 중 · 카드 고르는 중 · 끄적이가 바뀐 사람은 뺀다")
+    void soonPush() {
+        com.tamagochi.tamagochi.service.push.PushService push = mock(com.tamagochi.tamagochi.service.push.PushService.class);
+        when(push.sendEvent(any(), anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt(), any())).thenReturn(true);
+        InvasionPushScheduler scheduler = new InvasionPushScheduler(states, pets, push, rules, clock);
+        User soon = starter("soon", EvolutionStage.ADULT, "rabbit"), far = starter("far", EvolutionStage.ADULT, "rabbit"), gone = starter("gone", EvolutionStage.ADULT, "rabbit");
+        Home h = service.home(soon);
+        service.home(gone);
+        clock.plusSeconds(7200 - 1500);        // soon · gone 의 침공까지 25분
+        service.home(far);                      // far 는 지금 막 시작했다: 2시간 뒤
+        tamagotchiService.reset(gone);          // gone 은 끄적이를 새 알로 바꿨다
+        int before = org.mockito.Mockito.mockingDetails(push).getInvocations().size();
+        scheduler.tick(now());
+        org.mockito.ArgumentCaptor<Tamagotchi> who = org.mockito.ArgumentCaptor.forClass(Tamagotchi.class);
+        org.mockito.Mockito.verify(push, org.mockito.Mockito.atLeastOnce()).sendEvent(who.capture(), org.mockito.ArgumentMatchers.eq("invasion"), anyString(), org.mockito.ArgumentMatchers.eq(2), any());
+        List<Long> users = who.getAllValues().stream().map(p -> p.getUser().getId()).toList();
+        assertThat(users).contains(soon.getId()).doesNotContain(far.getId(), gone.getId());
+        org.mockito.Mockito.verify(push).sendEvent(any(), org.mockito.ArgumentMatchers.eq("invasion"),
+                org.mockito.ArgumentMatchers.eq(java.time.Instant.ofEpochMilli(h.nextAt()).atZone(EconomyTestClock.SEOUL).toLocalDateTime().toString()), org.mockito.ArgumentMatchers.eq(2), any());
+        assertThat(before).isZero();
+        // 침공이 와서 맞서는 중이면 더 알리지 않는다
+        clock.plusSeconds(1500);
+        service.fight(soon);
+        org.mockito.Mockito.clearInvocations(push);
+        scheduler.tick(now());
+        org.mockito.Mockito.verify(push, org.mockito.Mockito.never()).sendEvent(org.mockito.ArgumentMatchers.argThat(p -> p.getUser().getId().equals(soon.getId())), anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt(), any());
+    }
+
+    @Test
     @DisplayName("API: 홈 · 지금 침공(개발) · 맞서기 · 끝내기 · 고르기가 앱이 쓰는 모양으로 오고, 남의 것은 못 부른다")
     void api() throws Exception {
         User u = starter("api", EvolutionStage.CHILD, "tiger");
@@ -348,7 +377,12 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.cards[0].grade").value("c"))
                 .andExpect(jsonPath("$.nextAt").isNumber())
                 .andExpect(jsonPath("$.quests.length()").value(8))
-                .andExpect(jsonPath("$.passives").isMap());
+                .andExpect(jsonPath("$.passives").isMap())
+                .andExpect(jsonPath("$.fighting").value(false))
+                .andExpect(jsonPath("$.passiveRule.costs.tough.length()").value(5))
+                .andExpect(jsonPath("$.passiveRule.costs.weak[0]").value(4))
+                .andExpect(jsonPath("$.passiveRule.toughMs").value(400))
+                .andExpect(jsonPath("$.passiveRule.firstCount").value(2));
         mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVASION_NOT_DUE"));
         mvc.perform(post("/api/invasion/rush").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
