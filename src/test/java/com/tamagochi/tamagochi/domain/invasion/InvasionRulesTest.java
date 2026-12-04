@@ -1,0 +1,202 @@
+package com.tamagochi.tamagochi.domain.invasion;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.tamagochi.tamagochi.domain.invasion.InvasionRules.Dept;
+import com.tamagochi.tamagochi.domain.invasion.InvasionRules.Fight;
+import com.tamagochi.tamagochi.domain.sticker.StickerCatalog;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** 침공 규칙 표(지금 파일)와 셈: 연타 응원 · 악당 · 고를 카드 · 패시브 · 밤 */
+class InvasionRulesTest {
+
+    private static final StickerCatalog CATALOG = StickerCatalog.load();
+    private static final InvasionRules RULES = InvasionRules.load(CATALOG);
+    private static final List<String> FIRST = List.of("blade", "hold");
+
+    private static Dept dept(String id) {
+        return RULES.dept(id);
+    }
+
+    @Test
+    @DisplayName("지금 표가 읽힌다: 부서 셋 · 패시브 아홉(가지마다 셋, 앞 노드가 이어진다) · 퀘스트 여덟. 깨진 값은 로딩에서 걸린다")
+    void loads() throws Exception {
+        assertThat(RULES.depts()).extracting(Dept::id).containsExactly("sales", "pickup", "lab");
+        assertThat(RULES.passives().keySet()).containsExactly("tough", "vigor", "quick", "kit", "luck", "wide", "star", "late", "weak");
+        assertThat(RULES.passives().get("tough").before()).isNull();
+        assertThat(RULES.passives().get("vigor").before()).isEqualTo("tough");
+        assertThat(RULES.passives().get("kit").before()).isNull();
+        assertThat(RULES.quests()).hasSize(8);
+        assertThat(RULES.firstCards(Map.of())).isEqualTo(FIRST);
+
+        try (InputStream in = InvasionRules.class.getResourceAsStream(InvasionRules.RESOURCE)) {
+            ObjectNode root = (ObjectNode) new ObjectMapper().readTree(in);
+            ObjectNode noCard = root.deepCopy();
+            noCard.putArray("firstCards").add("없는카드");
+            assertThatThrownBy(() -> new InvasionRules(noCard, CATALOG)).isInstanceOf(IllegalStateException.class).hasMessageContaining("모르는 카드");
+            ObjectNode badQuiet = root.deepCopy();
+            badQuiet.putObject("quiet").put("from", 8).put("to", 23);
+            assertThatThrownBy(() -> new InvasionRules(badQuiet, CATALOG)).isInstanceOf(IllegalStateException.class);
+            ObjectNode badOdds = root.deepCopy();
+            badOdds.putObject("tierOdds").put("BASIC", 0.5);
+            assertThatThrownBy(() -> new InvasionRules(badOdds, CATALOG)).isInstanceOf(IllegalStateException.class).hasMessageContaining("tierOdds");
+        }
+    }
+
+    @Test
+    @DisplayName("연타: 다 터뜨리는 데 드는 수는 카드가 몇 장이든 같고, 두드린 만큼 차례로 터진다. 숫자 = 기본 + 터진 카드, 같으면 지켜 낸 것")
+    void cheerMath() {
+        assertThat(List.of(0, 12, 13, 24, 25, 99).stream().map(t -> InvasionRules.burstCount(t, 2, 25)).toList()).containsExactly(0, 0, 1, 1, 2, 2);
+        assertThat(List.of(0, 4, 5, 24, 25).stream().map(t -> InvasionRules.burstCount(t, 5, 25)).toList()).containsExactly(0, 0, 1, 4, 5);
+        assertThat(InvasionRules.burstCount(99, 0, 25)).isZero();
+        assertThat(InvasionRules.burstCount(-3, 2, 25)).isZero();
+
+        // 낙서 · 처음 두 장(검기 +8 · 버티기 +16)으로 영업부 인턴(26 + 거인 사냥 22 × 0.5)을 만난다
+        Fight f = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of());
+        assertThat(f.myBase()).isEqualTo(30);
+        assertThat(f.foeBase()).isEqualTo(26);
+        assertThat(f.cards()).extracting(InvasionRules.Card::plus).containsExactly(8, 16);   // 작은 숫자부터 터진다
+        assertThat(f.foeCards()).extracting(InvasionRules.FoeCard::plus).containsExactly(11);
+        assertThat(InvasionRules.result(f, 0)).isEqualTo(new InvasionRules.Result(0, 30, 37, false));
+        assertThat(InvasionRules.result(f, 13)).isEqualTo(new InvasionRules.Result(1, 38, 37, true));
+        assertThat(InvasionRules.result(f, 99)).isEqualTo(new InvasionRules.Result(2, 54, 37, true));
+        // 같으면 지켜 낸 것
+        Fight tie = new Fight("sales", 0, 0, 37, 26, List.of(), f.foeCards(), 6000, 25);
+        assertThat(InvasionRules.result(tie, 0).won()).isTrue();
+    }
+
+    @Test
+    @DisplayName("사람이 낼 수 있는 연타까지만 센다: 응원 시간과 판이 열린 뒤 흐른 시간 가운데 짧은 쪽 × 초당 20번")
+    void tapCap() {
+        Fight f = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of());
+        assertThat(RULES.tapCap(f, 0)).isZero();
+        assertThat(RULES.tapCap(f, 1000)).isEqualTo(20);
+        assertThat(RULES.tapCap(f, 60_000)).isEqualTo(120);
+    }
+
+    @Test
+    @DisplayName("악당: 지켜 낼수록 직급 · 기본 숫자 · 카드 수 · 모습이 오른다. 부서마다 제 카드를 들고 쓰는 때가 다르다")
+    void foe() {
+        assertThat(List.of(0, 1, 2, 7, 30).stream().map(RULES::rank).toList()).containsExactly("인턴", "사원", "대리", "사장", "사장");
+        assertThat(List.of(0, 1, 2, 3, 9).stream().map(RULES::foeStage).toList()).containsExactly(0, 1, 1, 2, 2);
+        assertThat(RULES.fight(dept("sales"), 2, 9, FIRST, Map.of()).foeBase()).isEqualTo(26 + 13 * 9);   // 사장에서 멈추지 않고 계속 세진다
+        for (Dept d : RULES.depts()) {
+            assertThat(RULES.fight(d, 0, 0, FIRST, Map.of()).foeCards()).hasSize(1);
+            Fight f = RULES.fight(d, 0, 7, FIRST, Map.of());
+            assertThat(f.foeCards()).extracting(InvasionRules.FoeCard::id).containsExactlyElementsOf(d.cards().subList(0, 5));
+            List<Integer> at = f.foeCards().stream().map(InvasionRules.FoeCard::at).toList();
+            assertThat(at).isSorted().allMatch(t -> t > 0 && t < f.windowMs());
+            if (d.pace().equals("early")) assertThat(at).allMatch(t -> t < f.windowMs() / 2);    // 영업부: 초반에 몰아 쓴다
+            if (d.pace().equals("late")) assertThat(at).allMatch(t -> t >= f.windowMs() / 2);    // 수거부: 막판에 몰아 쓴다
+        }
+        // 맨 처음 침공은 첫 부서, 그 뒤로는 침공마다 뽑혀 세 부서가 다 나온다. 기다리는 동안은 바뀌지 않는다
+        assertThat(RULES.dept(7L, 0, 0).id()).isEqualTo("sales");
+        Set<String> seen = new HashSet<>();
+        for (int runs = 0; runs < 6; runs++) for (int wins = 0; wins < 8; wins++) seen.add(RULES.dept(7L, runs, wins).id());
+        assertThat(seen).containsExactlyInAnyOrder("sales", "pickup", "lab");
+        assertThat(RULES.dept(7L, 2, 3)).isSameAs(RULES.dept(7L, 2, 3));
+    }
+
+    @Test
+    @DisplayName("패시브가 판에 반영된다: 긴 응원(응원 시간) · 기운(기본 숫자) · 빠른 손(드는 연타 수) · 빈틈(악당 카드) · 준비물 · 늦은 침공 · 별 모으기")
+    void passivesApply() {
+        Fight plain = RULES.fight(dept("sales"), 1, 0, FIRST, Map.of());
+        assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("tough", 5)).windowMs()).isEqualTo(plain.windowMs() + 2000);
+        assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("vigor", 5)).myBase()).isEqualTo(Math.round(plain.myBase() * 1.15f));
+        assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("vigor", 5)).foeBase()).isEqualTo(plain.foeBase());
+        assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("quick", 3)).fullTaps()).isEqualTo(plain.fullTaps() - 6);
+        assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("weak", 1)).foeCards()).isEmpty();   // 인턴은 카드가 한 장: 빈틈을 찍으면 없다
+        assertThat(RULES.firstCards(Map.of("kit", 1))).containsExactly("blade", "hold", "shadow");
+        assertThat(RULES.waitSeconds(Map.of(), 0)).isEqualTo(7200);
+        assertThat(RULES.waitSeconds(Map.of("late", 2), 0)).isEqualTo(8640);
+        assertThat(RULES.waitSeconds(Map.of("late", 2), 100)).isEqualTo(120);   // 로컬에서 간격을 줄였을 때
+        assertThat(RULES.stars(3, 1, Map.of())).isEqualTo(4);
+        assertThat(RULES.stars(3, 2, Map.of("star", 2))).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("패시브 배우기: 앞 노드를 배워야 다음이 열리고, 별이 넉넉해야 하고, 다 배우면 더 못 배운다. 쓴 별을 센다")
+    void passiveTree() {
+        assertThat(RULES.canLearn(Map.of(), 0, "tough")).isFalse();
+        assertThat(RULES.canLearn(Map.of(), 1, "tough")).isTrue();
+        assertThat(RULES.canLearn(Map.of(), 9, "vigor")).isFalse();
+        assertThat(RULES.canLearn(Map.of("tough", 1), 9, "vigor")).isTrue();
+        assertThat(RULES.canLearn(Map.of("tough", 5), 99, "tough")).isFalse();
+        assertThat(RULES.canLearn(Map.of(), 99, "없는것")).isFalse();
+        assertThat(RULES.nextCost(Map.of("tough", 2), "tough")).isEqualTo(2);
+        assertThat(RULES.nextCost(Map.of("wide", 1), "wide")).isNull();
+        assertThat(RULES.spentStars(Map.of("tough", 3, "kit", 1))).isEqualTo(1 + 1 + 2 + 1);
+        assertThat(RULES.level(Map.of("tough", 99), "tough")).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("고를 카드: 안 가진 것 세 장(넓은 눈이면 네 장) · 몸에 맞는 것만 · 같은 씨앗이면 같은 카드 · 행운은 흔한 등급을 줄인다")
+    void offer() {
+        List<String> three = RULES.offer(1, "rabbit", FIRST, Map.of());
+        assertThat(three).hasSize(3).doesNotHaveDuplicates().doesNotContainAnyElementsOf(FIRST);
+        assertThat(RULES.offer(1, "rabbit", FIRST, Map.of())).isEqualTo(three);
+        assertThat(RULES.offer(1, "rabbit", FIRST, Map.of("wide", 1))).hasSize(4);
+        for (long seed = 0; seed < 200; seed++) {
+            for (String id : RULES.offer(seed, "rabbit", List.of(), Map.of())) {
+                String body = CATALOG.sticker(id).orElseThrow().body();
+                assertThat(body == null || body.equals("QUAD")).as("토끼에게 %s (%s)", id, body).isTrue();
+            }
+        }
+        assertThat(commons(3)).isLessThan(commons(0));
+    }
+
+    private static int commons(int luck) {
+        int n = 0;
+        for (long seed = 0; seed < 400; seed++) {
+            String first = RULES.offer(seed, "rabbit", List.of(), Map.of("luck", luck)).get(0);
+            if (RULES.card(first).grade().equals("c")) n++;
+        }
+        return n;
+    }
+
+    @Test
+    @DisplayName("밤(11시 ~ 아침 8시)에 걸린 침공은 아침 8시로 민다")
+    void quiet() {
+        LocalDateTime day = LocalDateTime.of(2026, 12, 3, 22, 59);
+        assertThat(RULES.afterQuiet(day)).isEqualTo(day);
+        assertThat(RULES.afterQuiet(LocalDateTime.of(2026, 12, 3, 8, 0))).isEqualTo(LocalDateTime.of(2026, 12, 3, 8, 0));
+        assertThat(RULES.afterQuiet(LocalDateTime.of(2026, 12, 3, 23, 0))).isEqualTo(LocalDateTime.of(2026, 12, 4, 8, 0));
+        assertThat(RULES.afterQuiet(LocalDateTime.of(2026, 12, 3, 3, 30))).isEqualTo(LocalDateTime.of(2026, 12, 3, 8, 0));
+    }
+
+    @Test
+    @DisplayName("표: 내 단계 × 지켜 낸 횟수마다 카드 몇 장을 터뜨려야 이기나 (카드는 처음 두 장에 지킬 때마다 흔한 것 한 장씩)")
+    void table() {
+        List<String> deck = List.of("blade", "hold", "shadow", "sip", "sameInk", "giant", "bet", "border");
+        List<String> rows = new ArrayList<>();
+        for (int stage = 0; stage < 3; stage++) {
+            for (int wins : new int[]{0, 1, 2, 3, 5, 7, 9}) {
+                Fight f = RULES.fight(RULES.dept(1L, 1, wins), stage, wins, deck.subList(0, Math.min(8, 2 + wins)), Map.of());
+                Integer need = null;
+                for (int j = 0; j <= f.cards().size() && need == null; j++) {
+                    if (InvasionRules.result(f, (int) Math.ceil(j * f.fullTaps() / (double) Math.max(1, f.cards().size()))).won()) need = j;
+                }
+                InvasionRules.Result none = InvasionRules.result(f, 0), all = InvasionRules.result(f, 999);
+                rows.add("단계 " + stage + " · " + RULES.dept(f.deptId()).name() + " " + RULES.rank(wins) + ": 응원 없이 " + none.myPow() + " 대 " + none.foePow()
+                        + " → 다 터뜨리면 " + all.myPow() + " 대 " + all.foePow() + " · " + (need == null ? "못 이김" : need == 0 ? "응원 없이도 이김" : "카드 " + need + "장부터 이김"));
+            }
+        }
+        System.out.println(String.join("\n", rows));
+        assertThat(rows).hasSize(21);
+        // 완성작도 언젠가는 잡혀간다
+        Fight far = RULES.fight(dept("lab"), 2, 30, deck, Map.of());
+        assertThat(InvasionRules.result(far, 999).won()).isFalse();
+    }
+}

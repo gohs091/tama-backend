@@ -73,6 +73,10 @@ tamagotchi:
   draft:                          # 오늘의 드래프트 (draft-api-note.md: 계책 3장 중 1장 × 5 → 직접 두는 판, 5승 또는 2패). 듀얼도 켜져 있어야 한다. 꺼져 있으면 /api/duel/draft/** 가 404. 운영 기본은 끔
     enabled: ${DRAFT_ENABLED:true}
     runs-per-day: ${DRAFT_RUNS_PER_DAY:1}   # 하루(한국 날짜)에 열 수 있는 런 (무료 1). 규칙 숫자(등급 확률 · 보상 · 상대 넓히기)는 draft/draft-rules.json
+  invasion:                       # 침공 (스타팅 끄적이에게 정해진 때에 쳐들어온다 → 연타 응원 한 판). 꺼져 있으면 /api/invasion/** 가 404. 운영 기본은 끔. 규칙 숫자는 invasion/invasion-rules.json
+    enabled: ${INVASION_ENABLED:true}
+    interval-seconds: ${INVASION_INTERVAL_SECONDS:0}   # 침공 간격(초). 0 이면 규칙 표의 값(2시간). 로컬에서 짧게 돌려 볼 때만 바꾼다
+    rush-enabled: ${INVASION_RUSH_ENABLED:true}        # 개발용 "지금 침공"(POST /api/invasion/rush). 운영 기본은 끔
   iap:
     verify: skip                   # 로컬 개발 전용: 주문 검증을 건너뜀. 운영은 toss
 

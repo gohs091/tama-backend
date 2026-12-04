@@ -1,0 +1,80 @@
+package com.tamagochi.tamagochi.controller.invasion;
+
+import com.tamagochi.tamagochi.controller.dto.InvasionRequest;
+import com.tamagochi.tamagochi.service.auth.UserIdentity;
+import com.tamagochi.tamagochi.service.invasion.InvasionService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 침공: 홈의 상태 · 맞서기 · 끝내기 · 미루기 · 카드 고르기 · 다시 시작 · 패시브 · 퀘스트 보상.
+ * 맞서기만 판(InvasionViews.Fight)을 돌려주고, 나머지는 모두 침공 상태(InvasionViews.Home)를 돌려준다.
+ * 침공이 없는 사람(알 · 스타팅이 아닌 끄적이 · 떠난 끄적이)은 400 INVASION_NOT_READY.
+ * tamagotchi.invasion.enabled 가 켜져 있을 때만 만들어진다 (아니면 404).
+ */
+@RestController
+@RequestMapping("/api/invasion")
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "tamagotchi.invasion.enabled", havingValue = "true")
+public class InvasionController {
+
+    private final InvasionService invasionService;
+    private final UserIdentity userIdentity;
+
+    @GetMapping("/{tossUserId}")
+    public ResponseEntity<?> home(@PathVariable String tossUserId) {
+        return ResponseEntity.ok(invasionService.home(userIdentity.resolve(tossUserId)));
+    }
+
+    /** 침공이 와서 맞서기를 눌렀다. 아직 시각이 안 됐으면 400 INVASION_NOT_DUE */
+    @PostMapping("/fight")
+    public ResponseEntity<?> fight(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId())));
+    }
+
+    /** 응원 시간이 끝났다: 두드린 수(taps)를 알린다 */
+    @PostMapping("/finish")
+    public ResponseEntity<?> finish(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.finish(userIdentity.resolve(r.getTossUserId()), r.getTaps() == null ? 0 : r.getTaps()));
+    }
+
+    /** 광고를 본 뒤에 부른다 */
+    @PostMapping("/postpone")
+    public ResponseEntity<?> postpone(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.postpone(userIdentity.resolve(r.getTossUserId())));
+    }
+
+    @PostMapping("/pick")
+    public ResponseEntity<?> pick(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.pick(userIdentity.resolve(r.getTossUserId()), r.getCard()));
+    }
+
+    /** 잡혀간 뒤에만 된다 (아니면 400 INVASION_NOT_CAPTURED). 끄적이가 새 알이 된다 */
+    @PostMapping("/restart")
+    public ResponseEntity<?> restart(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.restart(userIdentity.resolve(r.getTossUserId()), r.getStarter()));
+    }
+
+    @PostMapping("/learn")
+    public ResponseEntity<?> learn(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.learn(userIdentity.resolve(r.getTossUserId()), r.getPassive()));
+    }
+
+    @PostMapping("/unlearn")
+    public ResponseEntity<?> unlearn(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.unlearn(userIdentity.resolve(r.getTossUserId())));
+    }
+
+    @PostMapping("/claim")
+    public ResponseEntity<?> claim(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.claim(userIdentity.resolve(r.getTossUserId()), r.getQuest()));
+    }
+
+    /** 개발: 기다리지 않고 바로 침공. tamagotchi.invasion.rush-enabled 가 꺼져 있으면 400 INVASION_RUSH_OFF */
+    @PostMapping("/rush")
+    public ResponseEntity<?> rush(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.rush(userIdentity.resolve(r.getTossUserId())));
+    }
+}
