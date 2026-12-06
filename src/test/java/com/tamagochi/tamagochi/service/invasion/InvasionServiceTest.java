@@ -2,6 +2,7 @@ package com.tamagochi.tamagochi.service.invasion;
 
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
 import com.tamagochi.tamagochi.domain.invasion.InvasionState;
+import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
@@ -61,6 +62,7 @@ class InvasionServiceTest {
     @Autowired InvasionService service;
     @Autowired InvasionRules rules;
     @Autowired InvasionStateRepository states;
+    @Autowired com.tamagochi.tamagochi.repository.owndoodle.OwnDoodleRepository ownDoodles;
     @Autowired UserService userService;
     @Autowired TamagotchiRepository pets;
     @Autowired TamagotchiService tamagotchiService;
@@ -120,7 +122,7 @@ class InvasionServiceTest {
     }
 
     @Test
-    @DisplayName("침공이 없는 사람: 알 · 스타팅이 아닌 끄적이 · 끄적이 없음은 INVASION_NOT_READY (줄도 만들지 않는다)")
+    @DisplayName("침공이 없는 사람: 알 · 그려서 키우던 끄적이(스타팅도 나만의 끄적이도 아닌) · 끄적이 없음은 INVASION_NOT_READY (줄도 만들지 않는다)")
     void notReady() {
         User egg = starter("egg", EvolutionStage.EGG, "rabbit");
         User drawn = starter("drawn", EvolutionStage.ADULT, null);
@@ -255,6 +257,84 @@ class InvasionServiceTest {
         InvasionState row = states.findByUserId(u.getId()).orElseThrow();
         assertThat(row.getRuns()).isEqualTo(1);
         assertThat(row.getPetPublicId()).isEqualTo(egg.getPublicId());
+    }
+
+    /** 잡혀갈 때까지 한 번도 안 두드리고 맞선다 (부서에 따라 첫 판은 안 두드려도 이긴다: 지켜 낼수록 악당이 세져 곧 진다) */
+    private Home capture(User u) {
+        for (int i = 0; i < 40; i++) {
+            Home h = bout(u, 0);
+            if ("captured".equals(h.phase())) return h;
+            if ("pick".equals(h.phase())) service.pick(u, h.offer().get(0).id());
+        }
+        throw new AssertionError("마흔 판을 안 두드렸는데도 잡혀가지 않았다");
+    }
+
+    private OwnDoodle readyDoodle(User u) {
+        OwnDoodle d = OwnDoodle.bought(u.getId(), "req-" + System.nanoTime(), null, "강아지", 27, LocalDateTime.now());
+        for (String slot : OwnDoodle.SLOTS) d.keep(slot, "public/pets/" + d.getPublicId() + "/" + slot + ".abcd1234.png");
+        for (String stage : OwnDoodle.STAGES) d.keepFacing(stage, "right");
+        d.ready(LocalDateTime.now());
+        return ownDoodles.save(d);
+    }
+
+    @Test
+    @DisplayName("나만의 끄적이도 침공을 받는다: 홈은 own:<보관함 id> 로 알려 주고, 잡혀간 뒤 그 끄적이로(또는 스타팅으로) 다시 시작할 수 있다. 남의 것 · 그리는 중인 것은 거절하고 지금 끄적이를 건드리지 않는다")
+    void ownDoodleRun() {
+        User u = starter("own", EvolutionStage.EGG, null);
+        OwnDoodle mine = readyDoodle(u);
+        Tamagotchi pet = pets.findActiveByUserId(u.getId()).orElseThrow();
+        pet.adoptOwnDoodle(mine);
+        pets.save(pet);
+        assertThatThrownBy(() -> service.home(u)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_READY");   // 알이다
+        tamagotchiService.forceEvolve(u);
+
+        String key = "own:" + mine.getPublicId();
+        Home h = service.home(u);
+        assertThat(h).extracting(Home::starter, Home::phase, Home::wins, Home::stage).containsExactly(key, "wait", 0, 0);
+        assertThat(h.cards()).isNotEmpty();
+        clock.now = java.time.Instant.ofEpochMilli(h.nextAt());
+        assertThat(service.fight(u).skills()).hasSize(2);   // 정해 둔 기술이 없어도 기본 기술로 맞선다
+        clock.plusSeconds(9);
+        assertThat(service.finish(u, MASH).phase()).isEqualTo("pick");
+        Home picked = service.pick(u, service.home(u).offer().get(0).id());   // 몸에 묶인 카드가 없어도 고를 카드가 나온다
+        assertThat(picked.wins()).isEqualTo(1);
+
+        Home cap = bout(u, 0);
+        assertThat(cap.phase()).isEqualTo("captured");
+        String captured = pets.findActiveByUserId(u.getId()).orElseThrow().getPublicId();
+
+        // 남의 것 · 그리는 중인 것 · 없는 것: 거절하고, 지금 끄적이는 그대로다 (새 알로 돌리지 않는다)
+        User other = userService.createUser("toss_inv_other_" + System.nanoTime(), "남");
+        OwnDoodle theirs = readyDoodle(other);
+        OwnDoodle painting = ownDoodles.save(OwnDoodle.bought(u.getId(), "req-p-" + System.nanoTime(), null, null, 27, LocalDateTime.now()));
+        for (String bad : List.of("own:" + theirs.getPublicId(), "own:nope")) {
+            assertThatThrownBy(() -> service.restart(u, bad)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "OWN_DOODLE_NOT_FOUND");
+        }
+        assertThatThrownBy(() -> service.restart(u, "own:" + painting.getPublicId())).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "OWN_DOODLE_NOT_READY");
+        assertThat(pets.findActiveByUserId(u.getId()).orElseThrow().getPublicId()).isEqualTo(captured);
+        assertThat(service.home(u).phase()).isEqualTo("captured");
+
+        // 같은 끄적이로 낙서부터: 새 알이 그 끄적이의 그림을 다시 받는다
+        Home again = service.restart(u, key);
+        assertThat(again).extracting(Home::starter, Home::phase, Home::wins, Home::stage, Home::stars).containsExactly(key, "wait", 0, 0, cap.stars());
+        Tamagotchi egg = pets.findActiveByUserId(u.getId()).orElseThrow();
+        assertThat(egg.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
+        assertThat(egg.getOwnDoodleId()).isEqualTo(mine.getPublicId());
+        assertThat(egg.getStarterId()).isNull();
+        assertThat(egg.getPublicId()).isNotEqualTo(captured);
+        tamagotchiService.forceEvolve(u);
+        assertThat(service.home(u).starter()).isEqualTo(key);
+
+        // 나만의 끄적이가 잡혀간 뒤 스타팅으로 갈아탈 수도, 스타팅이 잡혀간 뒤 나만의 끄적이로 돌아올 수도 있다
+        capture(u);
+        assertThat(service.restart(u, "tiger").starter()).isEqualTo("tiger");
+        assertThat(pets.findActiveByUserId(u.getId()).orElseThrow().getOwnDoodleId()).isNull();
+        tamagotchiService.forceEvolve(u);
+        capture(u);
+        assertThat(service.restart(u, key).starter()).isEqualTo(key);
+        InvasionState row = states.findByUserId(u.getId()).orElseThrow();
+        assertThat(row.getStarterId()).isNull();
+        assertThat(row.getOwnDoodleId()).isEqualTo(mine.getPublicId());
     }
 
     @Test

@@ -46,9 +46,26 @@ public class InvasionState {
     @Column(name = "pet_public_id", length = 32)
     private String petPublicId;
 
-    /** 그 끄적이의 스타팅 id */
+    /** 그 끄적이의 스타팅 id (나만의 끄적이면 비어 있다) */
     @Column(name = "starter_id", length = 20)
     private String starterId;
+
+    /** 그 끄적이가 값을 내고 그린 나만의 끄적이면 보관함의 id (OwnDoodle.publicId). 스타팅이면 비어 있다 */
+    @Column(name = "own_doodle_id", length = 32)
+    private String ownDoodleId;
+
+    /** 앱이 나만의 끄적이를 부르는 이름의 머리 (own:&lt;보관함 id&gt;). 스타팅 id 와 한 자리에서 주고받는다 */
+    public static final String OWN = "own:";
+
+    /** 이 기록의 끄적이를 앱이 부르는 이름: 스타팅 id, 또는 own:&lt;보관함 id&gt; */
+    public String runKey() {
+        return starterId != null ? starterId : ownDoodleId != null ? OWN + ownDoodleId : null;
+    }
+
+    /** own:&lt;보관함 id&gt; 에서 보관함 id 를 꺼낸다 (스타팅 id 면 null) */
+    public static String ownIdOf(String key) {
+        return key != null && key.startsWith(OWN) && key.length() > OWN.length() ? key.substring(OWN.length()) : null;
+    }
 
     /** 가진 응원카드 (쉼표, 얻은 차례) */
     @Column(name = "cards", length = 400)
@@ -185,11 +202,12 @@ public class InvasionState {
         return out;
     }
 
-    /** 새 끄적이로 시작한다: 잡혀가도 남는 것(별 · 패시브 · 퀘스트 기록)은 그대로 둔다. nextAt 이 null 이면 아직 알이다 */
-    public void startRun(String petPublicId, String starterId, List<String> firstCards, LocalDateTime nextAt, LocalDateTime now) {
+    /** 새 끄적이로 시작한다: 잡혀가도 남는 것(별 · 패시브 · 퀘스트 기록)은 그대로 둔다. nextAt 이 null 이면 아직 알이다. key: 스타팅 id 또는 own:&lt;보관함 id&gt; */
+    public void startRun(String petPublicId, String key, List<String> firstCards, LocalDateTime nextAt, LocalDateTime now) {
         if (this.petPublicId != null) this.runs++;
         this.petPublicId = petPublicId;
-        this.starterId = starterId;
+        this.ownDoodleId = ownIdOf(key);
+        this.starterId = this.ownDoodleId == null ? key : null;
         this.cards = String.join(",", firstCards);
         this.wins = 0;
         this.nextAt = nextAt;

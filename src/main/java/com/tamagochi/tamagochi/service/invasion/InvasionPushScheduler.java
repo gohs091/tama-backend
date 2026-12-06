@@ -51,7 +51,7 @@ public class InvasionPushScheduler {
             try {
                 Tamagotchi pet = pets.findActiveByUserId(s.getUserId()).orElse(null);
                 // 이 기록의 끄적이가 지금도 침공을 받는 아이일 때만 (바뀌었거나 알이면 다음에 들어올 때 새로 맞춘다)
-                if (pet == null || !pet.isStarter() || pet.isDead() || pet.getEvolutionStage() == EvolutionStage.EGG || !pet.getPublicId().equals(s.getPetPublicId())) continue;
+                if (pet == null || !pet.isReadyMade() || pet.isDead() || pet.getEvolutionStage() == EvolutionStage.EGG || !pet.getPublicId().equals(s.getPetPublicId())) continue;
                 if (push.sendEvent(pet, KIND, s.getNextAt().toString(), DAILY_MAX, now)) sent++;
             } catch (Exception e) {
                 log.warn("침공 알람: 처리 실패 - user={}: {}", s.getUserId(), e.getMessage());

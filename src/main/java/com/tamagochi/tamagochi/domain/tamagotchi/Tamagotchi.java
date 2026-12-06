@@ -738,8 +738,9 @@ public class Tamagotchi {
 
     /** 여신의 가호: 완성작은 가만히 있어도 포만감이 시간으로 줄지 않는다 (2026-11-18). 탑에서 쓰는 포만감은 그대로 쓴다 */
     public boolean hasGoddessBlessing() {
-        // 스타팅 끄적이는 받지 않는다 (2026-12-04): 소화한 만큼 강해지는 아이라 완성작이 되어도 배가 꺼져야 한다 (침공에 맞서는 힘이 여기서 나온다)
-        return this.evolutionStage == EvolutionStage.ADULT && !isStarter();
+        // 스타팅 끄적이는 받지 않는다 (2026-12-04): 소화한 만큼 강해지는 아이라 완성작이 되어도 배가 꺼져야 한다 (침공에 맞서는 힘이 여기서 나온다).
+        // 나만의 끄적이도 침공을 받으니 같다 (2026-12-07)
+        return this.evolutionStage == EvolutionStage.ADULT && !isReadyMade();
     }
 
     /** 포만감을 쓴다 (탑 맵 통과). 0 아래로 내려가지 않는다. 실제로 쓴 양을 돌려준다 */
