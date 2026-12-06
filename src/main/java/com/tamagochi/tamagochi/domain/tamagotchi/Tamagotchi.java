@@ -611,9 +611,47 @@ public class Tamagotchi {
         this.pendingImageStage = stage;
     }
 
+    // 잉크를 발라 진화한 모습 (InkLook: 스타팅 · 나만의 끄적이). 그림은 위의 "맡아 둔 그림"으로 들어오고, 여기에는 어느 모습인지만 적는다:
+    // 앱이 그 모습의 뒷모습 · 큰 그림을 찾고(침공), 완성작이 스케치의 잉크 모습에서 자라게 한다
+    @Column(name = "pending_look_id", length = 32)
+    private String pendingLookId;
+    @Column(name = "child_look_id", length = 32)
+    private String childLookId;
+    @Column(name = "adult_look_id", length = 32)
+    private String adultLookId;
+
+    /** 다음 진화(stage: child · adult)에 잉크를 바른 모습을 입기로 한다. 그 단계가 되는 순간 이 그림이 현재 그림이 된다 */
+    public void keepInkLook(String stage, String lookId, String key, String facing) {
+        this.pendingImageKey = key;
+        this.pendingImageStage = stage;
+        this.pendingFacing = isFacing(facing) ? facing : null;
+        this.pendingFacingStage = stage;
+        this.pendingLookId = lookId;
+    }
+
+    /** 잉크 모습을 입지 않기로 한다 (원래 모습으로 자란다). 잉크 모습을 맡아 둔 것이 아니면 아무것도 하지 않는다 */
+    public void dropInkLook() {
+        if (this.pendingLookId == null) return;
+        this.pendingImageKey = null;
+        this.pendingImageStage = null;
+        this.pendingFacing = null;
+        this.pendingFacingStage = null;
+        this.pendingLookId = null;
+    }
+
+    /** 그 단계(child · adult)에 입고 있는 잉크 모습의 id. 원래 모습이면 null */
+    public String lookId(String stage) {
+        return "child".equals(stage) ? childLookId : "adult".equals(stage) ? adultLookId : null;
+    }
+
     /** 단계가 바뀐 직후: 이 단계 몫으로 맡아 둔 그림이 있으면 현재 그림으로 삼는다. 맡아 둔 것은 비운다 */
     private void adoptPendingImage() {
         String now = stageName(this.evolutionStage);
+        if (this.pendingLookId != null && now != null && now.equals(this.pendingImageStage)) {
+            if ("child".equals(now)) this.childLookId = this.pendingLookId;
+            else if ("adult".equals(now)) this.adultLookId = this.pendingLookId;
+        }
+        this.pendingLookId = null;
         if (this.pendingImageKey != null && now != null && now.equals(this.pendingImageStage)) saveStageImageKey(now, this.pendingImageKey);
         this.pendingImageKey = null;
         this.pendingImageStage = null;
@@ -1406,6 +1444,9 @@ public class Tamagotchi {
         this.sickSince = null;
         this.mendSince = null;
         this.starterId = null;   // 새 알은 다시 정한다 (같은 스타팅으로 다시 시작해도 앱이 새로 알려 준다)
+        this.pendingLookId = null;   // 잉크 모습도 새 끄적이의 것이 아니다 (그려 둔 모습은 InkLook 에 그대로 있다)
+        this.childLookId = null;
+        this.adultLookId = null;
         this.ownDoodleId = null; // 나만의 끄적이도 다시 데려와야 한다 (그림은 보관함 OwnDoodle 에 그대로 있다)
         this.retouchJson = null;
         this.babyFacing = null;

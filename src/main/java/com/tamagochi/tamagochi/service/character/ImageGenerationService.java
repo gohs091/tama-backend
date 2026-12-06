@@ -1147,23 +1147,33 @@ public class ImageGenerationService {
 
     /** 낙서 → 스케치: 무엇으로 자랄지 한 줄을 디자인해서 새로 그린다 (v6) */
     public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction) {
+        return ownChild(sketch, mime, baby, givenFaction, null);
+    }
+
+    /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기: InkLook. 없으면 null = 원래 모습) */
+    public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction, String inkTheme) {
         String faction = givenFaction == null ? "" : givenFaction;
         DoodleSubject subject = describeDoodle(sketch, mime);
         byte[] flat = SpriteBackdrop.flatten(baby);
-        SketchDesignService.Source source = new SketchDesignService.Source(flat != null ? flat : baby, sketch, mime, subject, faction, null);
+        SketchDesignService.Source source = new SketchDesignService.Source(flat != null ? flat : baby, sketch, mime, subject, faction, inkTheme);
         String line = sketchDesignService.designOne(source).map(c -> c.path("line").asText("")).filter(s -> !s.isBlank())
-                .orElseGet(() -> ImagePromptV3.sketchFallbackLineV6(subject, null));
-        log.info("나만의 끄적이 스케치 - 한 줄: {}", line);
+                .orElseGet(() -> ImagePromptV3.sketchFallbackLineV6(subject, inkTheme));
+        log.info("나만의 끄적이 스케치{} - 한 줄: {}", inkTheme == null ? "" : " (잉크)", line);
         return needImage(binarizeAlpha(callOpenAiEditImages(java.util.List.of(sketchStyle(1), sketchStyle(2), source.babyPng()),
                 ImagePromptV3.sketchV6(faction, line), v5Model, v5Quality)), "스케치");
     }
 
     /** 스케치 → 완성작: 디자인 하나를 글로만 그린다 (v5) */
     public byte[] ownAdult(byte[] sketch, String mime, byte[] child) {
+        return ownAdult(sketch, mime, child, null);
+    }
+
+    /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기: InkLook. 없으면 null = 원래 모습) */
+    public byte[] ownAdult(byte[] sketch, String mime, byte[] child, String inkTheme) {
         DoodleSubject subject = describeDoodle(sketch, mime);
-        var design = finalDesignService.designOne(child, sketch, mime, subject == null ? null : subject.subject())
+        var design = finalDesignService.designOne(child, sketch, mime, subject == null ? null : subject.subject(), inkTheme)
                 .orElseThrow(() -> new IllegalStateException("완성작 디자인 실패"));
-        log.info("나만의 끄적이 완성작 - 후보: {} ({})", design.path("nameKo").asText(), design.path("body").asText());
+        log.info("나만의 끄적이 완성작{} - 후보: {} ({})", inkTheme == null ? "" : " (잉크)", design.path("nameKo").asText(), design.path("body").asText());
         return needImage(binarizeAlpha(callOpenAiGenerate(ImagePromptV3.finalFromDesignV5(design), v5Model, v5Quality)), "완성작");
     }
 
