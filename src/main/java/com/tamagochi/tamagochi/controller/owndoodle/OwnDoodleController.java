@@ -29,6 +29,12 @@ public class OwnDoodleController {
         return ResponseEntity.ok(ownDoodleService.shelf(userIdentity.resolve(tossUserId)));
     }
 
+    /** 다 그린 끄적이의 세 단계 옆모습 (BABY · CHILD · ADULT → data URL). 앱이 데려올 때 기기에 넣는다 */
+    @GetMapping("/{tossUserId}/{id}/images")
+    public ResponseEntity<?> images(@PathVariable String tossUserId, @PathVariable String id) {
+        return ResponseEntity.ok(ownDoodleService.sides(userIdentity.resolve(tossUserId), id));
+    }
+
     /** 결제 전: 밑그림을 무엇으로 읽었는지 (kind: 한글 이름, 못 알아보면 null). 그림은 만들지 않는다 */
     @PostMapping("/read")
     public ResponseEntity<?> read(@RequestBody OwnDoodleRequest r) {

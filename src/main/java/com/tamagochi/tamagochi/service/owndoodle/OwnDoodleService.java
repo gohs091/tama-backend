@@ -64,6 +64,18 @@ public class OwnDoodleService {
         this.restarter = restarter;
     }
 
+    /** 저장소의 그림을 받아 온다 (키 → 바이트. PetImageFetcher). 테스트는 다른 것을 끼운다 */
+    private java.util.function.Function<String, byte[]> fetcher = key -> null;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useFetcher(com.tamagochi.tamagochi.service.storage.PetImageFetcher petImageFetcher) {
+        this.fetcher = petImageFetcher::fetch;
+    }
+
+    void useFetcher(java.util.function.Function<String, byte[]> fetcher) {
+        this.fetcher = fetcher;
+    }
+
     public OwnDoodleService(OwnDoodleRepository doodles, TamagotchiRepository pets, PointService pointService, PetImageStore store,
                             OwnDoodlePainter painter, Clock clock, @Value("${tamagotchi.own-doodle.price:27}") int price) {
         this.doodles = doodles;
@@ -170,6 +182,24 @@ public class OwnDoodleService {
         pet.adoptOwnDoodle(d);
         log.info("나만의 끄적이 - 데려옴: user={}, pet={}, doodle={}", user.getId(), pet.getPublicId(), d.getPublicId());
         return pet;
+    }
+
+    /**
+     * 다 그린 끄적이의 세 단계 옆모습을 그림째로 (BABY · CHILD · ADULT → data URL). 앱이 데려올 때 기기에 넣는다:
+     * 앱이 CDN 에서 직접 받으면 다른 출처라 기기에 넣지 못할 수 있어서 서버가 받아 넘긴다 (원본 밑그림을 주는 것과 같은 길)
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, String> sides(User user, String publicId) {
+        OwnDoodle d = mine(user, publicId);
+        if (!d.isReady()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (String stage : OwnDoodle.STAGES) {
+            String key = d.key(stage);
+            byte[] bytes = fetcher.apply(key);
+            if (bytes == null || bytes.length == 0) throw new CodedException("OWN_DOODLE_IMAGE_MISSING", "그림을 받아 오지 못했어요. 잠시 뒤에 다시 해 주세요.");
+            out.put(stage.toUpperCase(), "data:" + (key.endsWith(".png") ? "image/png" : "image/jpeg") + ";base64," + java.util.Base64.getEncoder().encodeToString(bytes));
+        }
+        return out;
     }
 
     // ── 그리는 쪽(OwnDoodlePainter)이 부른다 ──

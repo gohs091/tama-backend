@@ -223,6 +223,22 @@ class OwnDoodleServiceTest {
     }
 
     @Test
+    @DisplayName("데려올 때 넣을 그림: 다 그린 끄적이의 세 단계 옆모습을 그림째로 준다. 그리는 중 · 남의 것 · 못 받아 온 그림은 거절")
+    void sides() {
+        String id = service.buy(user, SKETCH, "req-0001").id();
+        assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_READY");
+        paintAll(id);
+        assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_IMAGE_MISSING");   // 받아 오는 길이 없다
+        service.useFetcher(key -> key.getBytes());
+        java.util.Map<String, String> sides = service.sides(user, id);
+        assertThat(sides.keySet()).containsExactly("BABY", "CHILD", "ADULT");
+        assertThat(sides.get("CHILD")).startsWith("data:image/png;base64,");
+        assertThat(new String(java.util.Base64.getDecoder().decode(sides.get("ADULT").substring("data:image/png;base64,".length())))).endsWith("/adult.abcd1234.png");
+        User other = User.builder().id(8L).tossUserId("toss_8").build();
+        assertThatThrownBy(() -> service.sides(other, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_FOUND");
+    }
+
+    @Test
     @DisplayName("그림 저장 자리: 뒷모습 · 큰 그림도 끄적이 폴더 아래에 단계 이름으로 놓인다")
     void keys() {
         PetImage png = PetImage.fromBase64(SKETCH);
