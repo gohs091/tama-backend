@@ -80,6 +80,7 @@ jobs:
             DRAFT_ENABLED=${{ vars.DRAFT_ENABLED }}
             DRAFT_RUNS_PER_DAY=${{ vars.DRAFT_RUNS_PER_DAY }}
             INVASION_ENABLED=${{ vars.INVASION_ENABLED }}
+            OWN_DOODLE_ENABLED=${{ vars.OWN_DOODLE_ENABLED }}
             PET_RETOUCH_ENABLED=${{ vars.PET_RETOUCH_ENABLED }}
             PET_RETOUCH_MAX_CELLS=${{ vars.PET_RETOUCH_MAX_CELLS }}
             PUSH_ENABLED=${{ vars.PUSH_ENABLED }}

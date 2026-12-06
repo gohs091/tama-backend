@@ -1,0 +1,49 @@
+package com.tamagochi.tamagochi.controller.owndoodle;
+
+import com.tamagochi.tamagochi.controller.dto.OwnDoodleRequest;
+import com.tamagochi.tamagochi.controller.dto.TamagotchiResponse;
+import com.tamagochi.tamagochi.service.auth.UserIdentity;
+import com.tamagochi.tamagochi.service.owndoodle.OwnDoodleService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 나만의 끄적이: 보관함 · 값을 내고 그리기 · 다시 그리기 · 알에 데려오기.
+ * tamagotchi.own-doodle.enabled 가 켜져 있을 때만 만들어진다 (아니면 404).
+ * 거절: NOT_ENOUGH_RED_INK(붉은 잉크가 모자라다) · OWN_DOODLE_NOT_READY(지금은 그릴 수 없다 · 아직 그리는 중) · OWN_DOODLE_NOT_FOUND · OWN_DOODLE_STUCK(계속 실패)
+ */
+@RestController
+@RequestMapping("/api/own-doodles")
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "tamagotchi.own-doodle.enabled", havingValue = "true")
+public class OwnDoodleController {
+
+    private final OwnDoodleService ownDoodleService;
+    private final UserIdentity userIdentity;
+
+    /** 값 · 지금 살 수 있나 · 내가 그린 끄적이들. 그리는 중이면 앱이 이 주소를 다시 불러 진행을 본다 */
+    @GetMapping("/{tossUserId}")
+    public ResponseEntity<?> shelf(@PathVariable String tossUserId) {
+        return ResponseEntity.ok(ownDoodleService.shelf(userIdentity.resolve(tossUserId)));
+    }
+
+    /** 값을 내고 밑그림에 숨을 불어넣는다 (sketch: 밑그림 base64, requestId: 앱이 만든 요청 id) */
+    @PostMapping("/buy")
+    public ResponseEntity<?> buy(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(ownDoodleService.buy(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getRequestId()));
+    }
+
+    /** 그리다 멈춘 끄적이를 값 없이 다시 그린다 */
+    @PostMapping("/retry")
+    public ResponseEntity<?> retry(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(ownDoodleService.retry(userIdentity.resolve(r.getTossUserId()), r.getId()));
+    }
+
+    /** 그린 끄적이를 지금의 알에 데려온다 (알일 때만). 바뀐 끄적이를 돌려준다 */
+    @PostMapping("/adopt")
+    public ResponseEntity<?> adopt(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(TamagotchiResponse.from(ownDoodleService.adopt(userIdentity.resolve(r.getTossUserId()), r.getId())));
+    }
+}

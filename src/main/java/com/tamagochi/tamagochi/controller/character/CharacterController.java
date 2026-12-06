@@ -227,7 +227,7 @@ public class CharacterController {
     private boolean isStarterPet(String tossUserId) {
         try {
             return tamagotchiRepository.findActiveByUserId(userIdentity.resolve(tossUserId).getId())
-                    .map(com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi::isStarter).orElse(false);
+                    .map(com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi::isReadyMade).orElse(false);   // 스타팅 · 나만의 끄적이: 그림이 이미 다 있다
         } catch (RuntimeException e) {
             return false;
         }

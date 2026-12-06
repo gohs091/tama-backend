@@ -1,0 +1,28 @@
+package com.tamagochi.tamagochi.service.owndoodle;
+
+import java.util.List;
+import java.util.Map;
+
+/** 나만의 끄적이: 앱에 돌려주는 모양과, 그리는 쪽에 넘기는 일감 */
+public final class OwnDoodleViews {
+
+    private OwnDoodleViews() {}
+
+    /** 한 단계의 그림 주소 (없으면 null). facing: 옆모습이 바라보는 쪽 */
+    public record Look(String side, String back, String thumb, String facing) {}
+
+    /**
+     * 그린 끄적이 한 마리. status: PAINTING(그리는 중) · READY(데려갈 수 있다) · FAILED(그리다 멈췄다).
+     * looks: 낙서 · 스케치 · 완성작. painted / total: 그린 그림 수(그리는 중의 진행). canRetry: 값 없이 다시 그릴 수 있다
+     */
+    public record Item(String id, String status, String kind, String sketch, List<Look> looks, int painted, int total, boolean canRetry) {}
+
+    /** price: 붉은 잉크 값. open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터) */
+    public record Shelf(int price, boolean open, List<Item> doodles) {}
+
+    /**
+     * 그릴 일감: 밑그림(sketchKey, 저장소가 꺼져 있으면 sketchData)과 아직 없는 그림 자리(missing).
+     * have: 이미 그린 그림의 키 (다음 단계는 앞 단계의 그림을 보고 그린다). kind: 알아본 이름 (아직이면 null)
+     */
+    public record Job(String publicId, Long userId, String sketchKey, String sketchData, List<String> missing, Map<String, String> have, String kind) {}
+}
