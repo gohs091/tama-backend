@@ -34,10 +34,10 @@ public class InvasionController {
         return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus())));
     }
 
-    /** 응원 시간이 끝났다: 두드린 수(taps)를 알린다 */
+    /** 응원 시간이 끝났다: 두드린 수(taps)와 카드가 터진 때(burstAt, ms)를 알린다 */
     @PostMapping("/finish")
     public ResponseEntity<?> finish(@RequestBody InvasionRequest r) {
-        return ResponseEntity.ok(invasionService.finish(userIdentity.resolve(r.getTossUserId()), r.getTaps() == null ? 0 : r.getTaps()));
+        return ResponseEntity.ok(invasionService.finish(userIdentity.resolve(r.getTossUserId()), r.getTaps() == null ? 0 : r.getTaps(), r.getBurstAt()));
     }
 
     /** 광고를 본 뒤에 부른다 */

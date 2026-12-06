@@ -48,15 +48,25 @@ public final class InvasionRules {
 
     public record Quest(String id, String name, String metric, int arg, int goal, int ink) {}
 
-    /** 응원카드 한 장: 터지면 plus 를 더한다. grade 는 화면의 테두리 색 (c · u · r · sr) */
-    public record Card(String id, String name, int plus, String grade) {}
+    /**
+     * 응원카드 한 장: 터지면 plus 를 더한다. grade 는 화면의 테두리 색 (c · u · r · sr).
+     * kind 는 성질 (fast 빠름 · turn 역전 · heavy 마무리). behind: 터지는 순간 내 기세가 악당보다 낮을 때 더하는 숫자 (역전만 plus 보다 크다).
+     * weight: 게이지에서 차지하는 몫 (무거울수록 많이 두드려야 터진다)
+     */
+    public record Card(String id, String name, int plus, String grade, String kind, int behind, int weight) {}
+
+    /** 성질 하나: 등급의 숫자에 mul 을 곱한다. behindMul 은 밀릴 때의 배수 (없으면 0) */
+    public record Kind(String id, double mul, double behindMul, int weight) {}
+
+    /** 성질의 차례: 카드는 이 차례로 터진다 */
+    public static final List<String> KINDS = List.of("fast", "turn", "heavy");
 
     /** 악당의 카드: 응원 시간이 시작되고 at(ms) 뒤에 쓴다 */
     public record FoeCard(String id, String name, int plus, int at) {}
 
     /**
      * 맞붙을 판의 숫자 (맞서기를 누른 순간 굳힌다: 그 뒤에 진화하거나 패시브를 찍어도 이 판은 그대로다).
-     * stage · foeStage: 서는 모습 (0 ~ 2). cards 는 터지는 순서 (작은 숫자부터: 가장 큰 카드가 마지막 한 방).
+     * stage · foeStage: 서는 모습 (0 ~ 2). cards 는 터지는 순서 (성질 차례 → 작은 숫자부터). fullTaps 는 카드를 다 터뜨리는 데 드는 연타 수.
      * myBase 는 판에 쓰는 내 기본 숫자. fullBase 는 아프지 않았다면의 숫자 (단계 + 소화), sick 이면 myBase 가 그보다 작다
      */
     public record Fight(String deptId, int stage, int foeStage, int myBase, int foeBase, List<Card> cards, List<FoeCard> foeCards, int windowMs, int fullTaps,
@@ -80,7 +90,9 @@ public final class InvasionRules {
     private final double foeAccel, bonusChance, bonusChancePerLate, bonusCardChance;
     private final int bonusFromHour, bonusToHour, bonusInk;
     private final List<StickerTier> bonusTiers;
-    private final int windowMs, fullTaps, maxTapsPerSec;
+    private final int windowMs, tapsBase, maxTapsPerSec;
+    private final double tapsPerWeight;
+    private final Map<String, Kind> kindOf;
     private final int[] myBase, foeGrownAt;
     private final double digestRate, sickMul;
     private final int foeStart, foePerWin, foeMaxCards;
@@ -121,7 +133,21 @@ public final class InvasionRules {
         if (quietFrom < 0 || quietFrom > 23 || quietTo < 0 || quietTo > 23 || quietFrom <= quietTo) throw bad("quiet 는 밤(from) → 다음 날 아침(to) 이어야 해요");
         fightGraceSeconds = positive(root, "fightGraceSeconds");
         windowMs = positive(root, "windowMs");
-        fullTaps = positive(root, "fullTaps");
+        tapsBase = positive(root.path("taps"), "base");
+        tapsPerWeight = root.path("taps").path("perWeight").asDouble(-1);
+        if (tapsPerWeight < 0) throw bad("taps.perWeight 가 이상해요");
+        Map<String, Kind> kinds = new LinkedHashMap<>();
+        for (String id : KINDS) {
+            JsonNode k = root.path("kinds").path(id);
+            Kind kind = new Kind(id, k.path("mul").asDouble(-1), k.path("behindMul").asDouble(0), k.path("weight").asInt(0));
+            if (kind.mul() <= 0 || kind.weight() <= 0 || kind.behindMul() < 0) throw bad("kinds." + id + " 가 이상해요");
+            for (JsonNode c : k.path("cards")) {
+                if (catalog.sticker(c.asText()).isEmpty()) throw bad("kinds." + id + " 에 모르는 카드: " + c.asText());
+                if (kinds.put(c.asText(), kind) != null) throw bad("카드 " + c.asText() + " 가 두 성질에 들어 있어요");
+            }
+        }
+        for (StickerCatalog.Sticker s : catalog.stickers()) if (!kinds.containsKey(s.id())) throw bad("카드 " + s.id() + " 의 성질(kinds)이 없어요");
+        kindOf = Map.copyOf(kinds);
         maxTapsPerSec = positive(root, "maxTapsPerSec");
         myBase = ints(root.path("myBase"));
         if (myBase.length != 3) throw bad("myBase 는 세 단계에 하나씩이어야 해요");
@@ -349,13 +375,25 @@ public final class InvasionRules {
 
     // ── 카드 ──
 
+    /** 내 응원카드: 등급의 숫자에 성질의 배수를 곱한다 */
     public Card card(String id) {
-        return card(id, 1);
+        StickerCatalog.Sticker s = catalog.sticker(id).orElseThrow(() -> bad("모르는 카드: " + id));
+        Kind k = kindOf.get(id);
+        int base = plus.get(s.tier()), p = (int) Math.round(base * k.mul());
+        int behind = k.behindMul() > 0 ? Math.max(p, (int) Math.round(base * k.behindMul())) : p;
+        return new Card(s.id(), s.name(), p, GRADE.get(s.tier()), k.id(), behind, k.weight());
     }
 
-    private Card card(String id, double mul) {
-        StickerCatalog.Sticker s = catalog.sticker(id).orElseThrow(() -> bad("모르는 카드: " + id));
-        return new Card(s.id(), s.name(), (int) Math.round(plus.get(s.tier()) * mul), GRADE.get(s.tier()));
+    /** 그 카드의 성질 (fast · turn · heavy) */
+    public String kind(String id) {
+        Kind k = kindOf.get(id);
+        if (k == null) throw bad("모르는 카드: " + id);
+        return k.id();
+    }
+
+    /** 악당이 쓰는 카드의 숫자: 등급의 숫자 × foeMul (성질은 보지 않는다) */
+    private int foePlus(StickerCatalog.Sticker s) {
+        return (int) Math.round(plus.get(s.tier()) * foeMul);
     }
 
     /** 처음 가진 카드: 앞의 firstCount 장 + 패시브 '준비물' 단계만큼 */
@@ -364,7 +402,8 @@ public final class InvasionRules {
     }
 
     /**
-     * 지켜 낸 뒤 고를 카드: 등급을 하나 굴려 그 등급에서 뽑고, 모자라면 가까운 등급에서 채운다. 몸에 맞고 안 가진 것만.
+     * 지켜 낸 뒤 고를 카드: 등급을 하나 굴리고, 성질마다(빠름 · 역전 · 마무리) 그 등급에서 한 장씩 뽑는다 (그 등급에 없으면 가까운 등급에서).
+     * 숫자가 같은 세 장이 아니라 성질이 다른 세 장이라, 고를 까닭이 있다. 몸에 맞고 안 가진 것만. 더 고를 수 있으면(넓은 눈) 남은 것에서 채운다.
      * 같은 seed 면 같은 카드가 나온다 (고르기 전에 다시 들어와도 같은 세 장)
      */
     public List<String> offer(long seed, String starterId, List<String> owned, Map<String, Integer> passiveLevels) {
@@ -381,16 +420,22 @@ public final class InvasionRules {
         final int at = rolled.ordinal();
         List<StickerTier> near = new ArrayList<>(List.of(TIERS));
         near.sort(Comparator.comparingInt(t -> Math.abs(t.ordinal() - at))); // 같은 거리면 낮은 등급부터 (정렬이 차례를 지킨다)
-        List<String> out = new ArrayList<>();
+        List<String> out = new ArrayList<>(), rest = new ArrayList<>();
+        Set<String> kindsLeft = new HashSet<>(KINDS);
         for (StickerTier t : near) {
             List<String> pool = new ArrayList<>();
             for (StickerCatalog.Sticker s : catalog.stickers()) {
                 if (s.tier() == t && !owned.contains(s.id()) && (s.body() == null || s.body().equals(body))) pool.add(s.id());
             }
             Collections.shuffle(pool, r);
-            out.addAll(pool);
+            for (String id : pool) {
+                if (kindsLeft.remove(kindOf.get(id).id())) out.add(id);
+                else rest.add(id);
+            }
         }
+        out.sort(Comparator.comparingInt(id -> KINDS.indexOf(kindOf.get(id).id()))); // 화면에는 늘 빠름 · 역전 · 마무리 차례로
         int n = offer + level(passiveLevels, "wide");
+        out.addAll(rest);
         return List.copyOf(out.subList(0, Math.min(n, out.size())));
     }
 
@@ -455,13 +500,16 @@ public final class InvasionRules {
         int foeCount = Math.max(0, Math.min(Math.min(foeMaxCards, dept.cards().size()), 1 + wins) - level(passiveLevels, "weak"));
         List<FoeCard> foe = new ArrayList<>();
         for (int i = 0; i < foeCount; i++) {
-            Card c = card(dept.cards().get(i), foeMul);
-            foe.add(new FoeCard(c.id(), c.name(), c.plus(), foeAt(dept.pace(), i, foeCount, window)));
+            StickerCatalog.Sticker c = catalog.sticker(dept.cards().get(i)).orElseThrow();
+            foe.add(new FoeCard(c.id(), c.name(), foePlus(c), foeAt(dept.pace(), i, foeCount, window)));
         }
         List<Card> mine = new ArrayList<>(owned.stream().map(this::card).toList());
-        mine.sort(Comparator.comparingInt(Card::plus)); // 작은 숫자부터 터진다 (같은 숫자는 가진 차례)
+        // 성질 차례로 터진다 (빠름 → 역전 → 마무리), 같은 성질은 작은 숫자부터 (같은 숫자는 가진 차례)
+        mine.sort(Comparator.comparingInt((Card c) -> KINDS.indexOf(c.kind())).thenComparingInt(Card::plus));
+        int weight = mine.stream().mapToInt(Card::weight).sum();
+        int taps = (int) Math.round(tapsBase + tapsPerWeight * weight) - level(passiveLevels, "quick") * quickTaps;
         return new Fight(dept.id(), st, foeStage(wins), power.base(), foeBase(wins),
-                List.copyOf(mine), List.copyOf(foe), window, Math.max(5, fullTaps - level(passiveLevels, "quick") * quickTaps), power.full(), power.sick());
+                List.copyOf(mine), List.copyOf(foe), window, Math.max(5, taps), power.full(), power.sick());
     }
 
     /** 악당이 i 번째(0부터) 카드를 쓰는 때 (응원 시간 안의 ms): 버릇에 따라 초반 · 막판 · 고르게 */
@@ -475,10 +523,23 @@ public final class InvasionRules {
         return (int) Math.round(windowMs * at);
     }
 
-    /** 그만큼 두드렸을 때 터진 내 카드 수 (다 터뜨리는 데 드는 연타 수는 카드가 몇 장이든 같다) */
-    public static int burstCount(int taps, int cards, int fullTaps) {
-        if (cards <= 0) return 0;
-        return (int) Math.min(cards, (long) Math.max(0, taps) * cards / Math.max(1, fullTaps));
+    /** 카드마다 터지는 데 드는 연타 수 (쌓인 값): 게이지(fullTaps)를 카드의 무게대로 나눈다. 마지막 카드는 fullTaps 에서 터진다 */
+    public static int[] thresholds(List<Card> cards, int fullTaps) {
+        int sum = 0, cum = 0, full = Math.max(1, fullTaps);
+        for (Card c : cards) sum += Math.max(1, c.weight());
+        int[] out = new int[cards.size()];
+        for (int i = 0; i < out.length; i++) {
+            cum += Math.max(1, cards.get(i).weight());
+            out[i] = (full * cum + sum - 1) / sum; // 올림
+        }
+        return out;
+    }
+
+    /** 그만큼 두드렸을 때 터진 내 카드 수 */
+    public static int burstCount(int taps, List<Card> cards, int fullTaps) {
+        int n = 0;
+        for (int t : thresholds(cards, fullTaps)) if (t <= taps) n++;
+        return n;
     }
 
     /** 사람이 낼 수 있는 가장 많은 연타: 응원 시간과, 판이 시작된 뒤 흐른 시간(elapsedMs) 가운데 짧은 쪽으로 잰다 */
@@ -487,11 +548,40 @@ public final class InvasionRules {
         return (int) Math.ceil(ms / 1000.0 * maxTapsPerSec);
     }
 
-    /** 판의 끝: 악당은 카드를 다 썼고, 나는 두드린 만큼 터뜨렸다. 같으면 지켜 낸 것 */
+    /** 판의 끝 (카드가 터진 때를 모른다: 역전 카드는 밀릴 때의 숫자를 못 받는다) */
     public static Result result(Fight f, int taps) {
-        int burst = burstCount(taps, f.cards().size(), f.fullTaps());
-        int mine = f.myBase(), foe = f.foeBase();
-        for (int i = 0; i < burst; i++) mine += f.cards().get(i).plus();
+        return result(f, taps, null, 0);
+    }
+
+    /** 판의 끝. burstAt: 내 카드가 터진 때 (응원 시간이 시작된 뒤의 ms, 터진 차례대로). 앱이 알려 준 것을 사람이 낼 수 있는 빠르기로 걸러 쓴다 */
+    public Result result(Fight f, int taps, List<Integer> burstAt) {
+        return result(f, taps, burstAt, maxTapsPerSec);
+    }
+
+    /**
+     * 판의 끝: 악당은 카드를 다 썼고, 나는 두드린 만큼 터뜨렸다. 같으면 지켜 낸 것.
+     * 역전 카드는 터진 그때 내 기세가 악당(그때까지 쓴 카드만)보다 낮으면 behind 를 더한다. 터진 때가 없거나 말이 안 되면(순서가 거꾸로 · 응원 시간 밖 ·
+     * 사람이 낼 수 없는 빠르기) 그 카드는 plus 만 더한다
+     */
+    static Result result(Fight f, int taps, List<Integer> burstAt, int maxTapsPerSec) {
+        int[] need = thresholds(f.cards(), f.fullTaps());
+        int burst = 0;
+        while (burst < need.length && need[burst] <= taps) burst++;
+        int mine = f.myBase(), last = 0;
+        for (int i = 0; i < burst; i++) {
+            Card c = f.cards().get(i);
+            Integer at = burstAt != null && i < burstAt.size() ? burstAt.get(i) : null;
+            boolean timed = at != null && maxTapsPerSec > 0 && at >= last && at <= f.windowMs() && (long) at * maxTapsPerSec >= (need[i] - 1) * 1000L;
+            if (timed) last = at;
+            int gain = c.plus();
+            if (timed && c.behind() > c.plus()) {
+                int foeNow = f.foeBase();
+                for (FoeCard x : f.foeCards()) if (x.at() <= at) foeNow += x.plus();
+                if (mine < foeNow) gain = c.behind();
+            }
+            mine += gain;
+        }
+        int foe = f.foeBase();
         for (FoeCard c : f.foeCards()) foe += c.plus();
         return new Result(burst, mine, foe, mine >= foe);
     }

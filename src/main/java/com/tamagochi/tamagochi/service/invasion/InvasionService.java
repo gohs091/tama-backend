@@ -139,8 +139,13 @@ public class InvasionService {
 
     /** 응원 시간이 끝났다: 두드린 수로 결과를 정한다. 열린 판이 없으면 지금 상태만 돌려준다 */
     public Home finish(User user, int taps) {
+        return finish(user, taps, null);
+    }
+
+    /** burstAt: 내 카드가 터진 때 (응원 시간이 시작된 뒤의 ms, 터진 차례대로. 없어도 된다: 역전 카드가 밀릴 때의 숫자를 못 받을 뿐이다) */
+    public Home finish(User user, int taps, List<Integer> burstAt) {
         return locked(user, (s, pet, now) -> {
-            ResultView result = s.isFighting() ? settle(s, pet, taps, now) : null;
+            ResultView result = s.isFighting() ? settle(s, pet, taps, burstAt, now) : null;
             return view(s, pet, now, result == null ? 0 : result.ink(), result);
         });
     }
@@ -292,7 +297,7 @@ public class InvasionService {
         if (s.getNextAt() == null) s.schedule(nextAfter(now), now);
         if (s.isFighting() && s.getFightStartedAt().plusSeconds(rules.fightGraceSeconds()).isBefore(now)) {
             log.info("침공 판을 끝내지 않고 나갔다 - user={}: 한 번도 안 두드린 것으로 결판", s.getUserId());
-            settle(s, pet, 0, now);
+            settle(s, pet, 0, null, now);
         }
         // 덤 침공은 날마다 한 번 굴린다 (어제 것은 사라진다). 맞서는 중인 판은 건드리지 않는다
         LocalDate today = now.toLocalDate();
@@ -314,10 +319,10 @@ public class InvasionService {
     }
 
     /** 열린 판을 끝낸다: 두드린 수를 사람이 낼 수 있는 만큼으로 깎아 결과를 정한다 */
-    private ResultView settle(InvasionState s, Tamagotchi pet, int taps, LocalDateTime now) {
+    private ResultView settle(InvasionState s, Tamagotchi pet, int taps, List<Integer> burstAt, LocalDateTime now) {
         InvasionRules.Fight f = read(s.getFightJson());
         long elapsed = Duration.between(s.getFightStartedAt(), now).toMillis();
-        InvasionRules.Result r = InvasionRules.result(f, Math.max(0, Math.min(rules.tapCap(f, elapsed), taps)));
+        InvasionRules.Result r = rules.result(f, Math.max(0, Math.min(rules.tapCap(f, elapsed), taps)), burstAt);
         Map<String, Integer> levels = s.passiveLevels();
         long seed = s.getUserId() * 1_000_003L + s.getRuns() * 10_007L + s.getWins() * 101L + s.getFights() + 7701;
         if (s.isBonusFight()) {

@@ -57,25 +57,57 @@ class InvasionRulesTest {
     }
 
     @Test
-    @DisplayName("연타: 다 터뜨리는 데 드는 수는 카드가 몇 장이든 같고, 두드린 만큼 차례로 터진다. 숫자 = 기본 + 터진 카드, 같으면 지켜 낸 것")
+    @DisplayName("연타: 게이지를 카드의 무게대로 나눠 성질 차례로 터진다 (빠름 1 · 역전 2 · 마무리 3). 숫자 = 기본 + 터진 카드, 같으면 지켜 낸 것")
     void cheerMath() {
-        assertThat(List.of(0, 12, 13, 24, 25, 99).stream().map(t -> InvasionRules.burstCount(t, 2, 25)).toList()).containsExactly(0, 0, 1, 1, 2, 2);
-        assertThat(List.of(0, 4, 5, 24, 25).stream().map(t -> InvasionRules.burstCount(t, 5, 25)).toList()).containsExactly(0, 0, 1, 4, 5);
-        assertThat(InvasionRules.burstCount(99, 0, 25)).isZero();
-        assertThat(InvasionRules.burstCount(-3, 2, 25)).isZero();
-
-        // 낙서 · 처음 두 장(검기 +8 · 버티기 +16)으로 영업부 인턴(26 + 거인 사냥 22 × 0.5)을 만난다
+        // 낙서 · 처음 두 장(검기: 빠름 +7 · 버티기: 역전 +11, 밀릴 때 +22)으로 영업부 인턴(26 + 거인 사냥 22 × 0.5)을 만난다
         Fight f = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of());
         assertThat(f.myBase()).isEqualTo(30);
         assertThat(f.foeBase()).isEqualTo(26);
-        assertThat(f.cards()).extracting(InvasionRules.Card::plus).containsExactly(8, 16);   // 작은 숫자부터 터진다
-        assertThat(f.foeCards()).extracting(InvasionRules.FoeCard::plus).containsExactly(11);
+        assertThat(f.cards()).extracting(InvasionRules.Card::id, InvasionRules.Card::kind, InvasionRules.Card::plus, InvasionRules.Card::behind, InvasionRules.Card::weight)
+                .containsExactly(org.assertj.core.api.Assertions.tuple("blade", "fast", 7, 7, 1), org.assertj.core.api.Assertions.tuple("hold", "turn", 11, 22, 2));
+        assertThat(f.fullTaps()).isEqualTo(18);   // 13 + 1.5 × 무게 3 (반올림)
+        assertThat(InvasionRules.thresholds(f.cards(), f.fullTaps())).containsExactly(6, 18);
+        assertThat(List.of(-3, 0, 5, 6, 17, 18, 99).stream().map(t -> InvasionRules.burstCount(t, f.cards(), f.fullTaps())).toList()).containsExactly(0, 0, 0, 1, 1, 2, 2);
+        assertThat(InvasionRules.burstCount(99, List.of(), 13)).isZero();
+        assertThat(f.foeCards()).extracting(InvasionRules.FoeCard::plus, InvasionRules.FoeCard::at).containsExactly(org.assertj.core.api.Assertions.tuple(11, 1740));
         assertThat(InvasionRules.result(f, 0)).isEqualTo(new InvasionRules.Result(0, 30, 37, false));
-        assertThat(InvasionRules.result(f, 13)).isEqualTo(new InvasionRules.Result(1, 38, 37, true));
-        assertThat(InvasionRules.result(f, 99)).isEqualTo(new InvasionRules.Result(2, 54, 37, true));
+        assertThat(InvasionRules.result(f, 6)).isEqualTo(new InvasionRules.Result(1, 37, 37, true));     // 첫 침공은 한 장만 터뜨려도 지켜 낸다
+        assertThat(InvasionRules.result(f, 99)).isEqualTo(new InvasionRules.Result(2, 48, 37, true));
         // 같으면 지켜 낸 것
         Fight tie = new Fight("sales", 0, 0, 37, 26, List.of(), f.foeCards(), 6000, 25, 37, false);
         assertThat(InvasionRules.result(tie, 0).won()).isTrue();
+        // 가진 카드가 무거울수록 다 터뜨리는 데 드는 연타가 는다. 마무리 카드는 맨 끝에서 터진다
+        Fight heavy = RULES.fight(dept("sales"), 0, 0, List.of("sip", "blade", "hold", "sameInk"), Map.of());
+        assertThat(heavy.cards()).extracting(InvasionRules.Card::id).containsExactly("blade", "hold", "sip", "sameInk");   // 빠름 → 역전 → 마무리(작은 숫자부터)
+        assertThat(heavy.cards()).extracting(InvasionRules.Card::plus).containsExactly(7, 11, 10, 21);
+        assertThat(heavy.fullTaps()).isEqualTo(27);   // 13 + 1.5 × 무게 9 (반올림)
+        assertThat(InvasionRules.thresholds(heavy.cards(), heavy.fullTaps())).containsExactly(3, 9, 18, 27);
+    }
+
+    @Test
+    @DisplayName("역전 카드: 터진 그때 내 기세가 악당보다 낮으면 큰 숫자를 더한다. 터진 때가 없거나 말이 안 되면 작은 숫자만")
+    void turnCard() {
+        // 버티기(역전 +11, 밀릴 때 +22) 한 장으로 영업부 인턴을 만난다: 30 대 26 으로 시작하고, 악당 카드(+11)는 1.74초에 터진다
+        Fight f = RULES.fight(dept("sales"), 0, 0, List.of("hold"), Map.of());
+        assertThat(f.fullTaps()).isEqualTo(16);   // 13 + 1.5 × 무게 2
+        // 악당이 카드를 쓴 뒤에 터졌다: 30 대 37 로 밀리는 중이라 +22
+        assertThat(RULES.result(f, 16, List.of(3000))).isEqualTo(new InvasionRules.Result(1, 52, 37, true));
+        // 악당이 카드를 쓰기 전에 터졌다: 30 대 26 으로 앞서는 중이라 +11
+        assertThat(RULES.result(f, 16, List.of(1500))).isEqualTo(new InvasionRules.Result(1, 41, 37, true));
+        // 터진 때를 안 알려 줬다 · 응원 시간 밖: 작은 숫자만
+        assertThat(RULES.result(f, 16, null).myPow()).isEqualTo(41);
+        assertThat(RULES.result(f, 16, List.of()).myPow()).isEqualTo(41);
+        assertThat(RULES.result(f, 16, List.of(7000)).myPow()).isEqualTo(41);
+        assertThat(InvasionRules.result(f, 16).myPow()).isEqualTo(41);
+        // 두드린 수가 모자라면 터진 때를 보내도 터지지 않는다
+        assertThat(RULES.result(f, 15, List.of(3000))).isEqualTo(new InvasionRules.Result(0, 30, 37, false));
+        // 처음부터 밀리는 판(대리 47 대 낙서 30, 검기 +7 을 터뜨려도 밀린다): 순서가 거꾸로이거나 사람이 낼 수 없는 빠르기(18번째 연타가 0.5초에)면 인정하지 않는다. 0.9초면 된다(초당 20번)
+        Fight behind = RULES.fight(dept("sales"), 0, 2, FIRST, Map.of());
+        assertThat(behind.foeBase()).isEqualTo(47);
+        assertThat(RULES.result(behind, 18, List.of(2000, 3000)).myPow()).isEqualTo(30 + 7 + 22);
+        assertThat(RULES.result(behind, 18, List.of(3000, 2000)).myPow()).isEqualTo(30 + 7 + 11);
+        assertThat(RULES.result(behind, 18, List.of(100, 500)).myPow()).isEqualTo(30 + 7 + 11);
+        assertThat(RULES.result(behind, 18, List.of(100, 900)).myPow()).isEqualTo(30 + 7 + 22);
     }
 
     @Test
@@ -160,10 +192,17 @@ class InvasionRulesTest {
     }
 
     @Test
-    @DisplayName("고를 카드: 안 가진 것 세 장(넓은 눈이면 네 장) · 몸에 맞는 것만 · 같은 씨앗이면 같은 카드 · 행운은 흔한 등급을 줄인다")
+    @DisplayName("고를 카드: 성질이 다른 세 장(빠름 · 역전 · 마무리, 넓은 눈이면 한 장 더) · 안 가진 것 · 몸에 맞는 것만 · 같은 씨앗이면 같은 카드 · 행운은 흔한 등급을 줄인다")
     void offer() {
         List<String> three = RULES.offer(1, "rabbit", FIRST, Map.of());
         assertThat(three).hasSize(3).doesNotHaveDuplicates().doesNotContainAnyElementsOf(FIRST);
+        for (long seed = 0; seed < 200; seed++) {
+            assertThat(RULES.offer(seed, "rabbit", FIRST, Map.of())).extracting(RULES::kind).as("씨앗 %d", seed).containsExactly("fast", "turn", "heavy");
+            assertThat(RULES.offer(seed, "tiger", List.of(), Map.of())).extracting(RULES::kind).containsExactly("fast", "turn", "heavy");
+        }
+        // 한 성질을 거의 다 가졌어도(빠름은 몸에 맞는 것이 가장 적다) 세 장이 나온다
+        List<String> fastOwned = List.of("scribble", "skB", "blade", "stC", "shadow", "confuse", "dash", "shortcut");
+        assertThat(RULES.offer(3, "rabbit", fastOwned, Map.of())).extracting(RULES::kind).containsExactly("fast", "turn", "heavy");   // 남은 빠름: 소환
         assertThat(RULES.offer(1, "rabbit", FIRST, Map.of())).isEqualTo(three);
         assertThat(RULES.offer(1, "rabbit", FIRST, Map.of("wide", 1))).hasSize(4);
         for (long seed = 0; seed < 200; seed++) {
@@ -260,7 +299,7 @@ class InvasionRulesTest {
                 Fight f = RULES.fight(RULES.dept(1L, 1, wins), stage, wins, deck.subList(0, Math.min(8, 2 + wins)), Map.of());
                 Integer need = null;
                 for (int j = 0; j <= f.cards().size() && need == null; j++) {
-                    if (InvasionRules.result(f, (int) Math.ceil(j * f.fullTaps() / (double) Math.max(1, f.cards().size()))).won()) need = j;
+                    if (InvasionRules.result(f, j == 0 ? 0 : InvasionRules.thresholds(f.cards(), f.fullTaps())[j - 1]).won()) need = j;
                 }
                 InvasionRules.Result none = InvasionRules.result(f, 0), all = InvasionRules.result(f, 999);
                 rows.add("단계 " + stage + " · " + RULES.dept(f.deptId()).name() + " " + RULES.rank(wins) + ": 응원 없이 " + none.myPow() + " 대 " + none.foePow()

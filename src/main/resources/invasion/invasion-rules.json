@@ -8,12 +8,19 @@
   "quiet": {"from": 23, "to": 8},
   "fightGraceSeconds": 120,
 
-  "_cheer": "windowMs: 응원 시간. fullTaps: 내 카드를 다 터뜨리는 데 드는 연타 수(카드가 몇 장이든 같다). maxTapsPerSec: 사람이 낼 수 있는 가장 빠른 연타(이보다 많이 온 것은 깎는다)",
+  "_cheer": "windowMs: 응원 시간. taps: 내 카드를 다 터뜨리는 데 드는 연타 수 = base + perWeight × 가진 카드의 무게 합(반올림. 처음 두 장은 18번, 여덟 장이면 37번쯤). maxTapsPerSec: 사람이 낼 수 있는 가장 빠른 연타(이보다 많이 온 것은 깎는다)",
   "windowMs": 6000,
-  "fullTaps": 25,
+  "taps": {"base": 13, "perWeight": 1.5},
   "maxTapsPerSec": 20,
 
-  "_numbers": "myBase: 내 기본 숫자 [낙서, 스케치, 완성작]. foeBase: 악당의 기본 숫자 = start + perWin × 지켜 낸 횟수 + accel × 지켜 낸 횟수²(끝이 없고 갈수록 가파르다: 가장 잘 돌본 끄적이가 한 달쯤 버티게 맞춘 값. 주인: 길어도 한 달). plus: 응원카드가 터질 때 더하는 숫자(등급별). foeMul: 악당 카드는 이만큼만 더한다. foeGrownAt: 지켜 낸 횟수가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다",
+  "_kinds": "응원카드의 성질 (2026-12-06 주인: 카드에 터지는 조건을 붙인다, 숫자가 클수록 까다롭게). 카드는 성질 차례(fast → turn → heavy)로 터지고, 게이지에서 차지하는 몫은 weight 다. mul: 등급의 숫자(plus)에 곱한다. fast 빠름: 숫자는 작지만 연타 몇 번이면 터진다. turn 역전: 터지는 순간 내 기세가 악당보다 낮으면 behindMul, 아니면 mul. heavy 마무리: 숫자는 크지만 게이지 끝에서 터진다. 카드 목록(duel/stickers.json)의 카드는 모두 어느 한 성질에 들어 있어야 한다",
+  "kinds": {
+    "fast": {"mul": 0.9, "weight": 1, "cards": ["scribble", "skB", "blade", "stC", "shadow", "confuse", "slide", "dash", "tool", "shortcut", "glide", "summon"]},
+    "turn": {"mul": 0.7, "behindMul": 1.4, "weight": 2, "cards": ["lastStand", "skC", "stA", "border", "eraser", "ice", "push", "hold", "bet", "mirror", "giant"]},
+    "heavy": {"mul": 1.3, "weight": 3, "cards": ["skA", "poison", "sip", "stB", "rust", "collector", "roar", "sameInk", "curse", "triple", "nemesis"]}
+  },
+
+  "_numbers": "myBase: 내 기본 숫자 [낙서, 스케치, 완성작]. foeBase: 악당의 기본 숫자 = start + perWin × 지켜 낸 횟수 + accel × 지켜 낸 횟수²(끝이 없고 갈수록 가파르다: 가장 잘 돌본 끄적이가 한 달쯤 버티게 맞춘 값. 주인: 길어도 한 달). plus: 응원카드가 터질 때 더하는 숫자(등급별. 내 카드는 여기에 성질의 mul 을 곱한다). foeMul: 악당 카드는 이만큼만 더한다(성질은 보지 않는다). foeGrownAt: 지켜 낸 횟수가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다",
   "myBase": [30, 55, 85],
   "_care": "돌봄이 숫자가 되는 곳 (2026-12-04 주인: 소화시킬수록 강해진다 · 아프면 아쉽다). digestRate: 소화한 양 1마다 기본 숫자에 더하는 값 (포만감은 8분에 1 줄어든다: 하루 내내 배가 차 있으면 180). sickMul: 아플 때(낫는 중 포함) 기본 숫자(단계 + 소화)에 곱한다. 병의 조건은 SickRules",
   "digestRate": 0.06,
@@ -26,7 +33,7 @@
   "foeMul": 0.5,
   "foeGrownAt": [1, 3],
 
-  "_cards": "firstCards: 처음 가진 응원카드(앞의 firstCount 장. 패시브 '준비물'이 뒤의 것을 차례로 더 준다). maxCards: 가질 수 있는 수(넘으면 가장 오래된 것이 빠진다). offer: 지켜 낸 뒤 고를 카드 수. tierOdds: 고를 카드의 등급. luckShift: 패시브 '행운' 한 단계마다 등급 확률이 움직이는 폭. starterBody: 스타팅의 몸(몸 전용 카드를 거른다)",
+  "_cards": "firstCards: 처음 가진 응원카드(앞의 firstCount 장. 패시브 '준비물'이 뒤의 것을 차례로 더 준다). maxCards: 가질 수 있는 수(넘으면 가장 오래된 것이 빠진다). offer: 지켜 낸 뒤 고를 카드 수(성질마다 한 장씩: 빠름 · 역전 · 마무리). tierOdds: 고를 카드의 등급(세 장이 같은 등급). luckShift: 패시브 '행운' 한 단계마다 등급 확률이 움직이는 폭. starterBody: 스타팅의 몸(몸 전용 카드를 거른다)",
   "firstCards": ["blade", "hold", "shadow", "sip", "sameInk"],
   "firstCount": 2,
   "maxCards": 8,
@@ -50,7 +57,7 @@
   "_stars": "잡혀갈 때 받는 별 = base + perWin × 지켜 낸 횟수 + (완성작이면 adult) + 패시브 '별 모으기' 단계",
   "stars": {"base": 1, "perWin": 1, "adult": 1},
 
-  "_passives": "패시브: 잡혀갈 때 받은 별로 찍어 두면 다음 끄적이부터 계속 이어진다. 같은 branch 안에서는 적힌 순서대로 이어진다(앞의 것을 한 단계라도 배워야 다음이 열린다). costs 는 단계마다 드는 별. 이름 · 설명 글은 앱(src/invasion/passives.ts)에 있다: id · costs 를 바꾸면 앱도 같이 바꾼다. passiveValue: tough 는 응원 시간 +ms, vigor 는 기본 숫자 +%, quick 은 다 터뜨리는 데 드는 연타 -번, late 는 덤 침공이 올 확률 +(bonus.chancePerLate, 침공이 하루 한 번으로 바뀌며 뜻이 바뀌었다) (모두 단계 하나마다). kit 은 처음 카드 +1장, luck 은 luckShift, wide 는 고를 카드 +1장, star 는 별 +1개, weak 는 악당 카드 -1장",
+  "_passives": "패시브: 잡혀갈 때 받은 별로 찍어 두면 다음 끄적이부터 계속 이어진다. 같은 branch 안에서는 적힌 순서대로 이어진다(앞의 것을 한 단계라도 배워야 다음이 열린다). costs 는 단계마다 드는 별. 이름 · 설명 글은 앱(src/invasion/passives.ts)에 있다: id · costs 를 바꾸면 앱도 같이 바꾼다. passiveValue: tough 는 응원 시간 +ms, vigor 는 기본 숫자 +%, quick 은 다 터뜨리는 데 드는 연타 -번(5번 아래로는 안 내려간다), late 는 덤 침공이 올 확률 +(bonus.chancePerLate, 침공이 하루 한 번으로 바뀌며 뜻이 바뀌었다) (모두 단계 하나마다). kit 은 처음 카드 +1장, luck 은 luckShift, wide 는 고를 카드 +1장, star 는 별 +1개, weak 는 악당 카드 -1장",
   "passives": [
     {"id": "tough", "branch": "body", "costs": [1, 1, 2, 2, 3]},
     {"id": "vigor", "branch": "body", "costs": [1, 1, 2, 2, 3]},

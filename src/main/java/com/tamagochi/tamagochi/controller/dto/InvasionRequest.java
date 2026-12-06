@@ -12,6 +12,8 @@ public class InvasionRequest {
     private String tossUserId;
     /** 끝내기: 응원 시간 동안 두드린 수 */
     private Integer taps;
+    /** 끝내기: 내 카드가 터진 때 (응원 시간이 시작된 뒤의 ms, 터진 차례대로) */
+    private java.util.List<Integer> burstAt;
     /** 고르기: 가질 응원카드 id */
     private String card;
     /** 다시 시작: 스타팅 끄적이 id */
