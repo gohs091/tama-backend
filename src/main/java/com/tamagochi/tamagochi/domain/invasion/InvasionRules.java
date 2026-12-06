@@ -9,7 +9,9 @@ import com.tamagochi.tamagochi.domain.sticker.StickerTier;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -73,7 +75,11 @@ public final class InvasionRules {
     public record Result(int burst, int myPow, int foePow, boolean won) {}
 
     private final StickerCatalog catalog;
-    private final int intervalSeconds, soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds;
+    private final LocalTime dailyAt;
+    private final int soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds;
+    private final double foeAccel, bonusChance, bonusChancePerLate, bonusCardChance;
+    private final int bonusFromHour, bonusToHour, bonusInk;
+    private final List<StickerTier> bonusTiers;
     private final int windowMs, fullTaps, maxTapsPerSec;
     private final int[] myBase, foeGrownAt;
     private final double digestRate, sickMul;
@@ -103,7 +109,11 @@ public final class InvasionRules {
     /** 깨진 값은 예외를 던진다 */
     public InvasionRules(JsonNode root, StickerCatalog catalog) {
         this.catalog = catalog;
-        intervalSeconds = positive(root, "intervalSeconds");
+        try {
+            dailyAt = LocalTime.parse(root.path("dailyAt").asText());
+        } catch (RuntimeException e) {
+            throw bad("dailyAt 은 20:00 꼴이어야 해요");
+        }
         soonSeconds = positive(root, "soonSeconds");
         postponeSeconds = positive(root, "postponeSeconds");
         quietFrom = root.path("quiet").path("from").asInt(-1);
@@ -120,7 +130,19 @@ public final class InvasionRules {
         if (digestRate < 0 || sickMul <= 0 || sickMul > 1) throw bad("digestRate · sickMul 이 이상해요");
         foeStart = root.path("foeBase").path("start").asInt(-1);
         foePerWin = root.path("foeBase").path("perWin").asInt(-1);
-        if (foeStart < 0 || foePerWin < 0) throw bad("foeBase 가 이상해요");
+        foeAccel = root.path("foeBase").path("accel").asDouble(0);
+        if (foeStart < 0 || foePerWin < 0 || foeAccel < 0) throw bad("foeBase 가 이상해요");
+        JsonNode bn = root.path("bonus");
+        bonusChance = bn.path("chance").asDouble(-1);
+        bonusChancePerLate = bn.path("chancePerLate").asDouble(0);
+        bonusFromHour = bn.path("fromHour").asInt(-1);
+        bonusToHour = bn.path("toHour").asInt(-1);
+        bonusInk = bn.path("ink").asInt(-1);
+        bonusCardChance = bn.path("cardChance").asDouble(-1);
+        bonusTiers = new ArrayList<>();
+        for (JsonNode t : bn.path("cardTiers")) bonusTiers.add(StickerTier.valueOf(t.asText()));
+        if (bonusChance < 0 || bonusChance > 1 || bonusFromHour < 0 || bonusToHour > 24 || bonusFromHour >= bonusToHour || bonusInk < 0 || bonusCardChance < 0 || bonusCardChance > 1 || bonusTiers.isEmpty())
+            throw bad("bonus 가 이상해요");
         foeGrownAt = ints(root.path("foeGrownAt"));
         if (foeGrownAt.length != 2 || foeGrownAt[0] > foeGrownAt[1]) throw bad("foeGrownAt 은 [스케치, 완성작] 두 칸이어야 해요");
         plus = new EnumMap<>(StickerTier.class);
@@ -240,10 +262,50 @@ public final class InvasionRules {
         return new PassiveRule(costs, toughMs, vigorPct, quickTaps, latePct, firstCount);
     }
 
-    /** 다음 침공까지 (초). 패시브 '늦은 침공' 만큼 늦어진다. intervalSeconds 가 0 보다 크면 표 대신 그 값을 쓴다 (로컬에서 짧게 돌려 볼 때) */
-    public long waitSeconds(Map<String, Integer> passiveLevels, int intervalOverride) {
-        int base = intervalOverride > 0 ? intervalOverride : intervalSeconds;
-        return Math.round(base * (1 + level(passiveLevels, "late") * latePct / 100.0));
+    /**
+     * 다음 침공 시각. 하루에 한 번, dailyAt 에 온다: 지금부터 soonSeconds 넘게 남은 가장 가까운 dailyAt
+     * (7시 50분에 막 깨어난 끄적이에게 10분 뒤에 쳐들어오지 않게: 그런 날은 내일 온다).
+     * intervalSeconds 가 0 보다 크면 그만큼 뒤에 온다 (로컬 · 테스트에서 짧게 돌려 볼 때. 밤에 걸리면 아침으로 민다)
+     */
+    public LocalDateTime nextInvasion(LocalDateTime now, int intervalSeconds) {
+        if (intervalSeconds > 0) return afterQuiet(now.plusSeconds(intervalSeconds));
+        LocalDateTime at = now.toLocalDate().atTime(dailyAt);
+        return at.isAfter(now.plusSeconds(soonSeconds)) ? at : at.plusDays(1);
+    }
+
+    /** 덤 침공이 그날 오는 시각 (안 오는 날은 null). 같은 사람 · 같은 날이면 같은 답 */
+    public LocalDateTime bonusAt(long userId, LocalDate day, Map<String, Integer> passiveLevels) {
+        Random r = new Random(mix(userId, day.toEpochDay(), 4242, 0));
+        if (r.nextDouble() >= bonusChance + bonusChancePerLate * level(passiveLevels, "late")) return null;
+        return day.atTime(bonusFromHour, 0).plusMinutes(r.nextInt((bonusToHour - bonusFromHour) * 60));
+    }
+
+    /** 덤 침공에 오는 부서 (그날의 것) */
+    public Dept bonusDept(long userId, LocalDate day) {
+        return depts.get(new Random(mix(userId, day.toEpochDay(), 4243, 0)).nextInt(depts.size()));
+    }
+
+    public int bonusInk() { return bonusInk; }
+
+    /**
+     * 덤 침공을 이겼을 때 고를 높은 등급 카드 (없으면 빈 목록: 이번에는 잉크만). cardChance 로 열리고, 높은 등급에서만 뽑는다. 몸에 맞고 안 가진 것만
+     */
+    public List<String> bonusOffer(long seed, String starterId, List<String> owned, Map<String, Integer> passiveLevels) {
+        Random r = new Random(mix(seed, 909, 0, 0));
+        if (r.nextDouble() >= bonusCardChance) return List.of();
+        String body = starterBody.get(starterId);
+        List<String> pool = new ArrayList<>();
+        for (StickerCatalog.Sticker s : catalog.stickers()) {
+            if (bonusTiers.contains(s.tier()) && !owned.contains(s.id()) && (s.body() == null || s.body().equals(body))) pool.add(s.id());
+        }
+        Collections.shuffle(pool, r);
+        return List.copyOf(pool.subList(0, Math.min(offer + level(passiveLevels, "wide"), pool.size())));
+    }
+
+    /** 악당의 기본 숫자: 지켜 낼수록 세지고, 갈수록 가파르다 */
+    public int foeBase(int wins) {
+        int w = Math.max(0, wins);
+        return foeStart + (int) Math.round(foePerWin * w + foeAccel * w * w);
     }
 
     /**
@@ -398,7 +460,7 @@ public final class InvasionRules {
         }
         List<Card> mine = new ArrayList<>(owned.stream().map(this::card).toList());
         mine.sort(Comparator.comparingInt(Card::plus)); // 작은 숫자부터 터진다 (같은 숫자는 가진 차례)
-        return new Fight(dept.id(), st, foeStage(wins), power.base(), foeStart + foePerWin * wins,
+        return new Fight(dept.id(), st, foeStage(wins), power.base(), foeBase(wins),
                 List.copyOf(mine), List.copyOf(foe), window, Math.max(5, fullTaps - level(passiveLevels, "quick") * quickTaps), power.full(), power.sick());
     }
 

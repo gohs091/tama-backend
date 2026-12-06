@@ -12,6 +12,8 @@ spring:
 tamagotchi:
   auth:
     enabled: true
+  invasion:
+    interval-seconds: 7200   # 침공 테스트의 대부분은 2시간 간격으로 돈다 (시계를 옮기기 쉽게). 하루 한 번(운영)은 그 테스트가 useInterval(0) 으로 켠다
   duel:
     league-sweep-initial-ms: 86400000   # 매일 대회의 30초 점검: 테스트는 시계를 옮겨 가며 직접 부른다. 뒤에서 먼저 돌지 않게 첫 실행을 멀리 미룬다
 # 테스트는 시계를 옮겨 가며 원정 만료를 직접 부른다. 뒤에서 도는 스케줄러가 먼저 접어 버리지 않게 첫 실행을 멀리 미룬다
