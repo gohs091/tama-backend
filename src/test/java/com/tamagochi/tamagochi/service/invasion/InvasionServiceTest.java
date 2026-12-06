@@ -70,6 +70,7 @@ class InvasionServiceTest {
 
     private final EconomyTestClock clock = new EconomyTestClock();
     private Clock before;
+    private int intervalBefore;
     /** 다 터뜨리고도 남는 연타 수 */
     private static final int MASH = 99;
 
@@ -80,6 +81,7 @@ class InvasionServiceTest {
         when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         before = service.clock();
+        intervalBefore = service.interval();   // 테스트 설정은 2시간 간격. 하루 한 번을 보는 테스트만 0 으로 바꾼다
         service.useClock(clock);
         clock.setKst("2026-12-04T10:00:00");   // 낮 (밤에 걸리지 않게)
     }
@@ -87,6 +89,7 @@ class InvasionServiceTest {
     @AfterEach
     void restoreClock() {
         service.useClock(before);
+        service.useInterval(intervalBefore);
     }
 
     private User starter(String tag, EvolutionStage stage, String starterId) {
@@ -334,16 +337,16 @@ class InvasionServiceTest {
     }
 
     @Test
-    @DisplayName("돌봄이 숫자가 된다: 소화한 양이 기본 숫자에 더해지고, 아프면 절반 · 알약으로 파워를 올리면 낫는 중(여전히 절반) · 판의 숫자는 맞설 때 굳는다")
+    @DisplayName("돌봄이 숫자가 된다: 소화한 양이 기본 숫자에 더해지고, 아프면 0.7배 · 알약으로 파워를 올리면 낫는 중(여전히 0.7배) · 판의 숫자는 맞설 때 굳는다")
     void careCounts() {
         User u = starter("care", EvolutionStage.BABY, "rabbit");
         Home h = service.devCondition(u, 100, 60);
-        assertThat(h.power()).isEqualTo(new InvasionViews.PowerView(30, 40, 70, 70, "none", 0));
+        assertThat(h.power()).isEqualTo(new InvasionViews.PowerView(30, 6, 36, 36, "none", 0));
 
         Home ill = service.devCondition(u, null, 10);
-        assertThat(ill.power()).isEqualTo(new InvasionViews.PowerView(30, 40, 70, 35, "sick", 0));
+        assertThat(ill.power()).isEqualTo(new InvasionViews.PowerView(30, 6, 36, 25, "sick", 0));
         Home mend = service.devCondition(u, null, 45);
-        assertThat(mend.power()).isEqualTo(new InvasionViews.PowerView(30, 40, 70, 35, "mend", 3600));
+        assertThat(mend.power()).isEqualTo(new InvasionViews.PowerView(30, 6, 36, 25, "mend", 3600));
         clock.plusSeconds(600);
         assertThat(service.home(u).power().mendLeftSeconds()).isEqualTo(3000);
 
@@ -351,13 +354,106 @@ class InvasionServiceTest {
         assertThat(service.home(u).power().sick()).isEqualTo("none");
         service.devCondition(u, null, 10);             // 다시 아픈 채로 침공을 맞는다
         Fight f = service.fight(u);
-        assertThat(f.base()).containsExactly(35, 26);
+        assertThat(f.base()).containsExactly(25, 26);
         assertThat(f.sick()).isTrue();
-        assertThat(f.fullBase()).isEqualTo(70);
+        assertThat(f.fullBase()).isEqualTo(36);
         service.devCondition(u, 500, 100);             // 맞선 뒤에 바뀐 것은 이 판에 들어가지 않는다
-        assertThat(service.fight(u).base()).containsExactly(35, 26);
+        assertThat(service.fight(u).base()).containsExactly(25, 26);
         clock.plusSeconds(9);
-        assertThat(service.finish(u, 0).phase()).isEqualTo("captured");   // 35 대 37
+        assertThat(service.finish(u, 0).phase()).isEqualTo("captured");   // 25 대 37
+    }
+
+    @Test
+    @DisplayName("하루 한 번: 침공은 저녁 8시에 온다. 지켜 내면 다음은 내일 8시. 8시가 코앞일 때 시작한 끄적이는 내일부터")
+    void dailyAtEight() {
+        service.useInterval(0);
+        clock.setKst("2026-12-06T10:00:00");
+        User u = starter("daily", EvolutionStage.ADULT, "rabbit");
+        Home h = service.home(u);
+        assertThat(h.nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 6, 20, 0)));
+        assertThat(h.bonusAt()).isZero();                                  // 시작한 날에는 덤 침공이 없다
+        clock.setKst("2026-12-06T19:45:00");
+        assertThat(service.home(u).canPostpone()).isTrue();                // 30분 전부터 미룰 수 있다
+        assertThat(service.home(starter("late", EvolutionStage.ADULT, "rabbit")).nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 7, 20, 0)));
+        clock.setKst("2026-12-06T20:05:00");
+        service.fight(u);
+        clock.plusSeconds(9);
+        Home next = service.pick(u, service.finish(u, MASH).offer().get(0).id());
+        assertThat(next.nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 7, 20, 0)));
+        assertThat(next.wins()).isEqualTo(1);
+        // 이틀을 못 들어와도 하나만 기다린다: 아침에 지켜 내면 그날 저녁에 또 온다
+        clock.setKst("2026-12-09T09:00:00");
+        assertThat(service.home(u).nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 7, 20, 0)));
+        service.fight(u);
+        clock.plusSeconds(9);
+        Home later = service.pick(u, service.finish(u, MASH).offer().get(0).id());
+        assertThat(later.nextAt()).isEqualTo(ms(LocalDateTime.of(2026, 12, 9, 20, 0)));
+        assertThat(later.wins()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("덤 침공: 와 있을 때만 맞설 수 있다. 져도 잡혀가지 않고 아무것도 바뀌지 않는다. 보내면 사라진다")
+    void bonusLoseOrSkip() {
+        User u = starter("bonusL", EvolutionStage.BABY, "rabbit");
+        Home h = service.home(u);
+        assertThat(h.bonusAt()).isZero();
+        assertThatThrownBy(() -> service.fight(u, true)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_DUE");
+        Home due = service.rush(u, true);
+        assertThat(due.bonusAt()).isEqualTo(ms(now()));
+        assertThat(due.nextAt()).isEqualTo(h.nextAt());                    // 그날의 침공은 그대로다
+        service.devCondition(u, null, 10);                                 // 아픈 낙서: 어느 부서가 와도 응원 없이는 진다 (30 × 0.7 = 21)
+        Fight f = service.fight(u, true);
+        assertThat(f.bonus()).isTrue();
+        assertThat(f.base()).containsExactly(21, 26);                      // 악당의 세기는 그날의 침공과 같다
+        assertThat(service.home(u).bonusAt()).isZero();                    // 맞서는 중에는 알리지 않는다
+        clock.plusSeconds(9);
+        Home lost = service.finish(u, 0);                                  // 21 대 30 ~ 37: 진다
+        assertThat(lost.result()).isEqualTo(new InvasionViews.ResultView("bonus", false, 0, false));
+        assertThat(lost).extracting(Home::phase, Home::wins, Home::stars, Home::gained, Home::bonusAt, Home::nextAt).containsExactly("wait", 0, 0, 0, 0L, h.nextAt());
+        assertThat(lost.quests()).allMatch(q -> q.value() == 0 || q.id().equals("cards5"));
+        assertThatThrownBy(() -> service.fight(u, true)).isInstanceOf(CodedException.class);   // 하루에 한 번뿐이다
+
+        User v = starter("bonusS", EvolutionStage.BABY, "rabbit");
+        service.home(v);
+        assertThat(service.rush(v, true).bonusAt()).isPositive();
+        assertThat(service.skipBonus(v).bonusAt()).isZero();
+        assertThatThrownBy(() -> service.fight(v, true)).isInstanceOf(CodedException.class);
+    }
+
+    @Test
+    @DisplayName("덤 침공을 이기면 검은 잉크를 받고, 때때로 높은 등급 응원카드를 고른다. 골라도 지켜 낸 횟수 · 다음 침공은 그대로다")
+    void bonusWin() {
+        boolean sawCard = false, sawPlain = false;
+        for (int i = 0; i < 80 && !(sawCard && sawPlain); i++) {
+            User u = starter("bonusW" + i, EvolutionStage.ADULT, "rabbit");
+            Home h = service.home(u);
+            int ink0 = wallets.findByUserId(u.getId()).map(w -> w.getBalance()).orElse(0);
+            service.rush(u, true);
+            service.fight(u, true);
+            clock.plusSeconds(9);
+            Home won = service.finish(u, MASH);
+            assertThat(won.result().kind()).isEqualTo("bonus");
+            assertThat(won.result().won()).isTrue();
+            assertThat(won.result().ink()).isEqualTo(20);
+            assertThat(won.granted()).isEqualTo(20);
+            assertThat(wallets.findByUserId(u.getId()).orElseThrow().getBalance()).isEqualTo(ink0 + 20);
+            assertThat(won.wins()).isZero();
+            assertThat(won.nextAt()).isEqualTo(h.nextAt());
+            if (!won.result().card()) {
+                sawPlain = true;
+                assertThat(won).extracting(Home::phase, Home::offerBonus).containsExactly("wait", false);
+                continue;
+            }
+            sawCard = true;
+            assertThat(won).extracting(Home::phase, Home::offerBonus).containsExactly("pick", true);
+            assertThat(won.offer()).isNotEmpty().allMatch(c -> c.grade().equals("r") || c.grade().equals("sr"));
+            Home got = service.pick(u, won.offer().get(0).id());
+            assertThat(got).extracting(Home::phase, Home::wins, Home::offerBonus, Home::nextAt).containsExactly("wait", 0, false, h.nextAt());
+            assertThat(ids(got.cards())).containsExactly("blade", "hold", won.offer().get(0).id());
+            assertThat(got.quests()).filteredOn(q -> q.id().equals("first")).allMatch(q -> q.value() == 0);   // 덤 침공은 "지켜 낸 횟수"에 들어가지 않는다
+        }
+        assertThat(sawCard).as("카드가 열린 적이 있다").isTrue();
+        assertThat(sawPlain).as("잉크만 받은 적이 있다").isTrue();
     }
 
     @Test
@@ -378,7 +474,7 @@ class InvasionServiceTest {
         org.mockito.Mockito.verify(push, org.mockito.Mockito.atLeastOnce()).sendEvent(who.capture(), org.mockito.ArgumentMatchers.eq("invasion"), anyString(), org.mockito.ArgumentMatchers.eq(2), any());
         List<Long> users = who.getAllValues().stream().map(p -> p.getUser().getId()).toList();
         assertThat(users).contains(soon.getId()).doesNotContain(far.getId(), gone.getId());
-        org.mockito.Mockito.verify(push).sendEvent(any(), org.mockito.ArgumentMatchers.eq("invasion"),
+        org.mockito.Mockito.verify(push).sendEvent(org.mockito.ArgumentMatchers.argThat(p -> p.getUser().getId().equals(soon.getId())), org.mockito.ArgumentMatchers.eq("invasion"),
                 org.mockito.ArgumentMatchers.eq(java.time.Instant.ofEpochMilli(h.nextAt()).atZone(EconomyTestClock.SEOUL).toLocalDateTime().toString()), org.mockito.ArgumentMatchers.eq(2), any());
         assertThat(before).isZero();
         // 침공이 와서 맞서는 중이면 더 알리지 않는다
@@ -406,6 +502,8 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.quests.length()").value(8))
                 .andExpect(jsonPath("$.passives").isMap())
                 .andExpect(jsonPath("$.fighting").value(false))
+                .andExpect(jsonPath("$.bonusAt").value(0))
+                .andExpect(jsonPath("$.offerBonus").value(false))
                 .andExpect(jsonPath("$.passiveRule.costs.tough.length()").value(5))
                 .andExpect(jsonPath("$.passiveRule.costs.weak[0]").value(4))
                 .andExpect(jsonPath("$.passiveRule.toughMs").value(400))
@@ -416,8 +514,8 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.power.sick").value("none"));
         mvc.perform(post("/api/invasion/dev-condition").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"digested\":50,\"strength\":10}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.power.full").value(75))
-                .andExpect(jsonPath("$.power.base").value(38))
+                .andExpect(jsonPath("$.power.full").value(58))
+                .andExpect(jsonPath("$.power.base").value(41))
                 .andExpect(jsonPath("$.power.sick").value("sick"));
         mvc.perform(post("/api/invasion/dev-condition").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"digested\":0,\"strength\":100}"))
                 .andExpect(status().isOk());
@@ -449,6 +547,19 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.phase").value("wait"))
                 .andExpect(jsonPath("$.wins").value(1))
                 .andExpect(jsonPath("$.cards.length()").value(3));
+        // 덤 침공: 지금 오게 하고(개발) → 맞서기 → 끝내기에 결과가 실린다 · 보내기
+        mvc.perform(post("/api/invasion/rush").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"bonus\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bonusAt").isNumber());
+        mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"bonus\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bonus").value(true));
+        clock.plusSeconds(9);
+        mvc.perform(post("/api/invasion/finish").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"taps\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.kind").value("bonus"))
+                .andExpect(jsonPath("$.result.won").isBoolean())
+                .andExpect(jsonPath("$.wins").value(1));
+        mvc.perform(post("/api/invasion/bonus-skip").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
+                .andExpect(status().isOk());
         // 남의 침공은 볼 수 없다
         User other = starter("api2", EvolutionStage.CHILD, "rabbit");
         mvc.perform(get("/api/invasion/" + other.getTossUserId()).header("Authorization", bearer)).andExpect(status().is4xxClientError());

@@ -20,6 +20,8 @@ public class InvasionRequest {
     private String passive;
     /** 보상 받기: 퀘스트 id */
     private String quest;
+    /** 맞서기 · 지금 침공(개발): 그날의 침공이 아니라 덤 침공 */
+    private Boolean bonus;
     /** 개발: 소화한 양 · 파워를 정해 놓는다 */
     private Integer digested;
     private Integer strength;

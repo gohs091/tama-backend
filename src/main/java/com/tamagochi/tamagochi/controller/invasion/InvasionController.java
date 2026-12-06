@@ -28,10 +28,10 @@ public class InvasionController {
         return ResponseEntity.ok(invasionService.home(userIdentity.resolve(tossUserId)));
     }
 
-    /** 침공이 와서 맞서기를 눌렀다. 아직 시각이 안 됐으면 400 INVASION_NOT_DUE */
+    /** 침공이 와서 맞서기를 눌렀다 (bonus: true 면 덤 침공에). 아직 시각이 안 됐으면 400 INVASION_NOT_DUE */
     @PostMapping("/fight")
     public ResponseEntity<?> fight(@RequestBody InvasionRequest r) {
-        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId())));
+        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus())));
     }
 
     /** 응원 시간이 끝났다: 두드린 수(taps)를 알린다 */
@@ -44,6 +44,12 @@ public class InvasionController {
     @PostMapping("/postpone")
     public ResponseEntity<?> postpone(@RequestBody InvasionRequest r) {
         return ResponseEntity.ok(invasionService.postpone(userIdentity.resolve(r.getTossUserId())));
+    }
+
+    /** 와 있는 덤 침공을 맞서지 않고 보낸다 */
+    @PostMapping("/bonus-skip")
+    public ResponseEntity<?> skipBonus(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.skipBonus(userIdentity.resolve(r.getTossUserId())));
     }
 
     @PostMapping("/pick")
@@ -81,6 +87,6 @@ public class InvasionController {
     /** 개발: 기다리지 않고 바로 침공. tamagotchi.invasion.rush-enabled 가 꺼져 있으면 400 INVASION_RUSH_OFF */
     @PostMapping("/rush")
     public ResponseEntity<?> rush(@RequestBody InvasionRequest r) {
-        return ResponseEntity.ok(invasionService.rush(userIdentity.resolve(r.getTossUserId())));
+        return ResponseEntity.ok(invasionService.rush(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus())));
     }
 }

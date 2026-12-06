@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,6 +31,9 @@ public class InvasionState {
     public static final String WAIT = "WAIT";
     public static final String PICK = "PICK";
     public static final String CAPTURED = "CAPTURED";
+    /** 열린 판의 종류: 그날의 침공 · 덤 침공 */
+    public static final String DAILY = "DAILY";
+    public static final String BONUS = "BONUS";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -88,6 +92,24 @@ public class InvasionState {
 
     @Column(name = "fight_started_at")
     private LocalDateTime fightStartedAt;
+
+    /** 열린 판의 종류 (DAILY | BONUS). 비어 있으면 DAILY */
+    @Column(name = "fight_kind", length = 8)
+    private String fightKind;
+
+    // ── 덤 침공 (가끔 오는 두 번째 침공: 져도 잡혀가지 않는다) ──
+
+    /** 덤 침공을 굴린 날 (하루에 한 번 굴린다) */
+    @Column(name = "bonus_day")
+    private LocalDate bonusDay;
+
+    /** 그날 덤 침공이 오는 시각. 비어 있으면 오늘은 없다 (안 왔거나, 이미 맞섰거나, 보냈다) */
+    @Column(name = "bonus_at")
+    private LocalDateTime bonusAt;
+
+    /** 지금 고르는 카드가 덤 침공의 보상이다 (골라도 지켜 낸 횟수 · 다음 침공 시각은 그대로) */
+    @Column(name = "offer_bonus")
+    private Boolean offerBonus;
 
     // ── 잡혀가도 남는 것 ──
 
@@ -151,6 +173,8 @@ public class InvasionState {
     public List<String> offerList() { return split(offer); }
     public List<String> claimedList() { return split(claimed); }
     public boolean isFighting() { return fightJson != null; }
+    public boolean isBonusFight() { return fightJson != null && BONUS.equals(fightKind); }
+    public boolean isOfferBonus() { return Boolean.TRUE.equals(offerBonus); }
 
     public Map<String, Integer> passiveLevels() {
         Map<String, Integer> out = new LinkedHashMap<>();
@@ -176,6 +200,10 @@ public class InvasionState {
         this.postponed = false;
         this.fightJson = null;
         this.fightStartedAt = null;
+        this.fightKind = null;
+        this.bonusAt = null;
+        this.bonusDay = now.toLocalDate();   // 시작한 날에는 덤 침공이 오지 않는다 (막 깨어난 끄적이에게 기습하지 않는다)
+        this.offerBonus = false;
         this.bestCards = Math.max(this.bestCards, firstCards.size());
         this.updatedAt = now;
     }
@@ -191,9 +219,47 @@ public class InvasionState {
         this.updatedAt = now;
     }
 
-    public void openFight(String fightJson, LocalDateTime now) {
+    public void openFight(String fightJson, String kind, LocalDateTime now) {
         this.fightJson = fightJson;
         this.fightStartedAt = now;
+        this.fightKind = kind;
+        this.updatedAt = now;
+    }
+
+    /** 그날의 덤 침공을 정한다 (at 이 null 이면 오늘은 안 온다) */
+    public void rollBonus(LocalDate day, LocalDateTime at, LocalDateTime now) {
+        this.bonusDay = day;
+        this.bonusAt = at;
+        this.updatedAt = now;
+    }
+
+    /** 덤 침공을 보냈다 (맞서지 않았다) */
+    public void clearBonus(LocalDateTime now) {
+        this.bonusAt = null;
+        this.updatedAt = now;
+    }
+
+    /** 덤 침공이 끝났다: 이겼고 고를 카드가 있으면 고를 차례, 아니면 그대로 기다린다. 지켜 낸 횟수 · 다음 침공 시각 · 퀘스트 기록은 바뀌지 않는다 */
+    public void bonusDone(List<String> offer, LocalDateTime now) {
+        closeFight(now);
+        this.bonusAt = null;
+        if (offer != null && !offer.isEmpty()) {
+            this.phase = PICK;
+            this.offer = String.join(",", offer);
+            this.offerBonus = true;
+        }
+    }
+
+    /** 덤 침공의 보상 카드를 가졌다 (가질 수 있는 수를 넘으면 가장 오래된 것이 빠진다) */
+    public void pickedBonus(String card, int maxCards, LocalDateTime now) {
+        List<String> mine = cardList();
+        mine.add(card);
+        while (mine.size() > maxCards) mine.remove(0);
+        this.cards = String.join(",", mine);
+        this.phase = WAIT;
+        this.offer = null;
+        this.offerBonus = false;
+        this.bestCards = Math.max(this.bestCards, mine.size());
         this.updatedAt = now;
     }
 
@@ -220,6 +286,7 @@ public class InvasionState {
     private void closeFight(LocalDateTime now) {
         this.fightJson = null;
         this.fightStartedAt = null;
+        this.fightKind = null;
         this.fights++;
         this.updatedAt = now;
     }

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -78,21 +79,21 @@ class InvasionRulesTest {
     }
 
     @Test
-    @DisplayName("돌봄: 기본 숫자 = 단계의 숫자 + 소화한 양 × 0.4. 아프면 그 합의 절반만 나온다 (카드는 그대로)")
+    @DisplayName("돌봄: 기본 숫자 = 단계의 숫자 + 소화한 양 × 0.06. 아프면 그 합의 0.7배만 나온다 (카드는 그대로)")
     void care() {
         assertThat(RULES.power(0, 0, false, Map.of())).isEqualTo(new InvasionRules.Power(30, 0, 30, 30, false));
-        assertThat(RULES.power(1, 180, false, Map.of())).isEqualTo(new InvasionRules.Power(55, 72, 127, 127, false));   // 하루 내내 배가 차 있었다
-        assertThat(RULES.power(1, 180, true, Map.of())).isEqualTo(new InvasionRules.Power(55, 72, 127, 64, true));
+        assertThat(RULES.power(1, 180, false, Map.of())).isEqualTo(new InvasionRules.Power(55, 10, 65, 65, false));   // 하루 내내 배가 차 있었다: +10
+        assertThat(RULES.power(1, 180, true, Map.of())).isEqualTo(new InvasionRules.Power(55, 10, 65, 46, true));
         assertThat(RULES.power(2, 101, false, Map.of("vigor", 5)).stageBase()).isEqualTo(98);
-        assertThat(RULES.power(2, 101, false, Map.of("vigor", 5)).digestPlus()).isEqualTo(40);
+        assertThat(RULES.power(2, 101, false, Map.of("vigor", 5)).digestPlus()).isEqualTo(6);
         assertThat(RULES.power(0, -5, false, Map.of()).digestPlus()).isZero();
 
-        Fight well = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of(), 100, false), ill = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of(), 100, true);
-        assertThat(well).extracting(Fight::myBase, Fight::fullBase, Fight::sick).containsExactly(70, 70, false);
-        assertThat(ill).extracting(Fight::myBase, Fight::fullBase, Fight::sick).containsExactly(35, 70, true);
+        Fight well = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of(), 300, false), ill = RULES.fight(dept("sales"), 0, 0, FIRST, Map.of(), 300, true);
+        assertThat(well).extracting(Fight::myBase, Fight::fullBase, Fight::sick).containsExactly(48, 48, false);
+        assertThat(ill).extracting(Fight::myBase, Fight::fullBase, Fight::sick).containsExactly(34, 48, true);
         assertThat(ill.cards()).isEqualTo(well.cards());
-        assertThat(InvasionRules.result(well, 0).won()).isTrue();    // 70 대 37
-        assertThat(InvasionRules.result(ill, 0).won()).isFalse();    // 35 대 37: 아프면 응원 없이는 진다
+        assertThat(InvasionRules.result(well, 0).won()).isTrue();    // 48 대 37
+        assertThat(InvasionRules.result(ill, 0).won()).isFalse();    // 34 대 37: 아프면 응원 없이는 진다
         assertThat(InvasionRules.result(ill, 13).won()).isTrue();    // 그래도 카드를 터뜨리면 만회한다
     }
 
@@ -110,7 +111,8 @@ class InvasionRulesTest {
     void foe() {
         assertThat(List.of(0, 1, 2, 7, 30).stream().map(RULES::rank).toList()).containsExactly("인턴", "사원", "대리", "사장", "사장");
         assertThat(List.of(0, 1, 2, 3, 9).stream().map(RULES::foeStage).toList()).containsExactly(0, 1, 1, 2, 2);
-        assertThat(RULES.fight(dept("sales"), 2, 9, FIRST, Map.of()).foeBase()).isEqualTo(26 + 13 * 9);   // 사장에서 멈추지 않고 계속 세진다
+        assertThat(RULES.fight(dept("sales"), 2, 9, FIRST, Map.of()).foeBase()).isEqualTo(26 + 90 + 12);   // 사장에서 멈추지 않고 계속, 갈수록 가파르게 세진다 (10 × 9 + 0.15 × 81)
+        assertThat(List.of(0, 1, 10, 20, 30).stream().map(RULES::foeBase).toList()).containsExactly(26, 36, 141, 286, 461);
         for (Dept d : RULES.depts()) {
             assertThat(RULES.fight(d, 0, 0, FIRST, Map.of()).foeCards()).hasSize(1);
             Fight f = RULES.fight(d, 0, 7, FIRST, Map.of());
@@ -129,7 +131,7 @@ class InvasionRulesTest {
     }
 
     @Test
-    @DisplayName("패시브가 판에 반영된다: 긴 응원(응원 시간) · 기운(기본 숫자) · 빠른 손(드는 연타 수) · 빈틈(악당 카드) · 준비물 · 늦은 침공 · 별 모으기")
+    @DisplayName("패시브가 판에 반영된다: 긴 응원(응원 시간) · 기운(기본 숫자) · 빠른 손(드는 연타 수) · 빈틈(악당 카드) · 준비물 · 별 모으기")
     void passivesApply() {
         Fight plain = RULES.fight(dept("sales"), 1, 0, FIRST, Map.of());
         assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("tough", 5)).windowMs()).isEqualTo(plain.windowMs() + 2000);
@@ -138,9 +140,6 @@ class InvasionRulesTest {
         assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("quick", 3)).fullTaps()).isEqualTo(plain.fullTaps() - 6);
         assertThat(RULES.fight(dept("sales"), 1, 0, FIRST, Map.of("weak", 1)).foeCards()).isEmpty();   // 인턴은 카드가 한 장: 빈틈을 찍으면 없다
         assertThat(RULES.firstCards(Map.of("kit", 1))).containsExactly("blade", "hold", "shadow");
-        assertThat(RULES.waitSeconds(Map.of(), 0)).isEqualTo(7200);
-        assertThat(RULES.waitSeconds(Map.of("late", 2), 0)).isEqualTo(8640);
-        assertThat(RULES.waitSeconds(Map.of("late", 2), 100)).isEqualTo(120);   // 로컬에서 간격을 줄였을 때
         assertThat(RULES.stars(3, 1, Map.of())).isEqualTo(4);
         assertThat(RULES.stars(3, 2, Map.of("star", 2))).isEqualTo(7);
     }
@@ -183,6 +182,62 @@ class InvasionRulesTest {
             if (RULES.card(first).grade().equals("c")) n++;
         }
         return n;
+    }
+
+    @Test
+    @DisplayName("침공은 하루에 한 번, 저녁 8시에 온다: 30분 넘게 남은 가장 가까운 8시. 간격을 정해 주면(로컬 · 테스트) 그만큼 뒤에")
+    void daily() {
+        LocalDateTime eight = LocalDateTime.of(2026, 12, 6, 20, 0);
+        assertThat(RULES.nextInvasion(LocalDateTime.of(2026, 12, 6, 10, 0), 0)).isEqualTo(eight);
+        assertThat(RULES.nextInvasion(LocalDateTime.of(2026, 12, 6, 19, 29), 0)).isEqualTo(eight);
+        assertThat(RULES.nextInvasion(LocalDateTime.of(2026, 12, 6, 19, 30), 0)).isEqualTo(eight.plusDays(1));   // 30분도 안 남았다: 내일
+        assertThat(RULES.nextInvasion(LocalDateTime.of(2026, 12, 6, 20, 5), 0)).isEqualTo(eight.plusDays(1));    // 오늘 것을 지켜 낸 뒤
+        assertThat(RULES.nextInvasion(LocalDateTime.of(2026, 12, 7, 9, 0), 0)).isEqualTo(eight.plusDays(1));     // 어제 것을 아침에 지켜 냈으면 오늘 저녁에 또 온다
+        assertThat(RULES.nextInvasion(LocalDateTime.of(2026, 12, 6, 10, 0), 100)).isEqualTo(LocalDateTime.of(2026, 12, 6, 10, 1, 40));
+    }
+
+    @Test
+    @DisplayName("덤 침공: 사흘에 한 번쯤, 낮 10시 ~ 저녁 6시 사이에. 같은 사람 · 같은 날이면 같은 답. 패시브 late 는 더 자주 오게 한다")
+    void bonusDays() {
+        LocalDate d0 = LocalDate.of(2026, 12, 6);
+        int came = 0, cameLate = 0;
+        for (int i = 0; i < 600; i++) {
+            LocalDateTime at = RULES.bonusAt(42L, d0.plusDays(i), Map.of());
+            assertThat(RULES.bonusAt(42L, d0.plusDays(i), Map.of())).isEqualTo(at);
+            if (at != null) {
+                came++;
+                assertThat(at.toLocalDate()).isEqualTo(d0.plusDays(i));
+                assertThat(at.getHour()).isBetween(10, 17);
+            }
+            if (RULES.bonusAt(42L, d0.plusDays(i), Map.of("late", 3)) != null) cameLate++;
+        }
+        assertThat(came).isBetween(150, 250);         // 0.33
+        assertThat(cameLate).isBetween(320, 440);     // 0.63
+        assertThat(RULES.bonusAt(43L, d0, Map.of()) == null && RULES.bonusAt(44L, d0, Map.of()) == null && RULES.bonusAt(45L, d0, Map.of()) == null
+                && RULES.bonusAt(46L, d0, Map.of()) == null && RULES.bonusAt(47L, d0, Map.of()) == null && RULES.bonusAt(48L, d0, Map.of()) == null
+                && RULES.bonusAt(49L, d0, Map.of()) == null && RULES.bonusAt(50L, d0, Map.of()) == null && RULES.bonusAt(51L, d0, Map.of()) == null
+                && RULES.bonusAt(52L, d0, Map.of()) == null && RULES.bonusAt(53L, d0, Map.of()) == null && RULES.bonusAt(54L, d0, Map.of()) == null).as("사람마다 오는 날이 다르다").isFalse();
+        assertThat(RULES.depts()).contains(RULES.bonusDept(42L, d0));
+    }
+
+    @Test
+    @DisplayName("덤 침공의 보상 카드: 열 번에 세 번쯤 열리고, 높은 등급(r · sr)에서만 · 안 가진 것 · 몸에 맞는 것으로 세 장까지")
+    void bonusCards() {
+        int opened = 0;
+        for (long seed = 0; seed < 600; seed++) {
+            List<String> offer = RULES.bonusOffer(seed, "rabbit", FIRST, Map.of());
+            assertThat(RULES.bonusOffer(seed, "rabbit", FIRST, Map.of())).isEqualTo(offer);
+            if (offer.isEmpty()) continue;
+            opened++;
+            assertThat(offer).hasSizeLessThanOrEqualTo(3).doesNotHaveDuplicates().doesNotContainAnyElementsOf(FIRST);
+            for (String id : offer) {
+                assertThat(RULES.card(id).grade()).isIn("r", "sr");
+                String body = CATALOG.sticker(id).orElseThrow().body();
+                assertThat(body == null || body.equals("QUAD")).isTrue();
+            }
+        }
+        assertThat(opened).isBetween(130, 230);   // 0.3
+        assertThat(RULES.bonusInk()).isEqualTo(20);
     }
 
     @Test
