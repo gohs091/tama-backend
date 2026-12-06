@@ -17,6 +17,9 @@ public final class OwnDoodleViews {
      */
     public record Item(String id, String status, String kind, String sketch, List<Look> looks, int painted, int total, boolean canRetry) {}
 
+    /** 밑그림을 무엇으로 읽었나 (한글 이름. 못 알아보면 null) */
+    public record Read(String kind) {}
+
     /** price: 붉은 잉크 값. open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터) */
     public record Shelf(int price, boolean open, List<Item> doodles) {}
 

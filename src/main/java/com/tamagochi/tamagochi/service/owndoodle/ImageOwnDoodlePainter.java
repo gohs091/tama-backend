@@ -62,6 +62,11 @@ public class ImageOwnDoodlePainter implements OwnDoodlePainter {
         return store.enabled() && images.ownDoodleReady();
     }
 
+    @Override
+    public String read(PetImage sketch) {
+        return images.ownRead(sketch.bytes(), sketch.contentType());
+    }
+
     @Async("imageExecutor")
     @Override
     public void paint(String doodlePublicId) {
@@ -91,15 +96,16 @@ public class ImageOwnDoodlePainter implements OwnDoodlePainter {
             boolean nextNeedsIt = !"adult".equals(stage) && job.missing().contains(OwnDoodle.STAGES.get(OwnDoodle.STAGES.indexOf(stage) + 1));
             byte[] side;
             if (job.missing().contains(stage)) {
-                side = switch (stage) {
+                // job.kind(): 그린 사람이 결제 전에 확인 · 고친 이름. 그림 분석이 그 말을 믿는다 (강아지를 거북이로 읽지 않게)
+                side = images.withOwnHint(job.kind(), () -> switch (stage) {
                     case "baby" -> {
                         ImageGenerationService.OwnImage baby = images.ownBaby(sketch.bytes(), sketch.contentType(), job.faction());
-                        service.named(id, baby.kind());
+                        if (job.kind() == null) service.named(id, baby.kind());
                         yield baby.png();
                     }
                     case "child" -> images.ownChild(sketch.bytes(), sketch.contentType(), sides.get("baby"), job.faction());
                     default -> images.ownAdult(sketch.bytes(), sketch.contentType(), sides.get("child"));
-                };
+                });
                 keep(id, stage, side, images.ownFacing(side));
             } else if (back || thumb || nextNeedsIt) {
                 side = fetched(job.have().get(stage), stage).bytes();   // 이미 그린 옆모습: 다음 단계 · 뒷모습 · 큰 그림의 참고로만 쓴다

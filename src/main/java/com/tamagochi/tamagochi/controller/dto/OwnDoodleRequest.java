@@ -16,6 +16,10 @@ public class OwnDoodleRequest {
     private String requestId;
     /** 사기: 진영 (낙서 · 스케치의 색에 쓰인다. 없어도 된다) */
     private String faction;
+    /** 사기: 그린 사람이 확인 · 고친 이름 (읽어 보기의 답을 보고 정한 것. 없어도 된다) */
+    private String kind;
     /** 다시 그리기 · 데려오기: 끄적이 id */
     private String id;
+    /** 데려오기: 지금 키우는 끄적이와 헤어지고 바로 데려온다 (알이 아니어도 된다) */
+    private Boolean replace;
 }

@@ -812,9 +812,13 @@ public class ImageGenerationService {
         return doodleSubjectService == null ? null : doodleSubjectService.facing(png).orElse(null);
     }
 
+    /** 나만의 끄적이: 그린 사람이 알려 준 이름. own* 가 그리는 동안만(그 스레드에서만) 들어 있다 */
+    private final ThreadLocal<String> ownHint = new ThreadLocal<>();
+
     private DoodleSubject describeDoodle(byte[] imageBytes, String mimeType) {
         if (doodleSubjectService == null) return null;
-        DoodleSubject subject = doodleSubjectService.describe(imageBytes, mimeType).orElse(null);
+        String hint = ownHint.get();   // 나만의 끄적이를 그리는 중일 때만 있다. 평소에는 지금까지와 같은 호출이다
+        DoodleSubject subject = (hint == null ? doodleSubjectService.describe(imageBytes, mimeType) : doodleSubjectService.describe(imageBytes, mimeType, hint)).orElse(null);
         log.info("손그림 분석 - subject: {}, kind: {}", subject == null ? "(분석 실패)" : subject.subject(),
                 subject == null ? "-" : subject.kind());
         return subject;
@@ -1117,6 +1121,22 @@ public class ImageGenerationService {
 
     /** 그림 한 장과, 그림을 보고 알아본 이름 (낙서에서만. 모르면 null) */
     public record OwnImage(byte[] png, String kind) {}
+
+    /** 밑그림을 무엇으로 읽었나 (한글 이름. 모르면 null). 결제 전에 보여 주고 고치게 한다: 글 모델만 부른다 (그림을 만들지 않는다) */
+    public String ownRead(byte[] sketch, String mime) {
+        DoodleSubject subject = describeDoodle(sketch, mime);
+        return subject == null ? null : subject.species();
+    }
+
+    /** hint: 그린 사람이 알려 준 이름 (없으면 null). 이 스레드에서 그리는 동안 그림 분석이 그 말을 믿는다 */
+    public <T> T withOwnHint(String hint, java.util.function.Supplier<T> work) {
+        ownHint.set(hint == null || hint.isBlank() ? null : hint);
+        try {
+            return work.get();
+        } finally {
+            ownHint.remove();
+        }
+    }
 
     /** 밑그림 → 낙서 (끄적이의 첫 그림과 같은 길) */
     public OwnImage ownBaby(byte[] sketch, String mime, String faction) {

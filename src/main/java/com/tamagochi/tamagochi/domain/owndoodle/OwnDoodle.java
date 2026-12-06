@@ -116,7 +116,13 @@ public class OwnDoodle {
     private LocalDateTime readyAt;
 
     public static OwnDoodle bought(Long userId, String requestId, String faction, int paidRedInk, LocalDateTime now) {
+        return bought(userId, requestId, faction, null, paidRedInk, now);
+    }
+
+    /** kind: 그린 사람이 확인 · 고친 이름 (없으면 그릴 때 그림을 보고 정한다) */
+    public static OwnDoodle bought(Long userId, String requestId, String faction, String kind, int paidRedInk, LocalDateTime now) {
         OwnDoodle d = new OwnDoodle();
+        d.keepKind(kind == null ? null : kind.trim());
         d.userId = userId;
         d.faction = faction == null || faction.isBlank() || faction.length() > 20 ? null : faction;
         d.publicId = Tamagotchi.newPublicId();

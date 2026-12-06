@@ -182,6 +182,63 @@ class OwnDoodleServiceTest {
     }
 
     @Test
+    @DisplayName("결제 전 읽어 보기: 무엇으로 읽었는지 알려 주고 값도 그림도 없다. 하루 서른 번까지. 고친 이름으로 사면 그 이름이 일감에 실린다")
+    void readThenBuyWithKind() {
+        assertThat(service.read(user, SKETCH).kind()).isEqualTo("거북이");
+        verify(points, never()).useRedInk(any(), anyInt(), anyString());
+        assertThat(painter.asked).isEmpty();
+        assertThat(saved).isEmpty();
+        assertThatThrownBy(() -> service.read(user, " ")).isInstanceOf(CodedException.class).extracting("code").isEqualTo("NO_SKETCH");
+        for (int i = 1; i < OwnDoodleService.READS_PER_DAY; i++) service.read(user, SKETCH);
+        assertThatThrownBy(() -> service.read(user, SKETCH)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_READ_LIMIT");
+        assertThat(painter.reads).isEqualTo(OwnDoodleService.READS_PER_DAY);
+
+        // 거북이가 아니라 강아지라고 고쳐서 산다
+        OwnDoodleViews.Item item = service.buy(user, SKETCH, "req-0001", null, " 강아지 ");
+        assertThat(item.kind()).isEqualTo("강아지");
+        assertThat(service.job(item.id()).orElseThrow().kind()).isEqualTo("강아지");
+        assertThatThrownBy(() -> service.buy(user, SKETCH, "req-0002", null, "가".repeat(21))).isInstanceOf(CodedException.class).extracting("code").isEqualTo("BAD_KIND");
+        // 이름 없이 사면 그릴 때 정한다
+        assertThat(service.job(service.buy(user, SKETCH, "req-0003").id()).orElseThrow().kind()).isNull();
+    }
+
+    @Test
+    @DisplayName("지금 데려오기: 키우는 끄적이가 알이 아니어도, 헤어지고(새 알로) 바로 데려온다. 그냥 데려오기는 알일 때만")
+    void adoptReplacing() {
+        String id = service.buy(user, SKETCH, "req-0001").id();
+        paintAll(id);
+        Tamagotchi grown = Tamagotchi.builder().name("끄적이").evolutionStage(EvolutionStage.CHILD).starterId("rabbit").build();
+        when(pets.findActiveByUserId(7L)).thenReturn(Optional.of(grown));
+        assertThatThrownBy(() -> service.adopt(user, id)).isInstanceOf(IllegalStateException.class);
+        List<User> restarted = new ArrayList<>();
+        service.useRestarter(u -> { restarted.add(u); grown.reset(java.time.LocalDateTime.of(2026, 12, 7, 9, 0)); return grown; });
+        Tamagotchi pet = service.adopt(user, id, true);
+        assertThat(restarted).containsExactly(user);
+        assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
+        assertThat(pet.getOwnDoodleId()).isEqualTo(id);
+        assertThat(pet.isStarter()).isFalse();
+        // 이미 알이면 새로 돌리지 않는다
+        service.adopt(user, id, true);
+        assertThat(restarted).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("데려올 때 넣을 그림: 다 그린 끄적이의 세 단계 옆모습을 그림째로 준다. 그리는 중 · 남의 것 · 못 받아 온 그림은 거절")
+    void sides() {
+        String id = service.buy(user, SKETCH, "req-0001").id();
+        assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_READY");
+        paintAll(id);
+        assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_IMAGE_MISSING");   // 받아 오는 길이 없다
+        service.useFetcher(key -> key.getBytes());
+        java.util.Map<String, String> sides = service.sides(user, id);
+        assertThat(sides.keySet()).containsExactly("BABY", "CHILD", "ADULT");
+        assertThat(sides.get("CHILD")).startsWith("data:image/png;base64,");
+        assertThat(new String(java.util.Base64.getDecoder().decode(sides.get("ADULT").substring("data:image/png;base64,".length())))).endsWith("/adult.abcd1234.png");
+        User other = User.builder().id(8L).tossUserId("toss_8").build();
+        assertThatThrownBy(() -> service.sides(other, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_FOUND");
+    }
+
+    @Test
     @DisplayName("그림 저장 자리: 뒷모습 · 큰 그림도 끄적이 폴더 아래에 단계 이름으로 놓인다")
     void keys() {
         PetImage png = PetImage.fromBase64(SKETCH);
@@ -203,5 +260,7 @@ class OwnDoodleServiceTest {
         final List<String> asked = new ArrayList<>();
         @Override public boolean ready() { return ready; }
         @Override public void paint(String doodlePublicId) { asked.add(doodlePublicId); }
+        @Override public String read(PetImage sketch) { reads++; return "거북이"; }
+        int reads;
     }
 }

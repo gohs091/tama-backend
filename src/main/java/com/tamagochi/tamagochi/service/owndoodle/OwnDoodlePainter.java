@@ -13,4 +13,7 @@ public interface OwnDoodlePainter {
 
     /** 그 끄적이의 없는 그림을 그린다 (따로 도는 일로) */
     void paint(String doodlePublicId);
+
+    /** 밑그림을 무엇으로 읽었나 (한글 이름. 모르면 null). 결제 전 확인용: 그림을 만들지 않는다 */
+    String read(com.tamagochi.tamagochi.service.storage.PetImage sketch);
 }
