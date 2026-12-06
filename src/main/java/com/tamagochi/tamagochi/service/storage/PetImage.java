@@ -40,7 +40,8 @@ public record PetImage(byte[] bytes, String contentType, String extension) {
 
     public static String key(String publicId, String stage, PetImage image) {
         if (publicId == null || !publicId.matches("[0-9a-f]{32}")) throw new IllegalStateException("끄적이 공개 ID가 없어요.");
-        if (!stage.matches("baby|child|adult|sketch")) throw new IllegalArgumentException("알 수 없는 단계예요.");
+        // 뒷모습(-back) · 큰 그림(-thumb)은 나만의 끄적이(OwnDoodle)의 그림 자리다
+        if (!stage.matches("(baby|child|adult)(-back|-thumb)?|sketch")) throw new IllegalArgumentException("알 수 없는 단계예요.");
         return "public/pets/" + publicId + "/" + stage + "." + image.shortHash() + "." + image.extension();
     }
 }

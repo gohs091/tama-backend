@@ -384,6 +384,10 @@ public class Tamagotchi {
     @Column(name = "starter_id", length = 20)
     private String starterId;
 
+    // 값을 내고 그린 "나만의 끄적이"(OwnDoodle.publicId)를 데려와 키우는 중이면 그 id. 세 단계의 그림이 이미 있어 자랄 때 그리지 않는다. 새 알이 되면 비운다
+    @Column(name = "own_doodle_id", length = 32)
+    private String ownDoodleId;
+
     // 소화한 양: 시간이 지나 포만감이 줄어든 만큼이 쌓인다 (배가 차 있어야 쌓이고, 몰아 먹여도 빨라지지 않는다). 침공의 기본 숫자가 된다 (InvasionRules).
     // 새 알이 되면 0으로 돌아간다. 이 칸이 생기기 전의 행은 비어 있다(0)
     @Column(name = "digested")
@@ -438,6 +442,34 @@ public class Tamagotchi {
 
     public boolean isStarter() {
         return this.starterId != null;
+    }
+
+    public boolean isOwnDoodle() {
+        return this.ownDoodleId != null;
+    }
+
+    /** 그림이 이미 다 있는 끄적이 (스타팅 · 값을 내고 그린 나만의 끄적이): 깨어나고 자랄 때 그림을 새로 만들지 않는다 */
+    public boolean isReadyMade() {
+        return isStarter() || isOwnDoodle();
+    }
+
+    /**
+     * 이 알을 값을 내고 그린 나만의 끄적이로 정한다 (알일 때만). 세 단계의 그림 키 · 바라보는 쪽 · 밑그림을 알에 적어 둔다:
+     * 지금 단계의 그림은 늘 단계에 맞는 키에서 읽으니, 자랄 때 그림이 따라 바뀐다
+     */
+    public void adoptOwnDoodle(com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle d) {
+        if (!d.isReady()) throw new IllegalStateException("아직 그리는 중이에요.");
+        if (isDead()) throw new IllegalStateException("다마고치가 죽었어요.");
+        if (this.evolutionStage != EvolutionStage.EGG) throw new IllegalStateException("알 상태가 아닙니다.");
+        this.ownDoodleId = d.getPublicId();
+        this.starterId = null;
+        for (String stage : com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle.STAGES) {
+            saveStageImageKey(stage, d.key(stage));
+            saveStageFacing(stage, d.facing(stage));
+        }
+        this.sketchImageKey = d.getSketchKey();
+        this.pendingImageKey = null;
+        this.pendingImageStage = null;
     }
 
     /** 이 알을 스타팅 끄적이로 정한다 (알일 때만: 깨어난 뒤에는 바꾸지 못한다). 같은 알에서 다른 아이로 바꾸는 것은 된다 */
@@ -894,8 +926,8 @@ public class Tamagotchi {
 
     /** 첫 알은 그냥 깨운다. 그다음 알부터 붉은 잉크({@link #HATCH_RED_INK})가 든다 (알이 된 지 오래되면 무료: {@link #hatchFree(LocalDateTime)}) */
     public boolean hatchFree() {
-        // 스타팅 끄적이의 알은 늘 그냥 깨운다: 그림을 새로 만들지 않으니 받을 값이 없다
-        return isStarter() || hatchCount() == 0;
+        // 스타팅 끄적이 · 값을 내고 그린 나만의 끄적이의 알은 늘 그냥 깨운다: 그림을 새로 만들지 않으니 받을 값이 없다
+        return isReadyMade() || hatchCount() == 0;
     }
 
     // 알이 된 뒤 이만큼 지나면 붉은 잉크 없이 깨운다 (tamagotchi.free-hatch-after-hours). 응답 DTO(정적 from)에서도 쓰려고 정적으로 둔다
@@ -1373,6 +1405,7 @@ public class Tamagotchi {
         this.sickSince = null;
         this.mendSince = null;
         this.starterId = null;   // 새 알은 다시 정한다 (같은 스타팅으로 다시 시작해도 앱이 새로 알려 준다)
+        this.ownDoodleId = null; // 나만의 끄적이도 다시 데려와야 한다 (그림은 보관함 OwnDoodle 에 그대로 있다)
         this.retouchJson = null;
         this.babyFacing = null;
         this.childFacing = null;

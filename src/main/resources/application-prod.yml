@@ -54,6 +54,8 @@ tamagotchi:
   draft:                           # 오늘의 드래프트 (draft-api-note.md). 듀얼도 켜져 있어야 한다. 꺼져 있으면 /api/duel/draft/** 가 404
     enabled: ${DRAFT_ENABLED:false}     # 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 DRAFT_ENABLED=true
     runs-per-day: ${DRAFT_RUNS_PER_DAY:1}   # 하루에 열 수 있는 런 (무료 1)
+  own-doodle:                      # 나만의 끄적이 (/api/own-doodles/**)
+    enabled: ${OWN_DOODLE_ENABLED:false}   # 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 그리는 일 · 앱 화면이 나온 뒤 GitHub 변수 OWN_DOODLE_ENABLED=true
   invasion:                        # 침공 (/api/invasion/**). 규칙 숫자는 invasion/invasion-rules.json
     enabled: ${INVASION_ENABLED:false}   # 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 INVASION_ENABLED=true
     interval-seconds: 0                  # 규칙 표의 값을 쓴다

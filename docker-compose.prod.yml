@@ -49,6 +49,7 @@ services:
       LEAGUE_PRIZE_RED_INK: ${LEAGUE_PRIZE_RED_INK:-10}    # 매일 대회 우승 보상: 붉은 잉크 (0 이면 안 준다)
       DRAFT_ENABLED: ${DRAFT_ENABLED:-false}               # 오늘의 드래프트(/api/duel/draft/**). 운영 기본은 끔. 켜려면 GitHub 변수 DRAFT_ENABLED=true
       DRAFT_RUNS_PER_DAY: ${DRAFT_RUNS_PER_DAY:-1}         # 오늘의 드래프트: 하루에 열 수 있는 런 (무료 1)
+      OWN_DOODLE_ENABLED: ${OWN_DOODLE_ENABLED:-false}     # 나만의 끄적이(/api/own-doodles/**). 운영 기본은 끔. 켜려면 GitHub 변수 OWN_DOODLE_ENABLED=true
       INVASION_ENABLED: ${INVASION_ENABLED:-false}         # 침공(/api/invasion/**). 운영 기본은 끔. 켜려면 GitHub 변수 INVASION_ENABLED=true
       PET_RETOUCH_ENABLED: ${PET_RETOUCH_ENABLED:-true}    # 끄적이 그림 보강하기 API(/api/tamagotchi/retouch/**). 운영 기본은 켬. 끄려면 GitHub 변수 PET_RETOUCH_ENABLED=false
       PET_RETOUCH_MAX_CELLS: ${PET_RETOUCH_MAX_CELLS:-40}  # 보강하기: 처음 그림과 다를 수 있는 칸 수
