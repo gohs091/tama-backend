@@ -32,7 +32,7 @@ public class OwnDoodleController {
     /** 값을 내고 밑그림에 숨을 불어넣는다 (sketch: 밑그림 base64, requestId: 앱이 만든 요청 id) */
     @PostMapping("/buy")
     public ResponseEntity<?> buy(@RequestBody OwnDoodleRequest r) {
-        return ResponseEntity.ok(ownDoodleService.buy(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getRequestId()));
+        return ResponseEntity.ok(ownDoodleService.buy(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getRequestId(), r.getFaction()));
     }
 
     /** 그리다 멈춘 끄적이를 값 없이 다시 그린다 */

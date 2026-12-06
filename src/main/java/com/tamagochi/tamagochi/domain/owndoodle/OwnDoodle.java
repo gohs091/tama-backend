@@ -22,6 +22,7 @@ import java.util.List;
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@org.hibernate.annotations.DynamicUpdate   // 그림 여러 장이 같이 올라온다: 바뀐 칸만 고쳐서 서로의 칸을 덮어쓰지 않는다
 public class OwnDoodle {
 
     /** 값을 받았고 그리는 중 */
@@ -57,6 +58,10 @@ public class OwnDoodle {
     /** 무엇을 그렸나 (그림을 보고 알아본 이름. 모르면 null) */
     @Column(name = "kind", length = 40)
     private String kind;
+
+    /** 진영 (낙서 · 스케치의 색에 쓰인다. 없으면 null) */
+    @Column(name = "faction", length = 20)
+    private String faction;
 
     /** 낸 붉은 잉크 */
     @Column(name = "paid_red_ink", nullable = false)
@@ -110,9 +115,10 @@ public class OwnDoodle {
     @Column(name = "ready_at")
     private LocalDateTime readyAt;
 
-    public static OwnDoodle bought(Long userId, String requestId, int paidRedInk, LocalDateTime now) {
+    public static OwnDoodle bought(Long userId, String requestId, String faction, int paidRedInk, LocalDateTime now) {
         OwnDoodle d = new OwnDoodle();
         d.userId = userId;
+        d.faction = faction == null || faction.isBlank() || faction.length() > 20 ? null : faction;
         d.publicId = Tamagotchi.newPublicId();
         d.requestId = requestId;
         d.status = PAINTING;

@@ -75,6 +75,12 @@ public class FinalDesignService {
         });
     }
 
+    /** 후보를 저장하지 않고 하나만 디자인한다 (나만의 끄적이: 처음에 한꺼번에 그릴 때는 서버가 고른다. 잉크 없이). 실패하면 빈 값 */
+    public Optional<JsonNode> designOne(byte[] sketchPng, byte[] doodle, String doodleMime, String originSubject) {
+        return design(sketchPng, doodle, doodleMime, originSubject, null).filter(a -> !a.isEmpty())
+                .map(a -> a.get(ThreadLocalRandom.current().nextInt(a.size())));
+    }
+
     /** 새 끄적이를 키우거나 완성작이 되면 지난 후보를 지운다 */
     public void clear(String owner) {
         redis.delete(key(owner));

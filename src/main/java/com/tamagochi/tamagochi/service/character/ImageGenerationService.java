@@ -1100,6 +1100,64 @@ public class ImageGenerationService {
         }
     }
 
+    // ----------------------------------------------------------------
+    // 나만의 끄적이 (owndoodle.ImageOwnDoodlePainter): 지금 키우는 끄적이와 상관없이 그림만 만들어 돌려준다.
+    // 저장 · 값 받기 · 다시 그리기는 부른 쪽이 맡는다. 디자인 후보는 저장하지 않고 서버가 하나를 고른다 (고르는 것은 잉크로만: 2026-12-06 주인)
+    // ----------------------------------------------------------------
+
+    /** 그릴 수 있나: OpenAI 키가 있고, 스케치(v6) · 완성작(v5) 디자인을 쓸 수 있다 */
+    public boolean ownDoodleReady() {
+        return openAiApiKey != null && !openAiApiKey.isBlank() && sketchDesignEnabled() && finalDesignEnabled();
+    }
+
+    /** 그림 한 장과, 그림을 보고 알아본 이름 (낙서에서만. 모르면 null) */
+    public record OwnImage(byte[] png, String kind) {}
+
+    /** 밑그림 → 낙서 (끄적이의 첫 그림과 같은 길) */
+    public OwnImage ownBaby(byte[] sketch, String mime, String faction) {
+        // 진영이 없으면 중립 색으로 (진영 표는 null 을 받지 못한다)
+        Generated g = generateImage(sketch, mime, null, null, faction == null ? "" : faction, "baby", "0.70", null, null, null);
+        return new OwnImage(needImage(solidBytes(g), "낙서"), g.species());
+    }
+
+    /** 낙서 → 스케치: 무엇으로 자랄지 한 줄을 디자인해서 새로 그린다 (v6) */
+    public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction) {
+        String faction = givenFaction == null ? "" : givenFaction;
+        DoodleSubject subject = describeDoodle(sketch, mime);
+        byte[] flat = SpriteBackdrop.flatten(baby);
+        SketchDesignService.Source source = new SketchDesignService.Source(flat != null ? flat : baby, sketch, mime, subject, faction, null);
+        String line = sketchDesignService.designOne(source).map(c -> c.path("line").asText("")).filter(s -> !s.isBlank())
+                .orElseGet(() -> ImagePromptV3.sketchFallbackLineV6(subject, null));
+        log.info("나만의 끄적이 스케치 - 한 줄: {}", line);
+        return needImage(binarizeAlpha(callOpenAiEditImages(java.util.List.of(sketchStyle(1), sketchStyle(2), source.babyPng()),
+                ImagePromptV3.sketchV6(faction, line), v5Model, v5Quality)), "스케치");
+    }
+
+    /** 스케치 → 완성작: 디자인 하나를 글로만 그린다 (v5) */
+    public byte[] ownAdult(byte[] sketch, String mime, byte[] child) {
+        DoodleSubject subject = describeDoodle(sketch, mime);
+        var design = finalDesignService.designOne(child, sketch, mime, subject == null ? null : subject.subject())
+                .orElseThrow(() -> new IllegalStateException("완성작 디자인 실패"));
+        log.info("나만의 끄적이 완성작 - 후보: {} ({})", design.path("nameKo").asText(), design.path("body").asText());
+        return needImage(binarizeAlpha(callOpenAiGenerate(ImagePromptV3.finalFromDesignV5(design), v5Model, v5Quality)), "완성작");
+    }
+
+    /** 옆모습 한 장을 보고 같은 아이의 다른 그림을 그린다 (뒷모습 · 큰 그림). pixel: 도트 그림이라 칸에 맞춰 다시 찍는다 */
+    public byte[] ownRedraw(byte[] side, String prompt, boolean pixel) {
+        byte[] raw = callOpenAiEditImages(java.util.List.of(side), prompt, v5Model, v5Quality);
+        return needImage(pixel ? binarizeAlpha(raw) : raw, "다시 그린");
+    }
+
+    /** 그림이 바라보는 쪽 (left · right · front. 모르면 null) */
+    public String ownFacing(byte[] png) {
+        return detectFacing(png);
+    }
+
+    private static byte[] needImage(byte[] png, String what) {
+        if (png == null || png.length == 0) throw new IllegalStateException(what + " 그림이 비었어요.");
+        return png;
+    }
+
     private String toDataUrl(byte[] imageBytes) {
         return "data:image/png;base64," + Base64.getEncoder().encodeToString(imageBytes);
     }
