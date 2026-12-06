@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tamagochi.tamagochi.domain.battle.BattleSkill;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
 import com.tamagochi.tamagochi.domain.invasion.InvasionState;
+import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.SickRules;
 import com.tamagochi.tamagochi.domain.tamagotchi.StarterCatalog;
@@ -13,6 +14,8 @@ import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
 import com.tamagochi.tamagochi.repository.invasion.InvasionStateRepository;
+import com.tamagochi.tamagochi.repository.owndoodle.OwnDoodleRepository;
+import com.tamagochi.tamagochi.service.battle.BattleSkillService;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Fight;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Foe;
@@ -67,6 +70,7 @@ public class InvasionService {
     private final TamagotchiRepository pets;
     private final TamagotchiService tamagotchiService;
     private final PointService points;
+    private final OwnDoodleRepository ownDoodles;
     private final InvasionRules rules;
     private volatile Clock clock;   // 테스트만 useClock 으로 바꾼다
     private final TransactionTemplate tx;
@@ -74,13 +78,14 @@ public class InvasionService {
     private final boolean rushEnabled;
 
     public InvasionService(InvasionStateRepository states, TamagotchiRepository pets, TamagotchiService tamagotchiService, PointService points,
-                           InvasionRules rules, Clock clock, PlatformTransactionManager txManager,
+                           OwnDoodleRepository ownDoodles, InvasionRules rules, Clock clock, PlatformTransactionManager txManager,
                            @Value("${tamagotchi.invasion.interval-seconds:0}") int intervalSeconds,
                            @Value("${tamagotchi.invasion.rush-enabled:false}") boolean rushEnabled) {
         this.states = states;
         this.pets = pets;
         this.tamagotchiService = tamagotchiService;
         this.points = points;
+        this.ownDoodles = ownDoodles;
         this.rules = rules;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
@@ -126,14 +131,14 @@ public class InvasionService {
     public Fight fight(User user, boolean bonus) {
         return locked(user, (s, pet, now) -> {
             if (!InvasionState.WAIT.equals(s.getPhase())) throw new CodedException("INVASION_NOT_DUE", "지금은 맞설 침공이 없어요.");
-            if (s.isFighting()) return fightView(s, read(s.getFightJson()));
+            if (s.isFighting()) return fightView(s, pet, read(s.getFightJson()));
             if (bonus ? !bonusDue(s, now) : now.isBefore(s.getNextAt())) throw new CodedException("INVASION_NOT_DUE", "아직 침공이 오지 않았어요.");
             InvasionRules.Dept dept = bonus ? rules.bonusDept(s.getUserId(), now.toLocalDate()) : rules.dept(s.getUserId(), s.getRuns(), s.getWins());
             InvasionRules.Fight f = rules.fight(dept, stageOf(pet), s.getWins(), s.cardList(), s.passiveLevels(),
                     pet.digested(), pet.sick(now).ill());
             s.openFight(write(f), bonus ? InvasionState.BONUS : InvasionState.DAILY, now);
             log.info("침공 맞서기 - user={}, {} {} · 내 {}{} 대 악당 {} · 카드 {}장", s.getUserId(), f.deptId(), rules.rank(s.getWins()), f.myBase(), f.sick() ? "(아픔, 원래 " + f.fullBase() + ")" : "", f.foeBase(), f.cards().size());
-            return fightView(s, f);
+            return fightView(s, pet, f);
         });
     }
 
@@ -182,15 +187,25 @@ public class InvasionService {
     }
 
     /**
-     * 잡혀간 뒤 다시 시작: 지금 끄적이는 새 알이 되고(TamagotchiService.reset) 그 알을 고른 스타팅으로 정한다.
+     * 잡혀간 뒤 다시 시작: 지금 끄적이는 새 알이 되고(TamagotchiService.reset) 그 알을 고른 끄적이로 정한다.
+     * starterId: 스타팅 id, 또는 own:&lt;보관함 id&gt; (값을 내고 그려 둔 나만의 끄적이: 그림은 보관함에 그대로 있어 값이 다시 들지 않는다).
      * 응원카드 · 지켜 낸 횟수는 처음으로 돌아가고, 별 · 패시브 · 퀘스트 기록은 남는다. 침공 시계는 알에서 깨어난 뒤부터 다시 돈다
      */
     public Home restart(User user, String starterId) {
-        if (!StarterCatalog.has(starterId)) throw new IllegalArgumentException("모르는 스타팅 끄적이예요.");
+        String ownId = InvasionState.ownIdOf(starterId);
+        if (ownId == null && !StarterCatalog.has(starterId)) throw new IllegalArgumentException("모르는 스타팅 끄적이예요.");
         return locked(user, (s, pet, now) -> {
             if (!InvasionState.CAPTURED.equals(s.getPhase())) throw new CodedException("INVASION_NOT_CAPTURED", "잡혀갔을 때만 다시 시작할 수 있어요.");
+            OwnDoodle own = null;
+            if (ownId != null) {
+                // 새 알로 돌리기 전에 본다: 남의 것 · 아직 그리는 중이면 지금 끄적이를 건드리지 않고 거절한다
+                own = ownDoodles.findByPublicId(ownId).filter(d -> d.getUserId().equals(user.getId()))
+                        .orElseThrow(() -> new CodedException("OWN_DOODLE_NOT_FOUND", "그 끄적이를 찾지 못했어요."));
+                if (!own.isReady()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
+            }
             Tamagotchi egg = tamagotchiService.reset(user);
-            egg.adoptStarter(starterId);
+            if (own != null) egg.adoptOwnDoodle(own);
+            else egg.adoptStarter(starterId);
             s.startRun(egg.getPublicId(), starterId, rules.firstCards(s.passiveLevels()), null, now);
             log.info("침공 다시 시작 - user={}, starter={}, 별 {}", s.getUserId(), starterId, s.getStars());
             return view(s, egg, now, 0);
@@ -282,7 +297,8 @@ public class InvasionService {
     }
 
     private static Tamagotchi ready(Tamagotchi pet) {
-        if (pet == null || !pet.isStarter() || pet.isDead() || pet.getEvolutionStage() == EvolutionStage.EGG) {
+        // 그림이 다 있는 끄적이(스타팅 · 값을 내고 그린 나만의 끄적이)만 침공을 받는다
+        if (pet == null || !pet.isReadyMade() || pet.isDead() || pet.getEvolutionStage() == EvolutionStage.EGG) {
             throw new CodedException("INVASION_NOT_READY", "아직 침공이 오지 않아요.");
         }
         return pet;
@@ -292,7 +308,7 @@ public class InvasionService {
     private void sync(InvasionState s, Tamagotchi pet, LocalDateTime now) {
         Map<String, Integer> levels = s.passiveLevels();
         if (!pet.getPublicId().equals(s.getPetPublicId())) {
-            s.startRun(pet.getPublicId(), pet.getStarterId(), rules.firstCards(levels), nextAfter(now), now);
+            s.startRun(pet.getPublicId(), keyOf(pet), rules.firstCards(levels), nextAfter(now), now);
         }
         if (s.getNextAt() == null) s.schedule(nextAfter(now), now);
         if (s.isFighting() && s.getFightStartedAt().plusSeconds(rules.fightGraceSeconds()).isBefore(now)) {
@@ -302,6 +318,11 @@ public class InvasionService {
         // 덤 침공은 날마다 한 번 굴린다 (어제 것은 사라진다). 맞서는 중인 판은 건드리지 않는다
         LocalDate today = now.toLocalDate();
         if (!today.equals(s.getBonusDay()) && !s.isFighting()) s.rollBonus(today, rules.bonusAt(s.getUserId(), today, levels), now);
+    }
+
+    /** 이 끄적이를 앱이 부르는 이름: 스타팅 id, 또는 own:&lt;보관함 id&gt; */
+    private static String keyOf(Tamagotchi pet) {
+        return pet.isStarter() ? pet.getStarterId() : InvasionState.OWN + pet.getOwnDoodleId();
     }
 
     private LocalDateTime nextAfter(LocalDateTime now) {
@@ -353,11 +374,14 @@ public class InvasionService {
         };
     }
 
-    private Fight fightView(InvasionState s, InvasionRules.Fight f) {
+    private Fight fightView(InvasionState s, Tamagotchi pet, InvasionRules.Fight f) {
         InvasionRules.Dept dept = rules.dept(f.deptId());
         String name = dept.name() + " " + rules.rank(s.getWins());
         EvolutionStage stage = f.stage() >= 2 ? EvolutionStage.ADULT : f.stage() == 1 ? EvolutionStage.CHILD : EvolutionStage.BABY;
-        BattleSkill mine = StarterCatalog.skill(s.getStarterId(), stage).orElse(PLAIN_SKILL);
+        // 스타팅은 정해 둔 기술. 나만의 끄적이는 스파링에서 정해 둔 지금 단계 기술이 있으면 그것을, 없으면 기본 기술을 쓴다 (여기서 AI 를 부르지 않는다)
+        BattleSkill mine = StarterCatalog.skill(s.getStarterId(), stage)
+                .or(() -> pet.getEvolutionStage() == stage ? BattleSkillService.current(pet) : java.util.Optional.empty())
+                .orElse(PLAIN_SKILL);
         return new Fight(new Foe(name, dept.id()), "카트리지 " + name, f.stage(), f.foeStage(), List.of(f.myBase(), f.foeBase()), f.cards(), f.foeCards(),
                 f.windowMs(), f.fullTaps(), List.of(mine, dept.skill()), f.sick(), f.fullBase() > 0 ? f.fullBase() : f.myBase(), s.isBonusFight());
     }
@@ -389,7 +413,7 @@ public class InvasionService {
         List<String> claimed = s.claimedList();
         List<QuestView> quests = new ArrayList<>();
         for (InvasionRules.Quest q : rules.quests()) quests.add(new QuestView(q.id(), q.name(), questValue(s, q), q.goal(), q.ink(), claimed.contains(q.id())));
-        return new Home(s.getStarterId(), stageOf(pet), s.cardList().stream().map(rules::card).toList(),
+        return new Home(s.runKey(), stageOf(pet), s.cardList().stream().map(rules::card).toList(),
                 next.atZone(clock.getZone()).toInstant().toEpochMilli(), s.getWins(), dept.name(), dept.id(), rules.rank(s.getWins()), rules.foeStage(s.getWins()),
                 canPostpone(s, now), s.getPhase().toLowerCase(), s.offerList().stream().map(rules::card).toList(), s.getStars(), s.getGained(), levels,
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
