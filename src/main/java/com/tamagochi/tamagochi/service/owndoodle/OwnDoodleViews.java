@@ -24,5 +24,5 @@ public final class OwnDoodleViews {
      * 그릴 일감: 밑그림(sketchKey, 저장소가 꺼져 있으면 sketchData)과 아직 없는 그림 자리(missing).
      * have: 이미 그린 그림의 키 (다음 단계는 앞 단계의 그림을 보고 그린다). kind: 알아본 이름 (아직이면 null)
      */
-    public record Job(String publicId, Long userId, String sketchKey, String sketchData, List<String> missing, Map<String, String> have, String kind) {}
+    public record Job(String publicId, Long userId, String sketchKey, String sketchData, List<String> missing, Map<String, String> have, String kind, String faction) {}
 }

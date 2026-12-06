@@ -72,6 +72,12 @@ public class OwnDoodleService {
      */
     @Transactional
     public OwnDoodleViews.Item buy(User user, String sketchBase64, String requestId) {
+        return buy(user, sketchBase64, requestId, null);
+    }
+
+    /** faction: 진영 (낙서 · 스케치의 색에 쓰인다. 없어도 된다) */
+    @Transactional
+    public OwnDoodleViews.Item buy(User user, String sketchBase64, String requestId, String faction) {
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,40}")) throw new CodedException("BAD_REQUEST_ID", "요청 id 가 이상해요.");
         OwnDoodle again = doodles.findByUserIdAndRequestId(user.getId(), requestId).orElse(null);
         if (again != null) return view(again);
@@ -82,7 +88,7 @@ public class OwnDoodleService {
         try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
         if (pointService.getWallet(user).getRedInk() < price) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
 
-        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, price, LocalDateTime.now(clock));
+        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, price, LocalDateTime.now(clock));
         d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
         doodles.save(d);
         // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
@@ -128,7 +134,7 @@ public class OwnDoodleService {
         List<String> have = new ArrayList<>(OwnDoodle.SLOTS);
         have.removeAll(d.missing());
         return java.util.Optional.of(new OwnDoodleViews.Job(d.getPublicId(), d.getUserId(), d.getSketchKey(), d.getSketchData(), d.missing(),
-                have.stream().collect(java.util.stream.Collectors.toMap(s -> s, d::key)), d.getKind()));
+                have.stream().collect(java.util.stream.Collectors.toMap(s -> s, d::key)), d.getKind(), d.getFaction()));
     }
 
     /** 그림 한 장을 올렸다 (옆모습이면 바라보는 쪽도). 그리다 멈춰도 여기까지는 남는다 */

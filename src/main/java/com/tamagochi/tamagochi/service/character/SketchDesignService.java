@@ -85,6 +85,11 @@ public class SketchDesignService {
         return Optional.of(candidates.get(i));
     }
 
+    /** 후보를 저장하지 않고 하나만 디자인한다 (나만의 끄적이: 처음에 한꺼번에 그릴 때는 서버가 고른다). 글 모델이 실패하면 빈 값 */
+    public Optional<JsonNode> designOne(Source source) {
+        return design(source).filter(a -> !a.isEmpty()).map(a -> a.get(ThreadLocalRandom.current().nextInt(a.size())));
+    }
+
     /** 지난번(last)과 다른 번호를 무작위로. 후보가 하나뿐이면 그 하나 */
     static int pickIndex(int size, int last, IntUnaryOperator random) {
         if (size <= 1) return 0;
