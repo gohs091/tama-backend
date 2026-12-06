@@ -14,6 +14,7 @@ import java.util.Map;
  * 모델마다·그림마다 도트 크기가 제각각(잘게, 굵게, 아예 매끈하게)이라 모든 그림을 같은 칸 크기로 맞춘다.
  *  - 캔버스를 GRID×GRID 칸으로 나눠 칸마다 가장 많은 색 하나로 칠한다 (반 이상 투명하면 투명)
  *  - 색 수를 MAX_COLORS 이하로 줄여 자글자글한 점을 없앤다
+ *  - 맨 바깥 테두리를 한 칸으로 고른다 (OuterOutline. 끄면 그리는 대로 둔다)
  * 실패하면 null (호출하는 쪽이 원본을 쓴다).
  */
 final class PixelSnap {
@@ -25,6 +26,11 @@ final class PixelSnap {
     private PixelSnap() {}
 
     static byte[] snap(byte[] png) {
+        return snap(png, true);
+    }
+
+    /** oneCellOutline: 맨 바깥 테두리를 한 칸으로 고른다 (그림 모델이 그림마다 한 칸으로도 두 칸으로도 그린다) */
+    static byte[] snap(byte[] png, boolean oneCellOutline) {
         try {
             BufferedImage src = ImageIO.read(new ByteArrayInputStream(png));
             if (src == null) return null;
@@ -59,6 +65,7 @@ final class PixelSnap {
             }
 
             reducePalette(cells);
+            if (oneCellOutline) OuterOutline.oneCell(cells, GRID);
 
             BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < h; y++) {
