@@ -154,9 +154,9 @@ class InvasionServiceTest {
         assertThat(f.foeTag()).isEqualTo("카트리지 영업부 인턴");
         assertThat(f.foe().deptId()).isEqualTo("sales");
         assertThat(f.base()).containsExactly(85, 26);
-        assertThat(f.cards()).extracting(InvasionRules.Card::plus).containsExactly(8, 16);
+        assertThat(f.cards()).extracting(InvasionRules.Card::plus).containsExactly(7, 11);   // 검기(빠름) · 버티기(역전, 밀릴 때 +22)
         assertThat(f.foeCards()).hasSize(1);
-        assertThat(f).extracting(Fight::stage, Fight::foeStage, Fight::windowMs, Fight::fullTaps).containsExactly(2, 0, 6000, 25);
+        assertThat(f).extracting(Fight::stage, Fight::foeStage, Fight::windowMs, Fight::fullTaps).containsExactly(2, 0, 6000, 18);
         assertThat(f.skills()).extracting(s -> s.name()).containsExactly("분홍 검기", "잉크 계약서");
         assertThat(service.home(u).fighting()).isTrue();
 
@@ -496,7 +496,11 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.stage").value(1))
                 .andExpect(jsonPath("$.phase").value("wait"))
                 .andExpect(jsonPath("$.cards[0].id").value("blade"))
-                .andExpect(jsonPath("$.cards[0].plus").value(8))
+                .andExpect(jsonPath("$.cards[0].plus").value(7))
+                .andExpect(jsonPath("$.cards[0].kind").value("fast"))
+                .andExpect(jsonPath("$.cards[1].kind").value("turn"))
+                .andExpect(jsonPath("$.cards[1].behind").value(22))
+                .andExpect(jsonPath("$.cards[1].weight").value(2))
                 .andExpect(jsonPath("$.cards[0].grade").value("c"))
                 .andExpect(jsonPath("$.nextAt").isNumber())
                 .andExpect(jsonPath("$.quests.length()").value(8))
@@ -533,11 +537,11 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.cards.length()").value(2))
                 .andExpect(jsonPath("$.foeCards[0].at").isNumber())
                 .andExpect(jsonPath("$.windowMs").value(6000))
-                .andExpect(jsonPath("$.fullTaps").value(25))
+                .andExpect(jsonPath("$.fullTaps").value(18))
                 .andExpect(jsonPath("$.skills[0].name").value("망토 돌진"))
                 .andExpect(jsonPath("$.skills[1].template").value("projectile"));
         clock.plusSeconds(9);
-        mvc.perform(post("/api/invasion/finish").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"taps\":40}"))
+        mvc.perform(post("/api/invasion/finish").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"taps\":40,\"burstAt\":[900,3000]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("pick"))
                 .andExpect(jsonPath("$.offer.length()").value(3));
