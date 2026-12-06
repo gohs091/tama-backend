@@ -61,7 +61,14 @@ public class DoodleSubjectService {
     }
 
     public Optional<DoodleSubject> describe(byte[] imageBytes, String mimeType) {
+        return describe(imageBytes, mimeType, null);
+    }
+
+    /** hint: 그린 사람이 알려 준 이름 (예: "강아지"). 있으면 그 말을 믿고 그림을 읽는다 (없으면 그림만 보고 읽는다) */
+    public Optional<DoodleSubject> describe(byte[] imageBytes, String mimeType, String hint) {
         try {
+            String prompt = hint == null || hint.isBlank() ? PROMPT
+                    : PROMPT + "\n\nThe player who drew it says it is: \"" + hint.trim().replace("\"", "") + "\". Trust the player: describe the drawing as that subject, and fill every field for that subject.";
             String mime = mimeType != null && mimeType.contains("png") ? "image/png" : "image/jpeg";
             String dataUrl = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(imageBytes);
 
@@ -71,7 +78,7 @@ public class DoodleSubjectService {
                     "messages", List.of(Map.of(
                             "role", "user",
                             "content", List.of(
-                                    Map.of("type", "text", "text", PROMPT),
+                                    Map.of("type", "text", "text", prompt),
                                     Map.of("type", "image_url", "image_url", Map.of("url", dataUrl))))));
 
             String json = openAiClient.post()

@@ -36,6 +36,10 @@ import java.util.List;
 @ConditionalOnProperty(name = "tamagotchi.own-doodle.enabled", havingValue = "true")
 public class OwnDoodleService {
 
+    /** 한 사람이 하루에 밑그림을 읽혀 볼 수 있는 횟수 (글 모델만 부르지만 공짜는 아니다. 서버가 다시 뜨면 처음부터 센다) */
+    static final int READS_PER_DAY = 30;
+    private final java.util.Map<String, Integer> reads = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** 밑그림의 가장 큰 크기 (base64 글자 수: 약 3MB) */
     static final int SKETCH_MAX_CHARS = 4_000_000;
     /** 한 끄적이를 다시 그려 볼 수 있는 횟수 (처음 것 포함). 넘으면 고객 문의로 */
@@ -48,6 +52,17 @@ public class OwnDoodleService {
     private final OwnDoodlePainter painter;
     private final Clock clock;
     private final int price;
+    /** 지금 끄적이를 새 알로 돌린다 (TamagotchiService.reset). 테스트는 다른 것을 끼운다 */
+    private java.util.function.Function<User, Tamagotchi> restarter = u -> { throw new IllegalStateException("새 알로 돌리는 길이 없어요."); };
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useRestarter(com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService tamagotchiService) {
+        this.restarter = tamagotchiService::reset;
+    }
+
+    void useRestarter(java.util.function.Function<User, Tamagotchi> restarter) {
+        this.restarter = restarter;
+    }
 
     public OwnDoodleService(OwnDoodleRepository doodles, TamagotchiRepository pets, PointService pointService, PetImageStore store,
                             OwnDoodlePainter painter, Clock clock, @Value("${tamagotchi.own-doodle.price:27}") int price) {
@@ -67,6 +82,22 @@ public class OwnDoodleService {
     }
 
     /**
+     * 결제 전: 밑그림을 무엇으로 읽었는지 알려 준다 (한글 이름. 못 알아보면 null). 그린 사람이 보고 고칠 수 있다 (buy 의 kind).
+     * 그림은 만들지 않는다. 하루 READS_PER_DAY 번까지
+     */
+    public OwnDoodleViews.Read read(User user, String sketchBase64) {
+        if (sketchBase64 == null || sketchBase64.isBlank()) throw new CodedException("NO_SKETCH", "밑그림이 없어요.");
+        if (sketchBase64.length() > SKETCH_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "밑그림이 너무 커요.");
+        if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 그릴 수 없어요. 잠시 뒤에 다시 해 주세요.");
+        PetImage sketch;
+        try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
+        String day = user.getId() + ":" + java.time.LocalDate.now(clock);
+        if (reads.merge(day, 1, Integer::sum) > READS_PER_DAY) throw new CodedException("OWN_DOODLE_READ_LIMIT", "오늘은 더 읽어 볼 수 없어요. 이름을 직접 적어 주세요.");
+        if (reads.size() > 50_000) reads.keySet().removeIf(k -> !k.endsWith(":" + java.time.LocalDate.now(clock)));
+        return new OwnDoodleViews.Read(painter.read(sketch));
+    }
+
+    /**
      * 값을 내고 밑그림에 숨을 불어넣는다. 붉은 잉크를 받은 다음에야 그림을 만든다.
      * requestId: 앱이 만든 요청 id. 같은 요청이 다시 오면(연결이 끊겨 다시 보냄) 값을 또 받지 않고 그 끄적이를 돌려준다
      */
@@ -78,6 +109,13 @@ public class OwnDoodleService {
     /** faction: 진영 (낙서 · 스케치의 색에 쓰인다. 없어도 된다) */
     @Transactional
     public OwnDoodleViews.Item buy(User user, String sketchBase64, String requestId, String faction) {
+        return buy(user, sketchBase64, requestId, faction, null);
+    }
+
+    /** kind: 그린 사람이 확인 · 고친 이름 (read 의 답을 보고 정한 것. 없어도 된다: 그릴 때 그림을 보고 정한다) */
+    @Transactional
+    public OwnDoodleViews.Item buy(User user, String sketchBase64, String requestId, String faction, String kind) {
+        if (kind != null && kind.trim().length() > 20) throw new CodedException("BAD_KIND", "이름이 너무 길어요.");
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,40}")) throw new CodedException("BAD_REQUEST_ID", "요청 id 가 이상해요.");
         OwnDoodle again = doodles.findByUserIdAndRequestId(user.getId(), requestId).orElse(null);
         if (again != null) return view(again);
@@ -88,7 +126,7 @@ public class OwnDoodleService {
         try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
         if (pointService.getWallet(user).getRedInk() < price) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
 
-        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, price, LocalDateTime.now(clock));
+        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, price, LocalDateTime.now(clock));
         d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
         doodles.save(d);
         // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
@@ -116,9 +154,19 @@ public class OwnDoodleService {
      */
     @Transactional
     public Tamagotchi adopt(User user, String publicId) {
+        return adopt(user, publicId, false);
+    }
+
+    /**
+     * replace: 지금 키우는 끄적이와 헤어지고 바로 데려온다 (알이 아니어도 된다: 지금 끄적이를 새 알로 돌린 다음 데려온다).
+     * 값을 낸 사람이 잡혀갈 때까지 기다리지 않게 하려는 것이다. 탑 원정 중에는 안 된다 (TamagotchiService.reset 이 막는다)
+     */
+    @Transactional
+    public Tamagotchi adopt(User user, String publicId, boolean replace) {
         OwnDoodle d = mine(user, publicId);
         if (!d.isReady()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
         Tamagotchi pet = pets.findActiveByUserId(user.getId()).orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
+        if (replace && pet.getEvolutionStage() != com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.EGG) pet = restarter.apply(user);
         pet.adoptOwnDoodle(d);
         log.info("나만의 끄적이 - 데려옴: user={}, pet={}, doodle={}", user.getId(), pet.getPublicId(), d.getPublicId());
         return pet;

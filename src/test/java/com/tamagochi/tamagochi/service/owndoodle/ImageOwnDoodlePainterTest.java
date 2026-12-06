@@ -79,6 +79,7 @@ class ImageOwnDoodlePainterTest {
         OwnDoodlePainter recorder = new OwnDoodlePainter() {
             @Override public boolean ready() { return true; }
             @Override public void paint(String id) { asked.add(id); }
+            @Override public String read(PetImage sketch) { return null; }
         };
         service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, recorder, Clock.systemUTC(), 27);
         painter = new ImageOwnDoodlePainter(images, store, fetcher, service);
@@ -89,6 +90,7 @@ class ImageOwnDoodlePainterTest {
         when(images.ownAdult(any(), anyString(), any())).thenReturn(bytes("adult"));
         when(images.ownRedraw(any(), anyString(), anyBoolean())).thenAnswer(inv -> bytes("re-" + new String(inv.<byte[]>getArgument(0)) + (inv.<Boolean>getArgument(2) ? "-back" : "-thumb")));
         when(images.ownFacing(any())).thenReturn("right");
+        when(images.withOwnHint(any(), any())).thenAnswer(inv -> inv.<java.util.function.Supplier<Object>>getArgument(1).get());
     }
 
     private static byte[] bytes(String s) {
@@ -118,6 +120,19 @@ class ImageOwnDoodlePainterTest {
         assertThat(store.files).hasSize(10);   // 밑그림 + 아홉 장
         assertThat(new String(store.files.get(saved.get(0).key("child-back")))).isEqualTo("re-child-back");
         assertThat(new String(store.files.get(saved.get(0).key("adult-thumb")))).isEqualTo("re-adult-thumb");
+    }
+
+    @Test
+    @DisplayName("고친 이름: 그리는 동안 그림 분석이 그 이름을 믿게 넘기고(withOwnHint), 낙서를 보고 정한 이름으로 덮어쓰지 않는다. 읽어 보기는 그림 모델의 글 분석만 부른다")
+    void hintAndRead() {
+        when(images.ownRead(any(), anyString())).thenReturn("강아지");
+        assertThat(painter.read(PetImage.fromBase64(SKETCH))).isEqualTo("강아지");
+        verify(images, never()).ownBaby(any(), anyString(), any());
+
+        String id = service.buy(user, SKETCH, "req-0001", null, "강아지").id();
+        painter.paintNow(id);
+        verify(images, times(3)).withOwnHint(eq("강아지"), any());
+        assertThat(service.shelf(user).doodles().get(0).kind()).isEqualTo("강아지");   // 낙서가 "까마귀"로 읽혀도 그린 사람의 말이 남는다
     }
 
     @Test

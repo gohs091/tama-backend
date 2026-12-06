@@ -29,10 +29,16 @@ public class OwnDoodleController {
         return ResponseEntity.ok(ownDoodleService.shelf(userIdentity.resolve(tossUserId)));
     }
 
-    /** 값을 내고 밑그림에 숨을 불어넣는다 (sketch: 밑그림 base64, requestId: 앱이 만든 요청 id) */
+    /** 결제 전: 밑그림을 무엇으로 읽었는지 (kind: 한글 이름, 못 알아보면 null). 그림은 만들지 않는다 */
+    @PostMapping("/read")
+    public ResponseEntity<?> read(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(ownDoodleService.read(userIdentity.resolve(r.getTossUserId()), r.getSketch()));
+    }
+
+    /** 값을 내고 밑그림에 숨을 불어넣는다 (sketch: 밑그림 base64, requestId: 앱이 만든 요청 id, kind: 확인 · 고친 이름) */
     @PostMapping("/buy")
     public ResponseEntity<?> buy(@RequestBody OwnDoodleRequest r) {
-        return ResponseEntity.ok(ownDoodleService.buy(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getRequestId(), r.getFaction()));
+        return ResponseEntity.ok(ownDoodleService.buy(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getRequestId(), r.getFaction(), r.getKind()));
     }
 
     /** 그리다 멈춘 끄적이를 값 없이 다시 그린다 */
@@ -41,9 +47,9 @@ public class OwnDoodleController {
         return ResponseEntity.ok(ownDoodleService.retry(userIdentity.resolve(r.getTossUserId()), r.getId()));
     }
 
-    /** 그린 끄적이를 지금의 알에 데려온다 (알일 때만). 바뀐 끄적이를 돌려준다 */
+    /** 그린 끄적이를 지금의 알에 데려온다. replace: true 면 지금 키우는 끄적이와 헤어지고 바로 데려온다. 바뀐 끄적이를 돌려준다 */
     @PostMapping("/adopt")
     public ResponseEntity<?> adopt(@RequestBody OwnDoodleRequest r) {
-        return ResponseEntity.ok(TamagotchiResponse.from(ownDoodleService.adopt(userIdentity.resolve(r.getTossUserId()), r.getId())));
+        return ResponseEntity.ok(TamagotchiResponse.from(ownDoodleService.adopt(userIdentity.resolve(r.getTossUserId()), r.getId(), Boolean.TRUE.equals(r.getReplace()))));
     }
 }
