@@ -168,6 +168,23 @@ class ImageOwnDoodlePainterTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "OWN_DOODLE_LIVE", matches = "1")
     void live() throws Exception {
+        ImageGenerationService real = realImages();
+        Path out = Path.of(System.getenv().getOrDefault("OWN_DOODLE_OUT", "build/own-doodle-live"));
+        Files.createDirectories(out);
+        store.dir = out;
+        ImageOwnDoodlePainter live = new ImageOwnDoodlePainter(real, store, fetcher, service);
+        String sketch = "data:image/png;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(System.getenv("OWN_DOODLE_SKETCH"))));
+        String id = service.buy(user, sketch, "live-" + System.currentTimeMillis()).id();
+        long t0 = System.currentTimeMillis();
+        live.paint(id);
+        OwnDoodleViews.Item item = service.shelf(user).doodles().get(0);
+        System.out.println("나만의 끄적이 live: " + item.status() + " · " + item.painted() + "/" + item.total() + " · " + item.kind() + " · "
+                + (System.currentTimeMillis() - t0) / 1000 + "초 · " + saved.get(0).getFailReason() + " · 바라보는 쪽 " + item.looks().stream().map(OwnDoodleViews.Look::facing).toList());
+        assertThat(item.status()).isEqualTo("READY");
+    }
+
+    /** 진짜 그림 모델을 손으로 조립한다 (스프링 · Redis 없이. 설정은 운영과 같게: v6) */
+    private static ImageGenerationService realImages() {
         ObjectMapper om = new ObjectMapper();
         String key = System.getenv("OPENAI_API_KEY");
         ImageGenerationService real = new ImageGenerationService(om);
@@ -186,19 +203,25 @@ class ImageOwnDoodlePainterTest {
         ReflectionTestUtils.setField(real, "sketchDesignService", sketchDesign);
         ReflectionTestUtils.setField(real, "finalDesignService", finalDesign);
         assertThat(real.ownDoodleReady()).isTrue();
+        return real;
+    }
 
+    /**
+     * 진짜 그림 모델로 옆모습만 뽑아 본다 (프롬프트를 고쳐 볼 때: 한 장에 3.5센트쯤). 낙서, 그리고 OWN_DOODLE_SIDES=2 면 스케치까지.
+     *   OWN_DOODLE_SIDES=1|2 OPENAI_API_KEY=… OWN_DOODLE_SKETCH=밑그림.png OWN_DOODLE_OUT=폴더 ./gradlew test --tests "*ImageOwnDoodlePainterTest.liveSides" --rerun
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "OWN_DOODLE_SIDES", matches = "[12]")
+    void liveSides() throws Exception {
+        ImageGenerationService real = realImages();
         Path out = Path.of(System.getenv().getOrDefault("OWN_DOODLE_OUT", "build/own-doodle-live"));
         Files.createDirectories(out);
-        store.dir = out;
-        ImageOwnDoodlePainter live = new ImageOwnDoodlePainter(real, store, fetcher, service);
-        String sketch = "data:image/png;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(System.getenv("OWN_DOODLE_SKETCH"))));
-        String id = service.buy(user, sketch, "live-" + System.currentTimeMillis()).id();
-        long t0 = System.currentTimeMillis();
-        live.paint(id);
-        OwnDoodleViews.Item item = service.shelf(user).doodles().get(0);
-        System.out.println("나만의 끄적이 live: " + item.status() + " · " + item.painted() + "/" + item.total() + " · " + item.kind() + " · "
-                + (System.currentTimeMillis() - t0) / 1000 + "초 · " + saved.get(0).getFailReason() + " · 바라보는 쪽 " + item.looks().stream().map(OwnDoodleViews.Look::facing).toList());
-        assertThat(item.status()).isEqualTo("READY");
+        String file = System.getenv("OWN_DOODLE_SKETCH"), mime = file.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+        byte[] sketch = Files.readAllBytes(Path.of(file));
+        ImageGenerationService.OwnImage baby = real.ownBaby(sketch, mime, null);
+        Files.write(out.resolve("baby.png"), baby.png());
+        System.out.println("나만의 끄적이 liveSides: 낙서 " + baby.kind());
+        if ("2".equals(System.getenv("OWN_DOODLE_SIDES"))) Files.write(out.resolve("child.png"), real.ownChild(sketch, mime, baby.png(), null));
     }
 
     /** 올린 그림을 기억하는 저장소 (dir 이 있으면 파일로도 쓴다: live 에서 눈으로 본다) */

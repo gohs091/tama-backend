@@ -88,6 +88,10 @@ public class ImageGenerationService {
     @Value("${image.key-background:true}")
     private boolean keyBackground = false;
 
+    // 맨 바깥 테두리를 한 칸으로 고른다 (2026-12-07 주인: 끄적이마다 선 굵기가 달라 보인다). 끄면 그림 모델이 그린 굵기 그대로
+    @Value("${image.outline-one-cell:true}")
+    private boolean outlineOneCell = true;
+
     @Value("${image.ink-style:v0}")
     private String inkStyle = LandCatalog.INK_STYLE_V0;
 
@@ -788,7 +792,7 @@ public class ImageGenerationService {
             return png;
         }
         // 도트 크기가 그림마다 달라 같은 격자로 다시 찍는다
-        byte[] snapped = PixelSnap.snap(cleaned);
+        byte[] snapped = PixelSnap.snap(cleaned, outlineOneCell);
         if (snapped == null) {
             log.warn("격자 맞추기 실패, 알파만 정리한 그림 사용");
             return cleaned;
