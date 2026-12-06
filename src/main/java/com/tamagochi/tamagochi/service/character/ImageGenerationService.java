@@ -88,9 +88,10 @@ public class ImageGenerationService {
     @Value("${image.key-background:true}")
     private boolean keyBackground = false;
 
-    // 맨 바깥 테두리를 한 칸으로 고른다 (2026-12-07 주인: 끄적이마다 선 굵기가 달라 보인다). 끄면 그림 모델이 그린 굵기 그대로
-    @Value("${image.outline-one-cell:true}")
-    private boolean outlineOneCell = true;
+    // 맨 바깥 테두리를 한 칸으로 고른다 (OuterOutline). 기본은 끔: 2026-12-07 에 켰다가, 실제 홈 배경에 세워 견줘 본 주인이 같은 날 "지금 그대로 가자 · 테두리 한 칸도 끄자".
+    // 끄면 그림 모델이 그린 굵기 그대로다 (그림마다 한 칸 또는 두 칸)
+    @Value("${image.outline-one-cell:false}")
+    private boolean outlineOneCell = false;
 
     @Value("${image.ink-style:v0}")
     private String inkStyle = LandCatalog.INK_STYLE_V0;
