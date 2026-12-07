@@ -220,10 +220,19 @@ public class InvasionService {
         });
     }
 
-    /** 하루 이야기에서 주워 온 응원카드 한 장을 넣는다 (AwayService). 넣었으면 true, 이미 가진 카드 · 모르는 카드면 false */
+    /**
+     * 하루 이야기에서 주워 온 응원카드 한 장을 넣는다 (AwayService). 넣었으면 true.
+     * 가방이 꽉 찼으면 가장 약한 카드(세기가 가장 작은 것, 같으면 오래된 것)와 바꾼다: 주워 온 카드가 그보다 세지 않으면 넣지 않는다
+     * (주워 온 카드가 아껴 고른 카드를 밀어내 오히려 약해지지 않게). 이미 가진 카드 · 모르는 카드도 false
+     */
     public boolean gift(User user, String card) {
         if (card == null || !rules.knows(card)) return false;
-        return locked(user, (s, pet, now) -> s.gift(card, rules.maxCards(), now));
+        return locked(user, (s, pet, now) -> {
+            List<String> mine = s.cardList();
+            if (mine.size() < rules.maxCards()) return s.gift(card, null, now);
+            String weakest = rules.weakest(mine);
+            return rules.strength(card) > rules.strength(weakest) && s.gift(card, weakest, now);
+        });
     }
 
     /** 패시브 한 단계 배우기. 배울 수 없으면(별 모자람 · 잠김 · 다 배움) 지금 상태만 돌려준다 */

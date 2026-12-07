@@ -72,6 +72,7 @@ import java.util.Set;
  * - 내 가방: 지금 가진 응원카드 가운데 몸에 맞는 앞 다섯 장. 그래서 침공에서 모은 카드가 이야기를 바꾼다.
  * - 상대: 요즘 광장에 다녀간 사람들의 끄적이(나와 키운 단계가 가까운 순서). 모자라면 스파링 상대로 채운다 (가방은 내 가방 장수만큼). 서로 차단한 사람은 만나지 않는다.
  * - 주워 오는 응원카드는 보장이 아니다 (12/8 주인: "이긴 날에도 못 주워 와도 돼"): 이긴 판마다 FOUND_PER_WIN, 하루에 한 장까지.
+ *   가방이 꽉 찼으면 가장 약한 카드보다 센 것만 주워 오고, 받으면 그 카드와 바뀐다 (재 보니 오래된 카드를 밀어내면 침공을 오히려 덜 버텼다).
  * - 새 끄적이의 첫날에는 이야기가 없다 (다음 날부터). 같은 날에는 같은 이야기다.
  * - 응원카드가 침공의 것이라 침공을 받는 끄적이에게만 있다 (알 · 그림이 다 있지 않은 끄적이 · 떠난 끄적이는 AWAY_NOT_READY).
  * 한 사람의 일은 하루 이야기 줄(away_state)을 잠그고 차례로 한다. tamagotchi.invasion.enabled 와 tamagotchi.away.enabled 가 둘 다 켜져 있을 때만 만들어진다.
@@ -237,7 +238,12 @@ public class AwayService {
         boolean lucky = forceCard != null ? forceCard : r.nextDouble() < 1 - Math.pow(1 - FOUND_PER_WIN, wins);
         String found = null;
         if (lucky) {
-            List<String> offer = rules.offer(mix(seed, 9), home.starter(), owned, home.passives());
+            List<String> offer = new ArrayList<>(rules.offer(mix(seed, 9), home.starter(), owned, home.passives()));
+            // 가방이 꽉 찼으면 가장 약한 카드보다 센 것만 주워 온다 (받으면 그 카드와 바뀐다). 그런 카드가 없으면 못 주워 온 날이다
+            if (owned.size() >= rules.maxCards()) {
+                int floor = rules.strength(rules.weakest(owned));
+                offer.removeIf(c -> rules.strength(c) <= floor);
+            }
             if (!offer.isEmpty()) found = offer.get(r.nextInt(offer.size()));
         }
         return new Stored(meets, found);

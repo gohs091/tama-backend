@@ -389,6 +389,19 @@ public final class InvasionRules {
         return id != null && kindOf.containsKey(id) && catalog.sticker(id).isPresent();
     }
 
+    /** 카드의 세기: 터질 때 더할 수 있는 가장 큰 숫자 (역전 카드는 밀릴 때의 숫자. 침공이 길어질수록 늘 밀린 채로 터진다) */
+    public int strength(String id) {
+        Card c = card(id);
+        return Math.max(c.plus(), c.behind());
+    }
+
+    /** 가진 카드 가운데 가장 약한 것: 세기가 가장 작은 카드 (같으면 먼저 가진 것). 빈 목록이면 null */
+    public String weakest(List<String> cards) {
+        String out = null;
+        for (String c : cards) if (out == null || strength(c) < strength(out)) out = c;
+        return out;
+    }
+
     /** 그 카드의 성질 (fast · turn · heavy) */
     public String kind(String id) {
         Kind k = kindOf.get(id);
