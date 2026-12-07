@@ -142,6 +142,8 @@ class ImageInkLookPainterTest {
      * 진짜 그림 모델로 스타팅의 잉크 모습 한 벌을 그려 본다. 요금이 든다(세 장에 10센트쯤): 주인에게 묻고, 손으로만 돌린다.
      *   INK_LOOK_LIVE=1 OPENAI_API_KEY=… INK_LOOK_STARTER=rabbit INK_LOOK_INK=lava INK_LOOK_OUT=폴더 ./gradlew test --tests "*ImageInkLookPainterTest.live" --rerun
      *   INK_LOOK_SIDE_ONLY=1 이면 옆모습 한 장만 (3.5센트쯤)
+     *   INK_LOOK_STAGE=adult 면 완성작 한 벌: 스케치를 잉크 모습으로 입은 것으로 치고 그 모습에서 자란다.
+     *     INK_LOOK_BASE=스케치.png (앞서 뽑은 잉크 스케치. 없으면 스타팅의 원래 스케치) · INK_LOOK_ADULT_INK=완성작에 바를 잉크 (없으면 같은 잉크)
      */
     @Test
     @EnabledIfEnvironmentVariable(named = "INK_LOOK_LIVE", matches = "1")
@@ -153,6 +155,21 @@ class ImageInkLookPainterTest {
         String starter = System.getenv().getOrDefault("INK_LOOK_STARTER", "rabbit"), ink = System.getenv().getOrDefault("INK_LOOK_INK", "lava");
         pet = Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.BABY).starterId(starter).hunger(50).strength(50).build();
         pet.setInkLoadout(ink, null, null);
+        if ("adult".equals(System.getenv("INK_LOOK_STAGE"))) {
+            // 스케치의 잉크 모습을 그린 것으로 치고(그림은 INK_LOOK_BASE) 그 모습으로 자란 뒤, 완성작에 잉크를 바른다
+            String child = service.buy(user).id();
+            String baseFile = System.getenv("INK_LOOK_BASE");
+            byte[] base = baseFile != null ? Files.readAllBytes(Path.of(baseFile)) : ImageInkLookPainter.resource("starters/" + starter + "/child.png");
+            store.dir = null;
+            service.painted(child, "side", store.put(child, "child", new PetImage(base, "image/png", "png")), "right");
+            service.painted(child, "back", "skip", null);
+            service.painted(child, "thumb", "skip", null);
+            service.finished(child);
+            pet.evolve(EvolutionStage.CHILD);
+            assertThat(pet.lookId("child")).isEqualTo(child);
+            pet.setInkLoadout(System.getenv().getOrDefault("INK_LOOK_ADULT_INK", ink), null, null);
+            store.dir = out;
+        }
         String id = service.buy(user).id();
         if ("1".equals(System.getenv("INK_LOOK_SIDE_ONLY"))) {   // 뒷모습 · 큰 그림은 있는 것으로 쳐서 옆모습만 그린다
             service.painted(id, "back", "skip", null);
@@ -160,8 +177,8 @@ class ImageInkLookPainterTest {
         }
         long t0 = System.currentTimeMillis();
         new ImageInkLookPainter(real, store, fetcher, service).paint(id);
-        InkLook l = saved.get(0);
-        System.out.println("잉크 진화 live: " + starter + " + " + ink + " → " + l.getStatus() + " · " + (System.currentTimeMillis() - t0) / 1000 + "초 · " + l.getFailReason() + " · 바라보는 쪽 " + l.getFacing());
+        InkLook l = saved.get(saved.size() - 1);
+        System.out.println("잉크 진화 live: " + starter + " + " + l.getInkId() + " (" + l.getStage() + ") → " + l.getStatus() + " · " + (System.currentTimeMillis() - t0) / 1000 + "초 · " + l.getFailReason() + " · 바라보는 쪽 " + l.getFacing());
         assertThat(l.getStatus()).isEqualTo(InkLook.READY);
     }
 
