@@ -12,6 +12,7 @@ import com.tamagochi.tamagochi.repository.plaza.PlazaBlockRepository;
 import com.tamagochi.tamagochi.repository.plaza.PlazaMuteRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.PetFormRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
+import com.tamagochi.tamagochi.repository.away.AwayStateRepository;
 import com.tamagochi.tamagochi.repository.usage.PlazaVisitRepository;
 import com.tamagochi.tamagochi.repository.user.NicknameHistoryRepository;
 import com.tamagochi.tamagochi.repository.user.UserRepository;
@@ -54,6 +55,7 @@ public class UserWithdrawalService {
     private final PlazaBlockRepository plazaBlockRepository;
     private final PlazaMuteRepository plazaMuteRepository;
     private final PlazaVisitRepository plazaVisitRepository;
+    private final AwayStateRepository awayStateRepository;
     private final PainterMembershipRepository membershipRepository;
     private final PetImageStore petImageStore;
     private final Clock clock;
@@ -98,6 +100,7 @@ public class UserWithdrawalService {
         nicknameHistoryRepository.deleteByUserId(userId);
         plazaBlockRepository.deleteByUserIdOrBlockedUserId(userId, userId);
         plazaVisitRepository.deleteByUserId(userId);
+        awayStateRepository.deleteByUserId(userId);   // 하루 이야기 (만난 끄적이들의 이름 · 그림 주소가 적혀 있다)
         if (plazaMuteRepository.existsById(userId)) plazaMuteRepository.deleteById(userId);
 
         user.withdraw(now);

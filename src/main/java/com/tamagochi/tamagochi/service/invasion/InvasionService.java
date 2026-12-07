@@ -220,6 +220,12 @@ public class InvasionService {
         });
     }
 
+    /** 하루 이야기에서 주워 온 응원카드 한 장을 넣는다 (AwayService). 넣었으면 true, 이미 가진 카드 · 모르는 카드면 false */
+    public boolean gift(User user, String card) {
+        if (card == null || !rules.knows(card)) return false;
+        return locked(user, (s, pet, now) -> s.gift(card, rules.maxCards(), now));
+    }
+
     /** 패시브 한 단계 배우기. 배울 수 없으면(별 모자람 · 잠김 · 다 배움) 지금 상태만 돌려준다 */
     public Home learn(User user, String passive) {
         return locked(user, (s, pet, now) -> {
