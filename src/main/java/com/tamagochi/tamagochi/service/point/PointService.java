@@ -31,7 +31,8 @@ public class PointService {
     private final IapOrderVerifier iapOrderVerifier;
 
     private static final String IDEMPOTENCY_KEY_PREFIX = "point:idempotency:";
-    private static final String IAP_KEY_PREFIX = "iap-";
+    /** 인앱결제 지급 내역의 키 앞머리 (point_transaction.idempotency_key = 이것 + 주문 번호). 환불 처리 화면이 이 키로 주문을 찾는다 */
+    public static final String IAP_KEY_PREFIX = "iap-";
     private static final String EXCHANGE_KEY_PREFIX = "exchange-";
     /** 붉은 잉크를 쓴 내역의 키 앞머리 (point_transaction.idempotency_key = 이것 + useRedInk 의 key). 스티커 봉지 기록이 같은 키를 남긴다 */
     public static final String RED_USE_KEY_PREFIX = "reduse-";

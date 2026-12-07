@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>환불 처리</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --line: #d9dde3; --text: #1b1f24; --sub: #4d5661;
+    --accent: #2f6fed; --accent-text: #ffffff; --ok: #12703a; --ok-bg: #e3f5ea;
+    --warn: #8a5a00; --warn-bg: #fff3d6; --bad: #b3261e; --bad-bg: #fde7e5; --red-ink: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171b; --card: #1e2329; --line: #363d47; --text: #eceff3; --sub: #b3bcc8;
+      --accent: #6b9bff; --accent-text: #0e1116; --ok: #7ddb9f; --ok-bg: #173524;
+      --warn: #f2c66d; --warn-bg: #3a2e12; --bad: #ff9a92; --bad-bg: #40201d; --red-ink: #ff8a7a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { font-size: 16px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 16px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 8px 0 16px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 0.95rem; color: var(--sub); margin-bottom: 4px; }
+  input[type=text], input[type=password], input[type=number] {
+    width: 100%; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 44px;
+  }
+  button {
+    font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button.danger { background: var(--bad); border-color: var(--bad); color: var(--card); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  table.recent button { white-space: nowrap; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .row > .grow { flex: 1 1 200px; min-width: 0; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .msg { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+  .msg.bad { background: var(--bad-bg); color: var(--bad); }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg:empty { display: none; }
+  ol.steps { margin: 0; padding-left: 22px; }
+  ol.steps li { margin: 4px 0; }
+
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; background: var(--card); }
+  .card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .card-title { font-weight: 700; font-size: 1.05rem; }
+  .order-id { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; word-break: break-all; color: var(--sub); }
+  .hint { margin: 12px 0; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 1.05rem; }
+  .hint.ok { background: var(--ok-bg); color: var(--ok); }
+  .hint.warn { background: var(--warn-bg); color: var(--warn); }
+  .hint.bad { background: var(--bad-bg); color: var(--bad); }
+  .hint small { display: block; font-weight: 400; font-size: 0.95rem; margin-top: 4px; }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 12px 0; }
+  dl.facts dt { color: var(--sub); }
+  dl.facts dd { margin: 0; word-break: break-word; }
+  @media (max-width: 480px) {
+    dl.facts { grid-template-columns: 1fr; gap: 0; }
+    dl.facts dd { margin-bottom: 8px; }
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .toss { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+  .toss:empty { display: none; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.95rem; font-weight: 600; background: var(--bg); border: 1px solid var(--line); }
+  .tag.red { color: var(--red-ink); }
+
+  table.recent { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  table.recent th, table.recent td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.recent th { color: var(--sub); font-weight: 600; font-size: 0.95rem; }
+  table.recent td.oid { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; word-break: break-all; }
+  table.recent td.when { white-space: nowrap; }
+  @media (max-width: 640px) {
+    table.recent thead { display: none; }
+    table.recent, table.recent tbody, table.recent tr, table.recent td { display: block; width: 100%; }
+    table.recent tr { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+    table.recent td { border: 0; padding: 2px 0; }
+    table.recent td[data-label]::before { content: attr(data-label) " "; color: var(--sub); }
+  }
+
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 16px; width: min(92vw, 440px); background: var(--card); color: var(--text); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+  dialog h2 { margin-bottom: 8px; }
+  dialog p { margin: 8px 0; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; color: var(--text); }
+  .check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>환불 처리</h1>
+
+  <section id="key-section">
+    <h2>관리자 키</h2>
+    <div id="key-form" class="row">
+      <div class="grow">
+        <label for="key-input">관리자 키 (이 탭을 닫으면 지워져요)</label>
+        <input id="key-input" type="password" autocomplete="off">
+      </div>
+      <button id="key-save" class="primary" type="button">저장</button>
+    </div>
+    <div id="key-saved" class="row" hidden>
+      <div class="grow">관리자 키가 저장되어 있어요.</div>
+      <button id="key-clear" type="button">지우기</button>
+    </div>
+    <p id="key-msg" class="msg bad"></p>
+  </section>
+
+  <section>
+    <h2>처리 순서</h2>
+    <ol class="steps">
+      <li>토스 콘솔 "환불 내역"에서 주문 번호를 확인해요.</li>
+      <li>여기서 그 주문을 찾아 산 것을 썼는지 봐요.</li>
+      <li>콘솔에서 승인하거나 반려해요. (요청일부터 7영업일 안)</li>
+      <li>환불이 끝나면 여기서 잉크를 거둬요.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>찾기</h2>
+    <form id="find-form">
+      <div class="fields">
+        <div><label for="f-order">주문 번호</label><input id="f-order" type="text" autocomplete="off"></div>
+        <div><label for="f-code">유저 코드</label><input id="f-code" type="text" autocomplete="off" placeholder="K7Q2-9XMA"></div>
+        <div><label for="f-nick">닉네임</label><input id="f-nick" type="text" autocomplete="off"></div>
+      </div>
+      <button class="primary" type="submit">찾기</button>
+    </form>
+    <p id="find-msg" class="msg"></p>
+    <div id="find-result"></div>
+  </section>
+
+  <section>
+    <h2>환불된 주문 찾기</h2>
+    <p>최근 14일의 잉크 주문 가운데 환불이 끝났는데 아직 잉크를 거두지 않은 것을 토스에 물어 찾아요.</p>
+    <button id="scan-btn" type="button">환불된 주문 찾기</button>
+    <p id="scan-msg" class="msg"></p>
+    <div id="scan-result"></div>
+  </section>
+
+  <section>
+    <h2>최근 주문</h2>
+    <button id="recent-btn" type="button">최근 30일 주문 불러오기</button>
+    <p id="recent-msg" class="msg"></p>
+    <div id="recent-result"></div>
+  </section>
+</main>
+
+<dialog id="reclaim-dialog">
+  <h2>잉크 거두기</h2>
+  <p id="rd-text"></p>
+  <label for="rd-amount">거둘 양</label>
+  <input id="rd-amount" type="number" min="1" inputmode="numeric">
+  <p id="rd-expect"></p>
+  <label for="rd-note">메모 (로그에 남아요)</label>
+  <input id="rd-note" type="text" maxlength="200" autocomplete="off">
+  <label class="check"><input id="rd-force" type="checkbox"><span>토스 상태가 "환불 완료"가 아니어도 거두기</span></label>
+  <p id="rd-msg" class="msg bad"></p>
+  <div class="actions">
+    <button id="rd-cancel" type="button">취소</button>
+    <button id="rd-ok" class="danger" type="button">거두기</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = '/api/admin/refunds';
+  var KEY_NAME = 'refundAdminKey';
+
+  var TOSS_STATUS = {
+    PURCHASED: '구매 완료 (환불되지 않음)',
+    PAYMENT_COMPLETED: '결제 완료 (지급 처리 전)',
+    FAILED: '결제 실패',
+    REFUNDED: '환불 완료',
+    ORDER_IN_PROGRESS: '주문 진행 중',
+    NOT_FOUND: '토스에 없는 주문',
+    MINIAPP_MISMATCH: '다른 앱의 주문',
+    ERROR: '토스 오류',
+    CHECK_OFF: '확인 꺼짐'
+  };
+  var MEMBER_STATUS = {
+    ACTIVE: '이용 중', EXPIRED: '만료', IN_GRACE_PERIOD: '결제 유예', ON_HOLD: '보류', PAUSED: '일시 정지', REVOKED: '환불 · 회수됨'
+  };
+
+  // ---- 화면 만들기: 서버에서 온 글은 모두 글자(textNode)로만 넣는다. innerHTML 은 쓰지 않는다 ----
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'class') node.className = v;
+        else if (k === 'onclick') node.addEventListener('click', v);
+        else node.setAttribute(k, v === true ? '' : String(v));
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, child) {
+    if (child === null || child === undefined || child === false) return;
+    if (Array.isArray(child)) { child.forEach(function (c) { add(node, c); }); return; }
+    node.appendChild(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function $(id) { return document.getElementById(id); }
+  function setMsg(id, text, kind) {
+    var node = $(id);
+    node.textContent = text || '';
+    node.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function num(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function won(n) { return n === null || n === undefined ? '-' : num(n) + '원'; }
+  function when(s) { return s ? String(s).replace('T', ' ').slice(0, 16) : '-'; }
+  function userText(u) {
+    if (!u) return '-';
+    var name = u.nickname || '(이름 없음)';
+    return name + (u.userCode ? ' · ' + u.userCode : '') + ' · 유저 번호 ' + u.id;
+  }
+
+  // ---- 관리자 키: 이 탭의 sessionStorage 에만 둔다. 주소에는 싣지 않는다 ----
+  function getKey() { try { return sessionStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
+  function setKey(v) { try { if (v) sessionStorage.setItem(KEY_NAME, v); else sessionStorage.removeItem(KEY_NAME); } catch (e) { /* 저장 못 하면 매번 물어본다 */ } }
+  function showKeyState() {
+    var has = !!getKey();
+    $('key-form').hidden = has;
+    $('key-saved').hidden = !has;
+  }
+  $('key-save').addEventListener('click', function () {
+    var v = $('key-input').value.trim();
+    if (!v) { setMsg('key-msg', '관리자 키를 넣어 주세요.', 'bad'); return; }
+    setKey(v);
+    $('key-input').value = '';
+    setMsg('key-msg', '');
+    showKeyState();
+  });
+  $('key-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('key-save').click(); });
+  $('key-clear').addEventListener('click', function () { setKey(''); showKeyState(); });
+
+  function api(method, path, body) {
+    var key = getKey();
+    if (!key) {
+      setMsg('key-msg', '먼저 관리자 키를 넣어 주세요.', 'bad');
+      $('key-input').focus();
+      return Promise.reject(new Error('먼저 관리자 키를 넣어 주세요.'));
+    }
+    var options = { method: method, headers: { 'X-Admin-Key': key }, cache: 'no-store' };
+    if (body !== undefined) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    return fetch(API + path, options).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { /* JSON 이 아니면 아래에서 상태 코드로 알린다 */ }
+        if (res.ok) return data;
+        if (res.status === 403) {
+          setKey('');
+          showKeyState();
+          setMsg('key-msg', '관리자 키가 맞지 않아요. 다시 넣어 주세요.', 'bad');
+          throw new Error('관리자 키가 맞지 않아요.');
+        }
+        if (res.status === 404 && !(data && data.message)) throw new Error('이 서버에는 환불 처리 기능이 켜져 있지 않아요 (관리자 키 설정 없음).');
+        throw new Error((data && data.message) || ('요청에 실패했어요 (' + res.status + ').'));
+      });
+    });
+  }
+
+  // ---- 판단 문장 ----
+  function inkHint(o) {
+    var unit = o.legacy ? '검은 잉크' : '붉은 잉크';
+    var have = o.legacy ? o.wallet.ink : o.wallet.redInk;
+    var notes = [];
+    var cls, head;
+    if (o.reclaim && o.reclaim.done) {
+      cls = 'ok';
+      head = '이미 거둔 주문이에요: ' + unit + ' ' + num(o.reclaim.amount) + '개 (' + when(o.reclaim.at) + ')';
+      if (o.reclaim.amount < o.granted) notes.push('준 ' + num(o.granted) + '개 가운데 ' + num(o.granted - o.reclaim.amount) + '개는 거두지 못했어요.');
+      return { cls: cls, head: head, notes: notes };
+    }
+    if (o.hint === 'UNUSED') {
+      cls = 'ok';
+      head = unit + ' ' + num(o.granted) + '개 중 ' + num(o.refundableAmount) + '개 남음 → 환불해도 됨';
+      if (have > o.granted) notes.push('지금 지갑에는 ' + num(have) + '개가 있어요.');
+    } else if (o.hint === 'USED') {
+      cls = 'bad';
+      head = '이미 다 씀 → 반려 사유: 사용 완료';
+      notes.push(unit + ' ' + num(o.granted) + '개를 샀고 지금 0개예요.');
+    } else {
+      cls = 'warn';
+      head = unit + ' ' + num(o.granted) + '개 중 ' + num(o.refundableAmount) + '개만 남음 → 반려 사유: 일부 사용';
+    }
+    if (o.legacy) {
+      notes.push('예전 앱의 주문이라 검은 잉크를 줬어요. 검은 잉크는 게임에서도 벌 수 있어서 남은 양만으로는 판단하기 어려워요.');
+      notes.push('이 주문 뒤로 쓴 검은 잉크: ' + num(o.inkSpentAfter) + '개');
+    } else {
+      notes.push('이 주문 뒤로 쓴 붉은 잉크: ' + num(o.redInkSpentAfter) + '개');
+    }
+    if (o.redInkBoughtAfter > 0) notes.push('이 주문 뒤로 붉은 잉크 ' + num(o.redInkBoughtAfter) + '개를 더 샀어요. 남은 잉크가 어느 주문 것인지 함께 봐 주세요.');
+    if (!o.product) notes.push('상품 표에 없는 양이에요. 결제 주문이 맞는지 토스 상태를 꼭 확인해 주세요.');
+    return { cls: cls, head: head, notes: notes };
+  }
+
+  function memberHint(o) {
+    if (o.revokedAt) return { cls: 'ok', head: '이미 환불 · 회수된 주문이에요 (' + when(o.revokedAt) + ')', notes: ['혜택은 서버가 거뒀어요.'] };
+    if (!o.proRata) return { cls: 'warn', head: '상품 표에 없는 정기결제예요', notes: ['일할 계산을 할 수 없어요.'] };
+    var p = o.proRata;
+    if (p.daysUnused <= 0) return { cls: 'bad', head: p.daysTotal + '일을 모두 사용 → 돌려줄 금액 없음', notes: [] };
+    return {
+      cls: p.daysUsed === 0 ? 'ok' : 'warn',
+      head: p.daysTotal + '일 중 ' + p.daysUsed + '일 사용 → 남은 ' + p.daysUnused + '일치 ' + won(p.suggestedRefundWon) + ' (일할)',
+      notes: ['시작한 날은 쓴 날로 세고, 금액은 원 아래를 버렸어요.']
+    };
+  }
+
+  function facts(pairs) {
+    var dl = el('dl', { 'class': 'facts' });
+    pairs.forEach(function (p) {
+      if (p[1] === null || p[1] === undefined || p[1] === '') return;
+      dl.appendChild(el('dt', null, p[0]));
+      dl.appendChild(el('dd', null, p[1]));
+    });
+    return dl;
+  }
+
+  function hintBox(h) {
+    return el('div', { 'class': 'hint ' + h.cls }, h.head, h.notes.map(function (n) { return el('small', null, n); }));
+  }
+
+  function tossLine(s) {
+    var label = TOSS_STATUS[s.status] || s.status;
+    var parts = ['토스 상태: ' + label];
+    if (s.statusDeterminedAt) parts.push(when(s.statusDeterminedAt));
+    if (s.reason) parts.push(s.reason);
+    return parts.join(' · ');
+  }
+
+  // ---- 주문 카드 ----
+  function orderCard(o, toss) {
+    var card = el('div', { 'class': 'card' });
+    var tossBox = el('div', { 'class': 'toss' }, toss ? tossLine(toss) : null);
+    var tossBtn = el('button', { type: 'button', onclick: function () {
+      tossBtn.disabled = true;
+      tossBox.textContent = '토스에 묻는 중…';
+      api('GET', '/orders/' + encodeURIComponent(o.orderId) + '/toss-status')
+        .then(function (s) { tossBox.textContent = tossLine(s); })
+        .catch(function (e) { tossBox.textContent = '토스 상태를 읽지 못했어요: ' + e.message; })
+        .then(function () { tossBtn.disabled = false; });
+    } }, '토스 상태 확인');
+
+    if (o.kind === 'MEMBERSHIP') {
+      add(card, [
+        el('div', { 'class': 'card-head' },
+          el('span', { 'class': 'card-title' }, (o.planName || '화가 회원') + ' · ' + won(o.priceWon)),
+          el('span', { 'class': 'tag' }, MEMBER_STATUS[o.status] || o.status)),
+        el('div', { 'class': 'order-id' }, o.orderId),
+        hintBox(memberHint(o)),
+        facts([
+          ['유저', userText(o.user)],
+          ['결제한 때', when(o.createdAt)],
+          ['끝나는 때', when(o.expiresAt)],
+          ['환불 · 회수된 때', o.revokedAt ? when(o.revokedAt) : null],
+          ['지금 혜택', o.accessGranted ? '쓸 수 있음' : '쓸 수 없음'],
+          ['자동 갱신', o.autoRenew ? '켜짐' : '꺼짐'],
+          ['상품 번호', o.sku]
+        ]),
+        el('div', { 'class': 'actions' }, tossBtn),
+        el('p', null, '화가 회원은 여기서 거두지 않아요. 토스가 환불을 알려 주면 서버가 혜택을 알아서 거둬요.'),
+        tossBox
+      ]);
+      return card;
+    }
+
+    var unit = o.legacy ? '검은 잉크' : '붉은 잉크';
+    var done = o.reclaim && o.reclaim.done;
+    var reclaimBtn = el('button', { type: 'button', 'class': 'danger', disabled: done, onclick: function () {
+      openReclaim(o, function (fresh) { card.parentNode.replaceChild(orderCard(fresh), card); });
+    } }, done ? '이미 거뒀어요' : '잉크 거두기');
+    add(card, [
+      el('div', { 'class': 'card-head' },
+        el('span', { 'class': 'card-title' }, unit + ' ' + num(o.granted) + '개' + (o.product ? ' · ' + won(o.product.priceWon) : '')),
+        el('span', { 'class': 'tag' + (o.legacy ? '' : ' red') }, o.legacy ? '예전 앱 주문' : '붉은 잉크')),
+      el('div', { 'class': 'order-id' }, o.orderId),
+      hintBox(inkHint(o)),
+      facts([
+        ['유저', userText(o.user)],
+        ['산 때', when(o.purchasedAt)],
+        ['지금 지갑', '붉은 잉크 ' + num(o.wallet.redInk) + '개 · 검은 잉크 ' + num(o.wallet.ink) + '개'],
+        ['지금 거둘 수 있는 양', done ? null : unit + ' ' + num(o.refundableAmount) + '개']
+      ]),
+      el('div', { 'class': 'actions' }, tossBtn, reclaimBtn),
+      tossBox
+    ]);
+    return card;
+  }
+
+  function renderOrders(target, orders, tossByOrder) {
+    clear(target);
+    orders.forEach(function (o) { target.appendChild(orderCard(o, tossByOrder ? tossByOrder[o.orderId] : null)); });
+  }
+
+  // ---- 찾기 ----
+  function find(params) {
+    var query = Object.keys(params).filter(function (k) { return params[k]; })
+      .map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    if (!query) { setMsg('find-msg', '주문 번호 · 유저 코드 · 닉네임 가운데 하나를 넣어 주세요.', 'bad'); return; }
+    setMsg('find-msg', '찾는 중…');
+    clear($('find-result'));
+    api('GET', '/orders?' + query).then(function (data) {
+      var users = data.users || [], orders = data.orders || [];
+      var text;
+      if (orders.length) text = '주문 ' + orders.length + '건을 찾았어요.';
+      else if (users.length) text = '유저 ' + users.length + '명을 찾았지만 결제한 주문이 없어요.';
+      else text = '찾지 못했어요.';
+      setMsg('find-msg', text, orders.length ? 'ok' : '');
+      renderOrders($('find-result'), orders);
+    }).catch(function (e) { setMsg('find-msg', e.message, 'bad'); });
+  }
+  $('find-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    find({ orderId: $('f-order').value.trim(), code: $('f-code').value.trim(), nickname: $('f-nick').value.trim() });
+  });
+
+  // ---- 잉크 거두기 ----
+  var dialog = $('reclaim-dialog');
+  var reclaimTarget = null, reclaimDone = null;
+
+  function expectText() {
+    var o = reclaimTarget;
+    if (!o) return;
+    var unit = o.legacy ? '검은 잉크' : '붉은 잉크';
+    var have = o.legacy ? o.wallet.ink : o.wallet.redInk;
+    var want = parseInt($('rd-amount').value, 10);
+    if (!(want >= 1) || want > o.granted) {
+      $('rd-expect').textContent = '1개부터 ' + num(o.granted) + '개까지 넣을 수 있어요.';
+      $('rd-ok').disabled = true;
+      return;
+    }
+    $('rd-ok').disabled = false;
+    var take = Math.min(want, have);
+    $('rd-expect').textContent = take < want
+      ? '지갑에 ' + num(have) + '개뿐이라 ' + num(take) + '개만 거두고 ' + num(want - take) + '개는 거두지 못해요. 한 번 거두면 다시 거둘 수 없어요.'
+      : unit + ' ' + num(take) + '개를 거둬요. 거둔 뒤 지갑: ' + num(have - take) + '개';
+    $('rd-ok').textContent = unit + ' ' + num(take) + '개 거두기';
+  }
+
+  function openReclaim(o, onDone) {
+    reclaimTarget = o;
+    reclaimDone = onDone;
+    var unit = o.legacy ? '검은 잉크' : '붉은 잉크';
+    $('rd-text').textContent = userText(o.user) + ' 님의 지갑에서 ' + unit + '를 거둬요. 되돌릴 수 없어요.';
+    $('rd-amount').max = o.granted;
+    $('rd-amount').value = o.granted;
+    $('rd-note').value = '';
+    $('rd-force').checked = false;
+    setMsg('rd-msg', '', 'bad');
+    expectText();
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+  }
+  function closeReclaim() {
+    if (dialog.close) dialog.close(); else dialog.removeAttribute('open');
+    reclaimTarget = null;
+    reclaimDone = null;
+  }
+  $('rd-amount').addEventListener('input', expectText);
+  $('rd-cancel').addEventListener('click', closeReclaim);
+  $('rd-ok').addEventListener('click', function () {
+    var o = reclaimTarget, onDone = reclaimDone;
+    if (!o) return;
+    var body = { amount: parseInt($('rd-amount').value, 10), note: $('rd-note').value.trim(), force: $('rd-force').checked };
+    $('rd-ok').disabled = true;
+    api('POST', '/orders/' + encodeURIComponent(o.orderId) + '/reclaim', body).then(function (result) {
+      closeReclaim();
+      alert(result.message);
+      return api('GET', '/orders?orderId=' + encodeURIComponent(o.orderId)).then(function (data) {
+        var fresh = (data.orders || []).filter(function (x) { return x.kind === 'INK' && x.orderId === o.orderId; })[0];
+        if (fresh && onDone) onDone(fresh);
+      });
+    }).catch(function (e) {
+      $('rd-ok').disabled = false;
+      setMsg('rd-msg', e.message, 'bad');
+    });
+  });
+
+  // ---- 환불된 주문 찾기 ----
+  $('scan-btn').addEventListener('click', function () {
+    var btn = $('scan-btn');
+    btn.disabled = true;
+    setMsg('scan-msg', '토스에 하나씩 묻는 중이에요. 주문이 많으면 조금 걸려요…');
+    clear($('scan-result'));
+    api('POST', '/scan?days=14').then(function (data) {
+      var hits = data.refunded || [];
+      var bad = data.stoppedEarly || data.checkOff;
+      setMsg('scan-msg', data.message + (hits.length ? ' 환불이 끝났는데 거두지 않은 주문이 ' + hits.length + '건 있어요.' : (bad ? '' : ' 거둘 주문이 없어요.')), bad ? 'bad' : 'ok');
+      var tossByOrder = {};
+      hits.forEach(function (h) { tossByOrder[h.order.orderId] = h.toss; });
+      renderOrders($('scan-result'), hits.map(function (h) { return h.order; }), tossByOrder);
+    }).catch(function (e) { setMsg('scan-msg', e.message, 'bad'); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  // ---- 최근 주문 ----
+  $('recent-btn').addEventListener('click', function () {
+    var btn = $('recent-btn');
+    btn.disabled = true;
+    setMsg('recent-msg', '불러오는 중…');
+    clear($('recent-result'));
+    api('GET', '/recent?days=30').then(function (data) {
+      var rows = data.orders || [];
+      setMsg('recent-msg', rows.length ? '최근 ' + data.days + '일 주문 ' + rows.length + '건 (새것부터)' : '최근 ' + data.days + '일 동안 주문이 없어요.');
+      if (!rows.length) return;
+      var tbody = el('tbody');
+      rows.forEach(function (r) {
+        var state = r.kind === 'MEMBERSHIP' ? (MEMBER_STATUS[r.status] || r.status) : (r.reclaimed ? '거둠 ' + num(r.reclaimedAmount) + '개' : '-');
+        tbody.appendChild(el('tr', null,
+          el('td', { 'class': 'when', 'data-label': '산 때' }, when(r.at)),
+          el('td', { 'data-label': '유저' }, userText(r.user)),
+          el('td', { 'data-label': '상품' }, r.name + ' · ' + won(r.priceWon)),
+          el('td', { 'data-label': '상태' }, state),
+          el('td', { 'class': 'oid', 'data-label': '주문 번호' }, r.orderId),
+          el('td', null, el('button', { type: 'button', onclick: function () {
+            $('f-order').value = r.orderId;
+            $('f-code').value = '';
+            $('f-nick').value = '';
+            find({ orderId: r.orderId });
+            $('find-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } }, '보기'))));
+      });
+      $('recent-result').appendChild(el('table', { 'class': 'recent' },
+        el('thead', null, el('tr', null,
+          el('th', null, '산 때'), el('th', null, '유저'), el('th', null, '상품'), el('th', null, '상태'), el('th', null, '주문 번호'), el('th', null, ''))),
+        tbody));
+    }).catch(function (e) { setMsg('recent-msg', e.message, 'bad'); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  showKeyState();
+})();
+</script>
+</body>
+</html>

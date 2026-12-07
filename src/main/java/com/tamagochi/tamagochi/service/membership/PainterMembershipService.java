@@ -29,10 +29,14 @@ import java.util.Optional;
 @Slf4j
 public class PainterMembershipService {
 
-    /** 콘솔에 등록한 화가 회원 상품 → 갱신 주기 (판매가 1주 1,980원 · 1달 4,950원) */
-    public static final Map<String, Duration> SKUS = Map.of(
-            "sub.p7f.mw56h3ji.8ad5fe2662", Duration.ofDays(7),
-            "sub.p7f.mw56ho1e.a5eb9fb7a6", Duration.ofDays(30));
+    /** 화가 회원 상품 한 가지: 화면에 보이는 이름 · 갱신 주기 · 판매가(원). 판매가는 환불 처리 화면(관리자)의 일할 계산에만 쓴다 */
+    public record Plan(String name, Duration cycle, int priceWon) {
+    }
+
+    /** 콘솔에 등록한 화가 회원 상품(SKU) → 갱신 주기와 판매가 */
+    public static final Map<String, Plan> PLANS = Map.of(
+            "sub.p7f.mw56h3ji.8ad5fe2662", new Plan("화가 회원 1주", Duration.ofDays(7), 1980),
+            "sub.p7f.mw56ho1e.a5eb9fb7a6", new Plan("화가 회원 1달", Duration.ofDays(30), 4950));
 
     private final PainterMembershipRepository repository;
     private final TamagotchiRepository tamagotchiRepository;
@@ -67,8 +71,9 @@ public class PainterMembershipService {
     @Transactional
     public Status grant(User user, String orderId, String sku) {
         if (orderId == null || orderId.isBlank()) throw new IllegalArgumentException("주문 번호가 필요해요.");
-        Duration cycle = SKUS.get(sku);
-        if (cycle == null) throw new IllegalArgumentException("화가 회원 상품이 아니에요.");
+        Plan plan = PLANS.get(sku);
+        if (plan == null) throw new IllegalArgumentException("화가 회원 상품이 아니에요.");
+        Duration cycle = plan.cycle();
         Optional<PainterMembership> existing = repository.findByOrderId(orderId);
         if (existing.isPresent()) {
             if (!existing.get().getUserId().equals(user.getId())) throw new IllegalStateException("다른 사람의 주문이에요.");
