@@ -135,7 +135,7 @@ public class ImageOwnDoodlePainter implements OwnDoodlePainter {
     }
 
     /** 한 변이 size 를 넘으면 줄인다 (투명 배경 그대로). 읽지 못하면 받은 그대로 */
-    static byte[] shrink(byte[] png, int size) {
+    public static byte[] shrink(byte[] png, int size) {
         try {
             BufferedImage src = ImageIO.read(new ByteArrayInputStream(png));
             if (src == null || Math.max(src.getWidth(), src.getHeight()) <= size) return png;

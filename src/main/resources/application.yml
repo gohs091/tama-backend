@@ -77,6 +77,8 @@ tamagotchi:
   own-doodle:                     # 나만의 끄적이 (값을 내고 밑그림에서 세 단계 그림을 한꺼번에 받는다 · 보관함). 꺼져 있으면 /api/own-doodles/** 가 404. 운영 기본은 끔
     enabled: ${OWN_DOODLE_ENABLED:true}
     price: ${OWN_DOODLE_PRICE:27}                      # 붉은 잉크 (2026-12-06 주인: 처음에 한 번, 3,000원쯤)
+  ink-look:                       # 잉크를 발라 진화하기 (스타팅 · 나만의 끄적이. /api/ink-looks/**). 스위치는 own-doodle.enabled 를 같이 쓴다
+    price: 5                                           # 붉은 잉크 (2026-12-07 주인). 같은 끄적이 · 단계 · 잉크는 한 번만 받고 다시 입을 때는 받지 않는다
   invasion:                       # 침공 (스타팅 끄적이에게 정해진 때에 쳐들어온다 → 연타 응원 한 판). 꺼져 있으면 /api/invasion/** 가 404. 운영 기본은 끔. 규칙 숫자는 invasion/invasion-rules.json
     enabled: ${INVASION_ENABLED:true}
     interval-seconds: ${INVASION_INTERVAL_SECONDS:0}   # 침공 간격(초). 0 이면 규칙 표의 값(2시간). 로컬에서 짧게 돌려 볼 때만 바꾼다

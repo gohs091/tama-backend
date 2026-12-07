@@ -77,7 +77,12 @@ public class FinalDesignService {
 
     /** 후보를 저장하지 않고 하나만 디자인한다 (나만의 끄적이: 처음에 한꺼번에 그릴 때는 서버가 고른다. 잉크 없이). 실패하면 빈 값 */
     public Optional<JsonNode> designOne(byte[] sketchPng, byte[] doodle, String doodleMime, String originSubject) {
-        return design(sketchPng, doodle, doodleMime, originSubject, null).filter(a -> !a.isEmpty())
+        return designOne(sketchPng, doodle, doodleMime, originSubject, null);
+    }
+
+    /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기. 없으면 null) */
+    public Optional<JsonNode> designOne(byte[] sketchPng, byte[] doodle, String doodleMime, String originSubject, String inkTheme) {
+        return design(sketchPng, doodle, doodleMime, originSubject, inkTheme).filter(a -> !a.isEmpty())
                 .map(a -> a.get(ThreadLocalRandom.current().nextInt(a.size())));
     }
 
