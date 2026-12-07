@@ -1,6 +1,8 @@
 package com.tamagochi.tamagochi.service.away;
 
+import com.tamagochi.tamagochi.domain.duel.engine.DuelRules;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
+import com.tamagochi.tamagochi.domain.invasion.InvasionState;
 import com.tamagochi.tamagochi.domain.plaza.PlazaBlock;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
@@ -8,6 +10,7 @@ import com.tamagochi.tamagochi.domain.usage.PlazaVisit;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
 import com.tamagochi.tamagochi.repository.away.AwayStateRepository;
+import com.tamagochi.tamagochi.repository.invasion.InvasionStateRepository;
 import com.tamagochi.tamagochi.repository.plaza.PlazaBlockRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
 import com.tamagochi.tamagochi.repository.usage.PlazaVisitRepository;
@@ -33,6 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,6 +68,8 @@ class AwayServiceTest {
     @Autowired AwayService service;
     @Autowired InvasionService invasion;
     @Autowired AwayStateRepository states;
+    @Autowired InvasionStateRepository invasionStates;
+    @Autowired InvasionRules rules;
     @Autowired UserService userService;
     @Autowired TamagotchiRepository pets;
     @Autowired PlazaVisitRepository visits;
@@ -226,6 +232,51 @@ class AwayServiceTest {
         assertThat(d.meets()).hasSize(AwayService.MEETS);
         assertThat(service.take(u).seen()).isTrue();
         assertThat(cardIds(u)).isEqualTo(before);
+    }
+
+    /** 가방을 그 카드들로 채운다 (처음 두 장은 버린다) */
+    private void hand(User u, List<String> cards) {
+        cardIds(u);   // 침공 줄을 만든다
+        InvasionState s = invasionStates.findByUserId(u.getId()).orElseThrow();
+        // 바라는 카드가 아닌 것은 아직 없는 바라는 카드와 바꾸고, 나머지를 채운다
+        for (String c : List.copyOf(s.cardList())) {
+            if (cards.contains(c)) continue;
+            String add = cards.stream().filter(x -> !s.cardList().contains(x)).findFirst().orElseThrow();
+            s.gift(add, c, now());
+        }
+        for (String c : cards) s.gift(c, null, now());
+        invasionStates.save(s);
+        assertThat(cardIds(u)).containsExactlyInAnyOrderElementsOf(cards);
+    }
+
+    /** 침공이 아는 카드를 세기가 작은 것부터 */
+    private List<String> byPlus() {
+        return DuelRules.CARDS.keySet().stream().filter(rules::knows).sorted(Comparator.comparingInt((String c) -> rules.strength(c)).thenComparing(c -> c)).toList();
+    }
+
+    @Test
+    @DisplayName("가방이 꽉 찼으면: 가장 약한 카드보다 센 것만 주워 오고, 받으면 그 카드와 바뀐다 (장수는 그대로). 더 센 카드가 없으면 못 주워 온다")
+    void fullHand() {
+        User weak = starter("weakhand", EvolutionStage.ADULT, "rabbit", "분홍이");
+        service.story(weak);
+        List<String> all = byPlus();
+        List<String> low = all.subList(0, rules.maxCards());
+        hand(weak, low);
+        String weakest = rules.weakest(cardIds(weak));
+        Day d = null;
+        for (int k = 0; k < 12 && (d == null || d.found() == null); k++) d = service.devNew(weak, true);
+        assertThat(d.found()).as("약한 가방에는 더 센 카드가 있다").isNotNull();
+        assertThat(rules.strength(d.found().id())).isGreaterThan(rules.strength(weakest));
+        service.take(weak);
+        assertThat(cardIds(weak)).hasSize(rules.maxCards()).contains(d.found().id()).doesNotContain(weakest);
+
+        // 가장 센 카드로 꽉 찬 가방: 더 센 카드가 없어 아무리 굴려도 못 주워 온다
+        User strong = starter("stronghand", EvolutionStage.ADULT, "rabbit", "분홍이");
+        service.story(strong);
+        List<String> top = all.subList(all.size() - rules.maxCards(), all.size());
+        hand(strong, top);
+        for (int k = 0; k < 6; k++) assertThat(service.devNew(strong, true).found()).isNull();
+        assertThat(cardIds(strong)).containsExactlyInAnyOrderElementsOf(top);
     }
 
     @Test

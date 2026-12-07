@@ -310,14 +310,14 @@ public class InvasionState {
     }
 
     /**
-     * 하루 이야기에서 주워 온 응원카드 한 장을 넣는다 (가질 수 있는 수를 넘으면 가장 오래된 것이 빠진다). 단계 · 침공 시각은 그대로다.
-     * 이미 가진 카드면 아무것도 바꾸지 않고 false
+     * 하루 이야기에서 주워 온 응원카드 한 장을 넣는다. 단계 · 침공 시각은 그대로다.
+     * drop: 가방이 꽉 차서 대신 빠질 카드 (자리가 있으면 null). 이미 가진 카드면 아무것도 바꾸지 않고 false
      */
-    public boolean gift(String card, int maxCards, LocalDateTime now) {
+    public boolean gift(String card, String drop, LocalDateTime now) {
         List<String> mine = cardList();
         if (mine.contains(card)) return false;
+        if (drop != null) mine.remove(drop);
         mine.add(card);
-        while (mine.size() > maxCards) mine.remove(0);
         this.cards = String.join(",", mine);
         this.bestCards = Math.max(this.bestCards, mine.size());
         this.updatedAt = now;
