@@ -8,4 +8,7 @@ import java.util.List;
 public interface PlazaVisitRepository extends JpaRepository<PlazaVisit, Long> {
 
     List<PlazaVisit> findByUserIdOrderByIdAsc(Long userId);
+
+    /** 탈퇴: 광장에 다녀간 기록을 지운다 */
+    long deleteByUserId(Long userId);
 }

@@ -20,6 +20,9 @@ public interface TamagotchiRepository extends JpaRepository<Tamagotchi, Long> {
 
     Optional<Tamagotchi> findByPublicId(String publicId);
 
+    /** 이 유저의 끄적이 모두 (떠난 끄적이 포함). 탈퇴할 때 쓴다 */
+    List<Tamagotchi> findAllByUserId(Long userId);
+
     List<Tamagotchi> findTop500ByPublicIdIsNull();
 
     /** 알이 된 시각이 없는 알 (예전 행 채우기용, after 보다 큰 번호부터) */

@@ -10,6 +10,9 @@ import java.util.List;
 public interface PlazaBlockRepository extends JpaRepository<PlazaBlock, Long> {
     List<PlazaBlock> findByUserId(Long userId);
 
+    /** 탈퇴: 내가 차단한 것과 나를 차단한 것을 모두 지운다 */
+    long deleteByUserIdOrBlockedUserId(Long userId, Long blockedUserId);
+
     boolean existsByUserIdAndBlockedUserId(Long userId, Long blockedUserId);
 
     @Transactional

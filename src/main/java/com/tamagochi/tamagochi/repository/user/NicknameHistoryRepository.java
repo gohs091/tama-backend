@@ -10,4 +10,7 @@ public interface NicknameHistoryRepository extends JpaRepository<NicknameHistory
     List<NicknameHistory> findByUserIdOrderByChangedAtDesc(Long userId);
 
     List<NicknameHistory> findTop50ByNicknameOrderByChangedAtDesc(String nickname);
+
+    /** 탈퇴: 닉네임을 바꾼 기록을 지운다 */
+    long deleteByUserId(Long userId);
 }
