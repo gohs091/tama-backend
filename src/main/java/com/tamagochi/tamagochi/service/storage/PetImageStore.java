@@ -18,4 +18,12 @@ public interface PetImageStore {
 
     /** 키 → 앱이 쓰는 주소 (CDN 주소 + 키). 키가 없으면 빈 값 */
     Optional<String> url(String key);
+
+    /**
+     * 이 publicId 들의 그림(public/pets/{publicId}/ 아래 모두)을 지운다. 탈퇴할 때 쓴다.
+     * 지운 파일 수를 돌려준다. 꺼져 있으면 0. 지우다 실패하면 던지지 않고 로그만 남긴다(탈퇴는 이미 끝났다).
+     */
+    default int deleteAll(java.util.Collection<String> publicIds) {
+        return 0;
+    }
 }

@@ -55,4 +55,30 @@ public class User {
     public void changeNickname(String nickname) {
         this.nickname = nickname;
     }
+
+    /** 탈퇴한 유저에게 남기는 이름 */
+    public static final String WITHDRAWN_NICKNAME = "탈퇴한 사용자";
+    /** 탈퇴한 유저의 tossUserId 앞머리. 뒤에 유저 번호와 탈퇴 시각이 붙는다 */
+    public static final String WITHDRAWN_PREFIX = "withdrawn_";
+
+    /** 탈퇴한 시각. 탈퇴하지 않았으면 null */
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
+    public boolean isWithdrawn() {
+        return this.withdrawnAt != null;
+    }
+
+    /**
+     * 탈퇴: 토스 계정과의 연결(tossUserId)과 닉네임을 지워 이 행이 누구의 것인지 알 수 없게 한다.
+     * 행 자체는 남긴다: 결제 기록(5년 보관)이 이 유저 번호를 가리키고, 유저 코드로 지난 결제 문의에 답해야 해서다.
+     * 같은 토스 계정으로 다시 들어오면 새 유저로 처음부터 시작한다.
+     */
+    public void withdraw(LocalDateTime now) {
+        if (isWithdrawn()) throw new IllegalStateException("이미 탈퇴한 유저예요.");
+        this.tossUserId = WITHDRAWN_PREFIX + this.id + "_" + now.atZone(java.time.ZoneId.of("Asia/Seoul")).toEpochSecond();
+        this.nickname = WITHDRAWN_NICKNAME;
+        this.pushAgreed = false;
+        this.withdrawnAt = now;
+    }
 }

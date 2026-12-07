@@ -11,4 +11,7 @@ public interface InkLookRepository extends JpaRepository<InkLook, Long> {
     Optional<InkLook> findByUserIdAndOwnerKeyAndStageAndInkId(Long userId, String ownerKey, String stage, String inkId);
 
     Optional<InkLook> findByPublicId(String publicId);
+
+    /** 이 유저의 잉크 모습 모두. 탈퇴할 때 쓴다 */
+    java.util.List<InkLook> findByUserId(Long userId);
 }

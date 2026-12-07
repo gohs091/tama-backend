@@ -7,8 +7,15 @@ import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.Delete;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -61,6 +68,37 @@ public class S3PetImageStore implements PetImageStore {
     @Override
     public Optional<String> url(String key) {
         return Optional.ofNullable(PetImageUrls.of(key));
+    }
+
+    /** publicId 는 서버가 만든 무작위 32자(0-9a-f)다. 다른 꼴이면 지우지 않는다 (잘못된 값으로 넓은 범위를 지우지 않게) */
+    static boolean safePublicId(String publicId) {
+        return publicId != null && publicId.matches("[0-9a-f]{32}");
+    }
+
+    @Override
+    public int deleteAll(Collection<String> publicIds) {
+        if (!enabled) return 0;
+        int deleted = 0;
+        for (String publicId : publicIds) {
+            if (!safePublicId(publicId)) continue;
+            String prefix = "public/pets/" + publicId + "/";
+            try {
+                String token = null;
+                do {
+                    ListObjectsV2Response page = s3.listObjectsV2(ListObjectsV2Request.builder().bucket(bucket).prefix(prefix).continuationToken(token).build());
+                    List<ObjectIdentifier> keys = page.contents().stream().map(o -> ObjectIdentifier.builder().key(o.key()).build()).toList();
+                    if (!keys.isEmpty()) {
+                        s3.deleteObjects(DeleteObjectsRequest.builder().bucket(bucket).delete(Delete.builder().objects(keys).quiet(true).build()).build());
+                        deleted += keys.size();
+                    }
+                    token = Boolean.TRUE.equals(page.isTruncated()) ? page.nextContinuationToken() : null;
+                } while (token != null);
+            } catch (Exception e) {
+                // 권한이 없거나 S3 가 잠시 안 되는 경우: 남은 그림은 이 로그의 prefix 로 직접 지운다
+                log.error("그림 지우기 실패 - prefix: {}", prefix, e);
+            }
+        }
+        return deleted;
     }
 
     @PreDestroy

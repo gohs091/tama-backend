@@ -1379,6 +1379,26 @@ public class Tamagotchi {
         return this.leftBecause == null ? java.util.Set.of() : java.util.Collections.unmodifiableSet(this.leftBecause);
     }
 
+    /**
+     * 탈퇴: 이름과 그림(올린 그림의 키 · DB 에 남은 그림 · 그린 원본 · 미리 만든 그림 · 보강 기록)을 지우고 떠난 끄적이로 둔다.
+     * 행은 남긴다 (다른 기록이 이 번호를 가리킨다). S3 의 파일은 UserWithdrawalService 가 지운다
+     */
+    public void eraseForWithdrawal() {
+        this.name = DEFAULT_NAME;
+        this.status = PetStatus.GONE;
+        this.babyImageBase64 = null;
+        this.childImageBase64 = null;
+        this.adultImageBase64 = null;
+        this.babyImageKey = null;
+        this.childImageKey = null;
+        this.adultImageKey = null;
+        this.sketchImageKey = null;
+        this.pendingImageKey = null;
+        this.pendingImageStage = null;
+        this.retouchJson = null;
+        this.ownDoodleId = null;
+    }
+
     public void reset() {
         reset(LocalDateTime.now());
     }
