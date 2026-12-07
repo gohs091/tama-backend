@@ -46,6 +46,12 @@ public class InvasionController {
         return ResponseEntity.ok(invasionService.postpone(userIdentity.resolve(r.getTossUserId())));
     }
 
+    /** 보지 못한 채 일어난 일의 알림을 봤다 (끄적이가 바뀌어 새로 시작 · 맞서다 나가서 결판남): 지운다 */
+    @PostMapping("/notice-ack")
+    public ResponseEntity<?> ackNotice(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.ackNotice(userIdentity.resolve(r.getTossUserId())));
+    }
+
     /** 와 있는 덤 침공을 맞서지 않고 보낸다 */
     @PostMapping("/bonus-skip")
     public ResponseEntity<?> skipBonus(@RequestBody InvasionRequest r) {
