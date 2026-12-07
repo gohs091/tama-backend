@@ -316,7 +316,10 @@ final class ImagePromptV3 {
     static final String CUTE_FACE_DESIGN = " Face rule for this one: it stays a CUTE pet, at least as cute as its current form. " +
             "Big head (about a third of its whole height), big round shining eyes, a soft friendly expression. " +
             "Never hide or shrink the face with a helmet, hood, mask or visor, and never give it a stern, fierce or narrow-eyed look. " +
-            "Keep the face, ears and main body color of the current form recognizable: the ink changes what it wears and its accents, not who it is.";
+            "Keep the face, ears and main body color of the current form recognizable: the ink changes what it wears and its accents, not who it is. " +
+            // 몸도 가볍게 붙잡는다 (같은 날: 얼굴만 정했더니 다리 없는 불꽃 정령이 나왔다)
+            "Body rule: it is still the same kind of animal, grown up. Keep the body plan of the current form (the same limbs, standing on its own feet, the same kind of tail and ears) " +
+            "and carry over the thing it already wears from the ink (for example its scarf), made grander. Do not turn it into a floating spirit, a serpent or a different creature.";
     /** 그리는 쪽에 주는 말 */
     private static final String CUTE_FACE_DRAW = "Proportions: cute chibi pet, the head is about a third of the whole height and clearly the biggest shape; " +
             "big round shining eyes with a highlight, small soft smile, warm friendly expression (never stern or fierce); the whole face is uncovered and easy to read. ";
