@@ -312,8 +312,22 @@ final class ImagePromptV3 {
     private static final String FRAME_FINAL_V5 = "Single character centered, filling about 70% of the frame, transparent background, no shadow, no glow, " +
             "no ground, no other characters, no text. " + SOLID_V5;
 
+    /** 완성작 잉크 모습의 얼굴 (2026-12-07 주인: "얼굴 크게 귀엽게"). 디자이너에게 주는 말 */
+    static final String CUTE_FACE_DESIGN = " Face rule for this one: it stays a CUTE pet, at least as cute as its current form. " +
+            "Big head (about a third of its whole height), big round shining eyes, a soft friendly expression. " +
+            "Never hide or shrink the face with a helmet, hood, mask or visor, and never give it a stern, fierce or narrow-eyed look. " +
+            "Keep the face, ears and main body color of the current form recognizable: the ink changes what it wears and its accents, not who it is.";
+    /** 그리는 쪽에 주는 말 */
+    private static final String CUTE_FACE_DRAW = "Proportions: cute chibi pet, the head is about a third of the whole height and clearly the biggest shape; " +
+            "big round shining eyes with a highlight, small soft smile, warm friendly expression (never stern or fierce); the whole face is uncovered and easy to read. ";
+
     /** v5 완성작 그림 프롬프트: 고른 디자인 후보 하나를 글로만 그린다 (그림 입력 없음) */
     static String finalFromDesignV5(com.fasterxml.jackson.databind.JsonNode c) {
+        return finalFromDesignV5(c, false);
+    }
+
+    /** cute: 얼굴을 크게 · 귀엽게 (잉크를 발라 진화할 때의 완성작) */
+    static String finalFromDesignV5(com.fasterxml.jackson.databind.JsonNode c, boolean cute) {
         StringBuilder motifs = new StringBuilder(), details = new StringBuilder();
         c.path("motifs").forEach(m -> motifs.append(motifs.isEmpty() ? "" : "; ").append(m.asText()));
         c.path("details").forEach(d -> details.append(details.isEmpty() ? "" : "; ").append(d.asText()));
@@ -321,7 +335,7 @@ final class ImagePromptV3 {
                 "Essence: " + c.path("essence").asText() + " Body plan: " + c.path("bodyPlan").asText() + ". " +
                 "Silhouette: " + c.path("silhouette").asText() + ". Head and face: " + c.path("face").asText() + ". " +
                 "Palette: " + c.path("palette").asText() + ". Symbolic motifs: " + motifs + ". Key details: " + details + ". " +
-                "Eyes vivid and readable. ONE single being. " + POSE_FINAL_V5 + FRAME_FINAL_V5;
+                "Eyes vivid and readable. ONE single being. " + (cute ? CUTE_FACE_DRAW : "") + POSE_FINAL_V5 + FRAME_FINAL_V5;
     }
 
     /** 원본이 사람·생물이면 그 모습 그대로, 물체이면 물체 자체에 얼굴을 달아 캐릭터로 만든다 */

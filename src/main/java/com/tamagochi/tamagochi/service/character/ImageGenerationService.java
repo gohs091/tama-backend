@@ -1174,7 +1174,7 @@ public class ImageGenerationService {
         var design = finalDesignService.designOne(child, sketch, mime, subject == null ? null : subject.subject(), inkTheme)
                 .orElseThrow(() -> new IllegalStateException("완성작 디자인 실패"));
         log.info("나만의 끄적이 완성작{} - 후보: {} ({})", inkTheme == null ? "" : " (잉크)", design.path("nameKo").asText(), design.path("body").asText());
-        return needImage(binarizeAlpha(callOpenAiGenerate(ImagePromptV3.finalFromDesignV5(design), v5Model, v5Quality)), "완성작");
+        return needImage(binarizeAlpha(callOpenAiGenerate(ImagePromptV3.finalFromDesignV5(design, inkTheme != null), v5Model, v5Quality)), "완성작");
     }
 
     /** 옆모습 한 장을 보고 같은 아이의 다른 그림을 그린다 (뒷모습 · 큰 그림). pixel: 도트 그림이라 칸에 맞춰 다시 찍는다 */

@@ -82,7 +82,9 @@ public class FinalDesignService {
 
     /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기. 없으면 null) */
     public Optional<JsonNode> designOne(byte[] sketchPng, byte[] doodle, String doodleMime, String originSubject, String inkTheme) {
-        return design(sketchPng, doodle, doodleMime, originSubject, inkTheme).filter(a -> !a.isEmpty())
+        // 잉크를 바른 완성작은 얼굴을 크게 · 귀엽게 (2026-12-07 주인)
+        String theme = inkTheme == null ? null : inkTheme + "." + ImagePromptV3.CUTE_FACE_DESIGN;
+        return design(sketchPng, doodle, doodleMime, originSubject, theme).filter(a -> !a.isEmpty())
                 .map(a -> a.get(ThreadLocalRandom.current().nextInt(a.size())));
     }
 
