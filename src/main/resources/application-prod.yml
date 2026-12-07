@@ -60,6 +60,8 @@ tamagotchi:
     enabled: ${INVASION_ENABLED:false}   # 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 INVASION_ENABLED=true
     interval-seconds: 0                  # 규칙 표의 값을 쓴다
     rush-enabled: false                  # 개발용 "지금 침공"은 운영에서 쓰지 않는다
+  away:                            # 하루 이야기 (/api/away/**). 침공도 켜져 있어야 한다
+    enabled: ${AWAY_ENABLED:false}       # 운영 기본은 끔 (docker-compose.prod.yml 과 같은 값). 앱 화면이 나온 뒤 GitHub 변수 AWAY_ENABLED=true
   iap:
     verify: toss                   # 토스 서버에 주문 결제 여부를 확인(mTLS 인증서 필요)
     keystore-path: ${IAP_KEYSTORE_PATH:}

@@ -384,6 +384,11 @@ public final class InvasionRules {
         return new Card(s.id(), s.name(), p, GRADE.get(s.tier()), k.id(), behind, k.weight());
     }
 
+    /** 침공이 아는 응원카드인가 (카드 표에 있고 성질이 정해져 있다) */
+    public boolean knows(String id) {
+        return id != null && kindOf.containsKey(id) && catalog.sticker(id).isPresent();
+    }
+
     /** 그 카드의 성질 (fast · turn · heavy) */
     public String kind(String id) {
         Kind k = kindOf.get(id);

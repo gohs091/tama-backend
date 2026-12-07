@@ -44,7 +44,11 @@ public class DuelProfileService {
 
     @Transactional(readOnly = true)
     public Profile profile(User user) {
-        Tamagotchi pet = tamagotchiRepository.findActiveByUserId(user.getId()).orElse(null);
+        return profile(tamagotchiRepository.findActiveByUserId(user.getId()).orElse(null));
+    }
+
+    /** 그 끄적이의 듀얼 프로필 (하루 이야기가 만난 끄적이의 것도 이것으로 읽는다). 없으면 NO_PET */
+    public Profile profile(Tamagotchi pet) {
         if (pet == null) return new Profile(false, "NO_PET", null, Arrays.asList(null, null), List.of(), null);
         String petId = pet.getPublicId();
         List<PetGrowDay> days = petId == null ? List.of() : growRepository.findByPetPublicIdOrderByGrowDateAsc(petId);

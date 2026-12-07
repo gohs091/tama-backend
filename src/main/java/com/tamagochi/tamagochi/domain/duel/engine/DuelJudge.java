@@ -9,6 +9,7 @@ import com.tamagochi.tamagochi.domain.duel.engine.DuelCore.TurnResult;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -33,12 +34,12 @@ public final class DuelJudge {
     }
 
     public static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1) {
-        return duel(a, b, seed, c0, c1, null, DuelTune.NONE);
+        return duel(a, b, seed, c0, c1, null, DuelTune.NONE, null);
     }
 
     /** 규칙 손잡이(드래프트)를 켠 한 판 */
     public static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1, DuelTune tune) {
-        return duel(a, b, seed, c0, c1, null, tune);
+        return duel(a, b, seed, c0, c1, null, tune, null);
     }
 
     /**
@@ -65,11 +66,32 @@ public final class DuelJudge {
     /** 규칙 손잡이(드래프트)를 켠 멈출 수 있는 한 판 */
     public static Stopped judgeUntilStop(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1, DuelTune tune) {
         boolean[] stopped = {false};
-        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, stopped, tune);
+        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, stopped, tune, null);
         return new Stopped(view(id, raw, a, b, fa, fb, 0), stopped[0]);
     }
 
-    private static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1, boolean[] stoppedOut, DuelTune tune) {
+    /**
+     * 한 판과, 턴마다의 까닭 (프론트 judgeDuel 의 { need: true }).
+     * need[k]: k 번째 턴을 이긴 쪽의 계책 가운데 "그 한 장이 없었으면 그 턴을 못 이겼을 것" (맞붙지 않았거나 아무도 잃지 않은 턴은 빈 목록).
+     * 하루 이야기(AwayStoryTeller)가 "그 계책으로 이겼다"고 말해도 되는지 여기에 묻는다.
+     */
+    public record Needed(DuelMatchView.Match match, List<List<String>> need) {}
+
+    public static Needed judgeWithNeed(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
+        List<List<String>> need = new ArrayList<>();
+        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, null, DuelTune.NONE, need);
+        return new Needed(view(id, raw, a, b, fa, fb, 0), need);
+    }
+
+    /** 가방에서 그 한 장을 뺀 끄적이 (까닭을 물을 때만 쓴다. 칸 번호도 프론트처럼 뺀 가방으로 센다) */
+    private static Fighter without(Fighter f, String id) {
+        List<String> deck = new ArrayList<>(f.deck());
+        deck.remove(id);
+        return new Fighter(f.types(), f.sv(), f.lp(), f.noZero(), f.inkMatch(), f.body(), f.faction(), f.fam(), List.copyOf(deck), f.grown(), f.plan(),
+                f.evoCost(), f.fx(), f.inkFam(), f.inkRegion(), List.copyOf(deck));
+    }
+
+    private static DuelRaw.Duel duel(JudgePlayer a, JudgePlayer b, int seed, Ctl c0, Ctl c1, boolean[] stoppedOut, DuelTune tune, List<List<String>> needOut) {
         Fighter[] P = {check(a.fighter()), check(b.fighter())};
         Ctl[] ctl = {c0, c1};
         SideState[] S = DuelCore.newState();
@@ -144,6 +166,7 @@ public final class DuelJudge {
                 List<List<DuelSlot>> now = List.of(DuelCore.slotsOf(P, S, 0), DuelCore.slotsOf(P, S, 1));
                 detail.add(new DuelRaw.Detail(startLoss, startHeal, preFx, seenNow(S), events, now, now, false, new int[]{S[0].stage, S[1].stage},
                         memIn, evoPaid, evoShort, new boolean[]{false, false}, new boolean[]{false, false}, null, null, null, null, null, null, null));
+                if (needOut != null) needOut.add(List.of());
                 break;
             }
             // 새순 · 비상 간식: 독 다음, 켤 스티커를 고르기 전
@@ -189,7 +212,25 @@ public final class DuelJudge {
                 ArmPick w = ctl[i].why(DuelBrain.makeView(P, S, i, t, lastL, false, seq), seq, n0[i]);
                 arm[i] = w != null ? w : new ArmPick(arms.get(i), "auto", 0, 0);
             }
+            SideState[] S0 = needOut == null ? null : SideState.copy(S);
             TurnResult r = DuelCore.resolveTurn(P, S, t, seed, arms, new TurnOpt(true, false, -1, seq));
+            if (needOut != null) {
+                // 까닭: 이긴 쪽에서 켜진 계책을 한 장씩 가방에서 빼고 같은 턴을 다시 풀어, 이긴 쪽이 바뀌면 그 계책이 이 턴의 까닭이다
+                List<String> need = new ArrayList<>();
+                if (r.clash && r.lost > 0) {
+                    LinkedHashSet<String> mine = new LinkedHashSet<>(r.fired.get(r.w));
+                    mine.addAll(r.lit.get(r.w));
+                    for (String id : mine) {
+                        Fighter[] Q = {P[0], P[1]};
+                        Q[r.w] = without(P[r.w], id);
+                        List<DuelCore.Arm> sq = new ArrayList<>();
+                        for (DuelCore.Arm x : seq) if (!(x.side() == r.w && id.equals(x.card()))) sq.add(x);
+                        TurnResult rr = DuelCore.resolveTurn(Q, SideState.copy(S0), t, seed, List.of(DuelBrain.sideSeq(sq, 0), DuelBrain.sideSeq(sq, 1)), new TurnOpt(false, false, -1, sq));
+                        if (!rr.clash || rr.w != r.w || rr.lost <= 0) need.add(id);
+                    }
+                }
+                needOut.add(need);
+            }
             spentAll[0] += r.spend[0];
             spentAll[1] += r.spend[1];
             wseq.add(r.w);
@@ -264,7 +305,7 @@ public final class DuelJudge {
      * 판정 결과를 화면이 받는 모양으로 (프론트 judgeDuel). 상대 쪽 스티커 까닭(armWhy)은 그 턴에 상대 스티커가 하나라도 켜졌을 때만 싣는다.
      */
     public static DuelMatchView.Match judgeDuel(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
-        return view(id, duel(a, b, seed, c0, c1, null, DuelTune.NONE), a, b, fa, fb, 0);
+        return view(id, duel(a, b, seed, c0, c1, null, DuelTune.NONE, null), a, b, fa, fb, 0);
     }
 
     /**
@@ -272,7 +313,7 @@ public final class DuelJudge {
      * 다른 것은 armWhy 하나다: 받는 사람 쪽 까닭은 늘 싣고, 상대 쪽 까닭은 그 턴에 상대 스티커가 하나라도 켜졌을 때만. 가방을 가리는 일은 부르는 쪽이 한다.
      */
     public static DuelMatchView.Match[] judgeDuelBoth(String id, JudgePlayer a, JudgePlayer b, DuelMatchView.Face fa, DuelMatchView.Face fb, int seed, Ctl c0, Ctl c1) {
-        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, null, DuelTune.NONE);
+        DuelRaw.Duel raw = duel(a, b, seed, c0, c1, null, DuelTune.NONE, null);
         return new DuelMatchView.Match[]{view(id, raw, a, b, fa, fb, 0), view(id, raw, a, b, fa, fb, 1)};
     }
 
