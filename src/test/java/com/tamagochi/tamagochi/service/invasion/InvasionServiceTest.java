@@ -210,7 +210,49 @@ class InvasionServiceTest {
         assertThat(service.postpone(u).nextAt()).isEqualTo(h.nextAt());
         assertThat(service.fight(u)).isEqualTo(f);       // 같은 판
         clock.plusSeconds(61);
-        assertThat(service.home(u).phase()).isEqualTo("captured");
+        Home gone = service.home(u);
+        assertThat(gone.phase()).isEqualTo("captured");
+        // 결과 화면을 못 봤으니 알림이 남는다: 볼 때까지 남아 있고, 봤다고 하면 지워진다
+        assertThat(gone.notice()).isEqualTo("left_lost");
+        assertThat(service.home(u).notice()).isEqualTo("left_lost");
+        assertThat(service.ackNotice(u).notice()).isNull();
+        assertThat(service.home(u).notice()).isNull();
+        assertThat(service.ackNotice(u).phase()).isEqualTo("captured");   // 알림이 없을 때 불러도 지금 상태만 돌려준다
+    }
+
+    @Test
+    @DisplayName("알림: 끝까지 맞선 판 · 처음 침공을 받는 사람 · 잡혀간 뒤 다시 시작에는 없다. 응원 없이도 이기는 판을 두고 나가면 '지켜 냈다'고 알린다")
+    void noticeOnlyForUnseen() {
+        User u = starter("ntc", EvolutionStage.BABY, "rabbit");
+        assertThat(service.home(u).notice()).isNull();                    // 처음 받는 사람
+        Home cap = capture(u);
+        assertThat(cap.notice()).isNull();                                // 끝까지 맞서고 결과를 봤다
+        assertThat(service.restart(u, "tiger").notice()).isNull();        // 잡혀간 뒤 고른 끄적이로 다시 시작: 스스로 한 일이다
+        tamagotchiService.forceEvolve(u);
+        assertThat(service.home(u).notice()).isNull();
+
+        // 완성작은 인턴을 응원 없이도 이긴다: 맞서기만 누르고 나가면 지켜 낸 것으로 결판나고 카드 고르기가 열려 있다
+        User strong = starter("ntcw", EvolutionStage.ADULT, "rabbit");
+        Home h = service.home(strong);
+        clock.now = java.time.Instant.ofEpochMilli(h.nextAt());
+        service.fight(strong);
+        clock.plusSeconds(121);
+        Home won = service.home(strong);
+        assertThat(won.phase()).isEqualTo("pick");
+        assertThat(won.notice()).isEqualTo("left_won");
+        assertThat(service.pick(strong, won.offer().get(0).id()).notice()).isEqualTo("left_won");   // 다른 일을 해도 볼 때까지 남는다
+        assertThat(service.ackNotice(strong).notice()).isNull();
+
+        // 기습(덤 침공)을 두고 나가도 알린다: 져도 잡혀가지 않으니 기다리는 중으로 돌아와 있다
+        User b = starter("ntcb", EvolutionStage.BABY, "rabbit");
+        service.home(b);
+        service.rush(b, true);
+        service.fight(b, true);
+        clock.plusSeconds(121);
+        Home after = service.home(b);
+        assertThat(after.phase()).isEqualTo("wait");
+        assertThat(after.notice()).isIn("left_bonus_lost", "left_bonus_won");
+        assertThat(service.ackNotice(b).notice()).isNull();
     }
 
     @Test
@@ -347,6 +389,9 @@ class InvasionServiceTest {
         tamagotchiService.forceEvolve(u);
         Home h = service.home(u);
         assertThat(h).extracting(Home::starter, Home::phase, Home::wins, Home::stars).containsExactly("tiger", "wait", 0, cap.stars());
+        // 침공을 받던 사람의 끄적이가 바뀌었다: 카드 · 횟수가 처음으로 돌아가고 시각이 다시 잡힌 것을 알린다
+        assertThat(h.notice()).isEqualTo("new_pet");
+        assertThat(service.ackNotice(u).notice()).isNull();
     }
 
     @Test

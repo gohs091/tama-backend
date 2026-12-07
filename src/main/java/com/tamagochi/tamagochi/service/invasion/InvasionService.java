@@ -163,6 +163,14 @@ public class InvasionService {
         });
     }
 
+    /** 알림을 봤다: 지운다 (없으면 지금 상태만 돌려준다) */
+    public Home ackNotice(User user) {
+        return locked(user, (s, pet, now) -> {
+            s.clearNotice(now);
+            return view(s, pet, now, 0);
+        });
+    }
+
     /** 광고를 본 뒤: 이번 침공을 미룬다 (침공이 가까워졌을 때부터, 한 침공에 한 번). 미룰 수 없으면 지금 상태만 돌려준다 */
     public Home postpone(User user) {
         return locked(user, (s, pet, now) -> {
@@ -308,12 +316,17 @@ public class InvasionService {
     private void sync(InvasionState s, Tamagotchi pet, LocalDateTime now) {
         Map<String, Integer> levels = s.passiveLevels();
         if (!pet.getPublicId().equals(s.getPetPublicId())) {
+            boolean had = s.getPetPublicId() != null;   // 침공을 받던 사람의 끄적이가 바뀌었다 (처음 받는 사람이 아니다)
             s.startRun(pet.getPublicId(), keyOf(pet), rules.firstCards(levels), nextAfter(now), now);
+            // 응원카드 · 지켜 낸 횟수가 처음으로 돌아가고 침공 시각도 다시 잡힌다: 와 있던 침공이 말없이 사라진 것처럼 보이지 않게 알린다
+            if (had) s.note(InvasionState.NOTICE_NEW_PET, now);
         }
         if (s.getNextAt() == null) s.schedule(nextAfter(now), now);
         if (s.isFighting() && s.getFightStartedAt().plusSeconds(rules.fightGraceSeconds()).isBefore(now)) {
             log.info("침공 판을 끝내지 않고 나갔다 - user={}: 한 번도 안 두드린 것으로 결판", s.getUserId());
-            settle(s, pet, 0, null, now);
+            boolean bonus = s.isBonusFight();
+            ResultView r = settle(s, pet, 0, null, now);
+            s.note(InvasionState.leftNotice(bonus, r.won()), now);   // 결과 화면을 못 봤으니 다음에 들어왔을 때 알린다
         }
         // 덤 침공은 날마다 한 번 굴린다 (어제 것은 사라진다). 맞서는 중인 판은 건드리지 않는다
         LocalDate today = now.toLocalDate();
@@ -417,7 +430,8 @@ public class InvasionService {
                 next.atZone(clock.getZone()).toInstant().toEpochMilli(), s.getWins(), dept.name(), dept.id(), rules.rank(s.getWins()), rules.foeStage(s.getWins()),
                 canPostpone(s, now), s.getPhase().toLowerCase(), s.offerList().stream().map(rules::card).toList(), s.getStars(), s.getGained(), levels,
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
-                bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result);
+                bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
+                s.getNotice() == null ? null : s.getNotice().toLowerCase());
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {

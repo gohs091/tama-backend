@@ -165,6 +165,34 @@ public class InvasionState {
     @Column(name = "learned", nullable = false)
     private boolean learned;
 
+    /**
+     * 보지 못한 채 일어난 일의 알림 (앱이 한 번 보여 주고 지운다). 없으면 null.
+     * NEW_PET: 끄적이가 바뀌어 침공이 새로 시작됐다 (응원카드 · 지켜 낸 횟수가 처음으로, 침공 시각도 다시 잡혔다).
+     * LEFT_*: 맞서다 끝내지 않고 나가서 한 번도 안 두드린 것으로 결판났다 (그날의 침공 WON · LOST, 덤 침공 BONUS_WON · BONUS_LOST)
+     */
+    @Column(name = "notice", length = 20)
+    private String notice;
+
+    public static final String NOTICE_NEW_PET = "NEW_PET";
+    public static final String NOTICE_LEFT_WON = "LEFT_WON", NOTICE_LEFT_LOST = "LEFT_LOST";
+    public static final String NOTICE_LEFT_BONUS_WON = "LEFT_BONUS_WON", NOTICE_LEFT_BONUS_LOST = "LEFT_BONUS_LOST";
+
+    /** 맞서다 나간 판의 알림 이름 */
+    public static String leftNotice(boolean bonus, boolean won) {
+        return bonus ? (won ? NOTICE_LEFT_BONUS_WON : NOTICE_LEFT_BONUS_LOST) : (won ? NOTICE_LEFT_WON : NOTICE_LEFT_LOST);
+    }
+
+    public void note(String notice, LocalDateTime now) {
+        this.notice = notice;
+        this.updatedAt = now;
+    }
+
+    public void clearNotice(LocalDateTime now) {
+        if (this.notice == null) return;
+        this.notice = null;
+        this.updatedAt = now;
+    }
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

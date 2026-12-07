@@ -27,12 +27,12 @@ public final class InvasionViews {
      * nextAt 은 ms(1970년부터). stage · foeStage 는 0 낙서 · 1 스케치 · 2 완성작. deptId 는 악당 그림을 고르는 데 쓴다(sales · pickup · lab).
      * fighting: 맞서기를 눌러 놓고 끝내지 않은 판이 있다 (다시 맞서기를 누르면 그 판이 이어진다).
      * granted: 이번 요청으로 받은 검은 잉크 (퀘스트 보상을 받았을 때만). passiveRule: 패시브의 값 (드는 별 · 효과의 크기). power: 내 기본 숫자와 몸 상태.
-     * bonusAt: 오늘 덤 침공이 오는 시각 (ms. 없으면 0. 지났으면 와 있다: 맞서거나 보낼 수 있다). offerBonus: 지금 고르는 카드가 덤 침공의 보상이다. result: 방금 끝난 판의 결과
+     * bonusAt: 오늘 덤 침공이 오는 시각 (ms. 없으면 0. 지났으면 와 있다: 맞서거나 보낼 수 있다). offerBonus: 지금 고르는 카드가 덤 침공의 보상이다. notice: 보지 못한 채 일어난 일의 알림(new_pet · left_won · left_lost · left_bonus_won · left_bonus_lost. 없으면 null: 앱이 보여 주고 notice-ack 로 지운다). result: 방금 끝난 판의 결과
      */
     public record Home(String starter, int stage, List<InvasionRules.Card> cards, long nextAt, int wins, String dept, String deptId, String rank, int foeStage,
                        boolean canPostpone, String phase, List<InvasionRules.Card> offer, int stars, int gained, Map<String, Integer> passives,
                        List<QuestView> quests, boolean fighting, int granted, InvasionRules.PassiveRule passiveRule, PowerView power,
-                       long bonusAt, boolean offerBonus, ResultView result) {}
+                       long bonusAt, boolean offerBonus, ResultView result, String notice) {}
 
     public record Foe(String name, String deptId) {}
 
