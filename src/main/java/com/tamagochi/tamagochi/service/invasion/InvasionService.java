@@ -149,8 +149,13 @@ public class InvasionService {
 
     /** burstAt: 내 카드가 터진 때 (응원 시간이 시작된 뒤의 ms, 터진 차례대로. 없어도 된다: 역전 카드가 밀릴 때의 숫자를 못 받을 뿐이다) */
     public Home finish(User user, int taps, List<Integer> burstAt) {
+        return finish(user, taps, burstAt, null);
+    }
+
+    /** tapsByAct: 세 합으로 나눈 판을 본 앱이 알리는 합마다의 연타 수 (있으면 이것으로 결과를 정한다. 예전 앱은 보내지 않는다) */
+    public Home finish(User user, int taps, List<Integer> burstAt, List<Integer> tapsByAct) {
         return locked(user, (s, pet, now) -> {
-            ResultView result = s.isFighting() ? settle(s, pet, taps, burstAt, now) : null;
+            ResultView result = s.isFighting() ? settle(s, pet, taps, burstAt, tapsByAct, now) : null;
             return view(s, pet, now, result == null ? 0 : result.ink(), result);
         });
     }
@@ -340,7 +345,7 @@ public class InvasionService {
         if (s.isFighting() && s.getFightStartedAt().plusSeconds(rules.fightGraceSeconds()).isBefore(now)) {
             log.info("침공 판을 끝내지 않고 나갔다 - user={}: 한 번도 안 두드린 것으로 결판", s.getUserId());
             boolean bonus = s.isBonusFight();
-            ResultView r = settle(s, pet, 0, null, now);
+            ResultView r = settle(s, pet, 0, null, null, now);
             s.note(InvasionState.leftNotice(bonus, r.won()), now);   // 결과 화면을 못 봤으니 다음에 들어왔을 때 알린다
         }
         // 덤 침공은 날마다 한 번 굴린다 (어제 것은 사라진다). 맞서는 중인 판은 건드리지 않는다
@@ -368,10 +373,13 @@ public class InvasionService {
     }
 
     /** 열린 판을 끝낸다: 두드린 수를 사람이 낼 수 있는 만큼으로 깎아 결과를 정한다 */
-    private ResultView settle(InvasionState s, Tamagotchi pet, int taps, List<Integer> burstAt, LocalDateTime now) {
+    private ResultView settle(InvasionState s, Tamagotchi pet, int taps, List<Integer> burstAt, List<Integer> tapsByAct, LocalDateTime now) {
         InvasionRules.Fight f = read(s.getFightJson());
         long elapsed = Duration.between(s.getFightStartedAt(), now).toMillis();
-        InvasionRules.Result r = rules.result(f, Math.max(0, Math.min(rules.tapCap(f, elapsed), taps)), burstAt);
+        // 세 합으로 나눈 판을 본 앱은 합마다의 연타 수를 보낸다. 예전 앱 · 합이 없는 예전 판은 한 번에 두드린 수로 정한다
+        InvasionRules.Result r = f.acts() != null && !f.acts().isEmpty() && tapsByAct != null
+                ? InvasionRules.actsResult(f, rules.capActTaps(f, tapsByAct, elapsed))
+                : rules.result(f, Math.max(0, Math.min(rules.tapCap(f, elapsed), taps)), burstAt);
         Map<String, Integer> levels = s.passiveLevels();
         long seed = s.getUserId() * 1_000_003L + s.getRuns() * 10_007L + s.getWins() * 101L + s.getFights() + 7701;
         if (s.isBonusFight()) {
@@ -411,7 +419,8 @@ public class InvasionService {
                 .or(() -> pet.getEvolutionStage() == stage ? BattleSkillService.current(pet) : java.util.Optional.empty())
                 .orElse(PLAIN_SKILL);
         return new Fight(new Foe(name, dept.id()), "카트리지 " + name, f.stage(), f.foeStage(), List.of(f.myBase(), f.foeBase()), f.cards(), f.foeCards(),
-                f.windowMs(), f.fullTaps(), List.of(mine, dept.skill()), f.sick(), f.fullBase() > 0 ? f.fullBase() : f.myBase(), s.isBonusFight());
+                f.windowMs(), f.fullTaps(), List.of(mine, dept.skill()), f.sick(), f.fullBase() > 0 ? f.fullBase() : f.myBase(), s.isBonusFight(),
+                f.acts() == null || f.acts().isEmpty() ? null : f.acts());
     }
 
     private int questValue(InvasionState s, InvasionRules.Quest q) {

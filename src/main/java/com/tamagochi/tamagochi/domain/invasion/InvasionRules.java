@@ -70,7 +70,13 @@ public final class InvasionRules {
      * myBase 는 판에 쓰는 내 기본 숫자. fullBase 는 아프지 않았다면의 숫자 (단계 + 소화), sick 이면 myBase 가 그보다 작다
      */
     public record Fight(String deptId, int stage, int foeStage, int myBase, int foeBase, List<Card> cards, List<FoeCard> foeCards, int windowMs, int fullTaps,
-                        int fullBase, boolean sick) {}
+                        int fullBase, boolean sick, List<Act> acts) {}
+
+    /**
+     * 한 합 (세 합으로 나눈 판). mine · foe: 이 합에 터지는 내 카드 · 악당이 쓰는 카드의 번호 (cards · foeCards 의 차례).
+     * 내 카드가 없는 합은 두드리지 않고 지나간다 (windowMs · fullTaps 가 0). name: 1합 · 2합 · 결판
+     */
+    public record Act(String name, List<Integer> mine, List<Integer> foe, int windowMs, int fullTaps) {}
 
     /** 내 기본 숫자가 어디서 오나: 단계 + 소화 = full, 아프면 깎여서 base */
     public record Power(int stageBase, int digestPlus, int full, int base, boolean sick) {}
@@ -92,6 +98,8 @@ public final class InvasionRules {
     private final List<StickerTier> bonusTiers;
     private final int windowMs, tapsBase, maxTapsPerSec;
     private final double tapsPerWeight;
+    private final int actWindowBase, actWindowPerCard, actWindowCap, actTapsBase;
+    private final double actTapsPerWeight;
     private final Map<String, Kind> kindOf;
     private final int[] myBase, foeGrownAt;
     private final double digestRate, sickMul;
@@ -136,6 +144,13 @@ public final class InvasionRules {
         tapsBase = positive(root.path("taps"), "base");
         tapsPerWeight = root.path("taps").path("perWeight").asDouble(-1);
         if (tapsPerWeight < 0) throw bad("taps.perWeight 가 이상해요");
+        JsonNode acts = root.path("acts");
+        actWindowBase = positive(acts.path("windowMs"), "base");
+        actWindowPerCard = acts.path("windowMs").path("perCard").asInt(-1);
+        actWindowCap = positive(acts.path("windowMs"), "cap");
+        actTapsBase = positive(acts.path("taps"), "base");
+        actTapsPerWeight = acts.path("taps").path("perWeight").asDouble(-1);
+        if (actWindowPerCard < 0 || actTapsPerWeight < 0 || actWindowCap < actWindowBase) throw bad("acts 가 이상해요");
         Map<String, Kind> kinds = new LinkedHashMap<>();
         for (String id : KINDS) {
             JsonNode k = root.path("kinds").path(id);
@@ -527,7 +542,47 @@ public final class InvasionRules {
         int weight = mine.stream().mapToInt(Card::weight).sum();
         int taps = (int) Math.round(tapsBase + tapsPerWeight * weight) - level(passiveLevels, "quick") * quickTaps;
         return new Fight(dept.id(), st, foeStage(wins), power.base(), foeBase(wins),
-                List.copyOf(mine), List.copyOf(foe), window, Math.max(5, taps), power.full(), power.sick());
+                List.copyOf(mine), List.copyOf(foe), window, Math.max(5, taps), power.full(), power.sick(),
+                acts(mine, foeCount, dept.pace(), level(passiveLevels, "tough") * toughMs, level(passiveLevels, "quick") * quickTaps));
+    }
+
+    /**
+     * 카드를 합으로 나눈다 (프론트 cheer.ts 의 makeActs): 빠름은 첫 합, 역전은 둘째 합, 마무리는 셋째 합. 악당의 카드는 버릇대로
+     * (early 앞의 두 합 · late 뒤의 두 합 · 그 밖 고르게). 내 카드도 악당 카드도 없는 합은 뺀다: 카드가 적은 판은 합도 적다. 마지막 합의 이름이 결판.
+     * moreMs · fewerTaps: 패시브(긴 응원 · 빠른 손)가 합마다 늘려 주는 시간 · 줄여 주는 연타 (연타는 그 합의 카드 수 밑으로는 줄지 않는다)
+     */
+    List<Act> acts(List<Card> cards, int foeCount, String pace, int moreMs, int fewerTaps) {
+        List<Act> out = new ArrayList<>();
+        for (int a = 0; a < 3; a++) {
+            List<Integer> mine = new ArrayList<>(), foe = new ArrayList<>();
+            int weight = 0;
+            for (int i = 0; i < cards.size(); i++) {
+                String kind = cards.get(i).kind();
+                int at = "heavy".equals(kind) ? 2 : "turn".equals(kind) ? 1 : 0;
+                if (at == a) { mine.add(i); weight += Math.max(1, cards.get(i).weight()); }
+            }
+            for (int i = 0; i < foeCount; i++) if (foeActOf(pace, i, foeCount) == a) foe.add(i);
+            if (mine.isEmpty() && foe.isEmpty()) continue;
+            int window = mine.isEmpty() ? 0 : Math.min(actWindowCap, actWindowBase + actWindowPerCard * mine.size()) + moreMs;
+            int taps = mine.isEmpty() ? 0 : Math.max(mine.size(), (int) Math.round(actTapsBase + actTapsPerWeight * weight) - fewerTaps);
+            out.add(new Act("", List.copyOf(mine), List.copyOf(foe), window, taps));
+        }
+        List<Act> named = new ArrayList<>();
+        for (int i = 0; i < out.size(); i++) {
+            Act a = out.get(i);
+            named.add(new Act(i == out.size() - 1 ? "결판" : (i + 1) + "합", a.mine(), a.foe(), a.windowMs(), a.fullTaps()));
+        }
+        return List.copyOf(named);
+    }
+
+    /** 악당의 i 번째(0부터) 카드가 몇째 합(0 ~ 2)에 나오나 */
+    static int foeActOf(String pace, int i, int n) {
+        int at = switch (pace) {
+            case "early" -> i * 2 / n;
+            case "late" -> 1 + i * 2 / n;
+            default -> i * 3 / n;
+        };
+        return Math.min(2, at);
     }
 
     /** 악당이 i 번째(0부터) 카드를 쓰는 때 (응원 시간 안의 ms): 버릇에 따라 초반 · 막판 · 고르게 */
@@ -564,6 +619,57 @@ public final class InvasionRules {
     public int tapCap(Fight f, long elapsedMs) {
         long ms = Math.max(0, Math.min(f.windowMs(), elapsedMs));
         return (int) Math.ceil(ms / 1000.0 * maxTapsPerSec);
+    }
+
+    /** 그 합에서 사람이 낼 수 있는 가장 많은 연타 */
+    public int actTapCap(Act act) {
+        return (int) Math.ceil(act.windowMs() / 1000.0 * maxTapsPerSec);
+    }
+
+    /**
+     * 합으로 나눈 판에서 앱이 알려 준 합마다의 연타 수를 사람이 낼 수 있는 만큼으로 깎는다: 합마다 그 합의 응원 시간만큼,
+     * 그리고 모두 합쳐서 판이 시작된 뒤 흐른 시간(elapsedMs)만큼 (넘치면 뒤의 합부터 깎는다)
+     */
+    public List<Integer> capActTaps(Fight f, List<Integer> tapsByAct, long elapsedMs) {
+        List<Integer> out = new ArrayList<>();
+        long total = 0, window = 0;
+        for (int a = 0; a < f.acts().size(); a++) {
+            Integer t = tapsByAct != null && a < tapsByAct.size() ? tapsByAct.get(a) : null;
+            int v = Math.max(0, Math.min(actTapCap(f.acts().get(a)), t == null ? 0 : t));
+            out.add(v);
+            total += v;
+            window += f.acts().get(a).windowMs();
+        }
+        long cap = (long) Math.ceil(Math.max(0, Math.min(window, elapsedMs)) / 1000.0 * maxTapsPerSec);
+        for (int a = out.size() - 1; a >= 0 && total > cap; a--) {
+            int cut = (int) Math.min(out.get(a), total - cap);
+            out.set(a, out.get(a) - cut);
+            total -= cut;
+        }
+        return out;
+    }
+
+    /**
+     * 합으로 나눈 판의 끝 (프론트 cheer.ts 의 actsResult): 합마다 악당이 먼저 카드를 쓰고, 나는 그 합에서 두드린 만큼(tapsByAct) 그 합의 카드를 터뜨린다.
+     * 역전 카드는 그 합에서 악당이 카드를 쓴 뒤의 숫자와 견준다 (터진 때를 재지 않는다). 같으면 지켜 낸 것
+     */
+    public static Result actsResult(Fight f, List<Integer> tapsByAct) {
+        int mine = f.myBase(), foe = f.foeBase(), burst = 0;
+        for (int a = 0; a < f.acts().size(); a++) {
+            Act act = f.acts().get(a);
+            for (int i : act.foe()) if (i < f.foeCards().size()) foe += f.foeCards().get(i).plus();
+            List<Card> cards = new ArrayList<>();
+            for (int i : act.mine()) cards.add(f.cards().get(i));
+            int[] need = thresholds(cards, act.fullTaps());
+            int taps = tapsByAct != null && a < tapsByAct.size() && tapsByAct.get(a) != null ? Math.max(0, tapsByAct.get(a)) : 0;
+            for (int n = 0; n < cards.size(); n++) {
+                if (need[n] > taps) continue;
+                Card c = cards.get(n);
+                mine += c.behind() > c.plus() && mine < foe ? c.behind() : c.plus();
+                burst++;
+            }
+        }
+        return new Result(burst, mine, foe, mine >= foe);
     }
 
     /** 판의 끝 (카드가 터진 때를 모른다: 역전 카드는 밀릴 때의 숫자를 못 받는다) */

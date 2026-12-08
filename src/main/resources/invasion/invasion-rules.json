@@ -13,6 +13,9 @@
   "taps": {"base": 13, "perWeight": 1.5},
   "maxTapsPerSec": 20,
 
+  "_acts": "세 합으로 나눈 판 (2026-12-08 주인: 침공을 흥미진진하게 · 배틀도 좀 길어지고). 빠름 카드는 1합, 역전 카드는 2합, 마무리 카드는 결판에 터진다. 합마다 악당이 먼저 카드를 쓰고 그다음이 내 응원 시간이다. windowMs: 합의 응원 시간 = base + 내 카드 한 장마다 perCard (cap 까지). taps: 그 합의 카드를 다 터뜨리는 연타 수 = base + perWeight × 무게 합. 예전 앱(합을 모른다)은 위의 windowMs · taps 로 한 번에 두드린다",
+  "acts": {"windowMs": {"base": 3000, "perCard": 500, "cap": 5000}, "taps": {"base": 5, "perWeight": 1.5}},
+
   "_kinds": "응원카드의 성질 (2026-12-06 주인: 카드에 터지는 조건을 붙인다, 숫자가 클수록 까다롭게). 카드는 성질 차례(fast → turn → heavy)로 터지고, 게이지에서 차지하는 몫은 weight 다. mul: 등급의 숫자(plus)에 곱한다. fast 빠름: 숫자는 작지만 연타 몇 번이면 터진다. turn 역전: 터지는 순간 내 기세가 악당보다 낮으면 behindMul, 아니면 mul. heavy 마무리: 숫자는 크지만 게이지 끝에서 터진다. 카드 목록(duel/stickers.json)의 카드는 모두 어느 한 성질에 들어 있어야 한다",
   "kinds": {
     "fast": {"mul": 0.9, "weight": 1, "cards": ["scribble", "skB", "blade", "stC", "shadow", "confuse", "slide", "dash", "tool", "shortcut", "glide", "summon"]},

@@ -14,6 +14,8 @@ public class InvasionRequest {
     private Integer taps;
     /** 끝내기: 내 카드가 터진 때 (응원 시간이 시작된 뒤의 ms, 터진 차례대로) */
     private java.util.List<Integer> burstAt;
+    /** 끝내기 (세 합으로 나눈 판): 합마다 두드린 수. 있으면 이것으로 결과를 정한다 (예전 앱은 보내지 않는다) */
+    private java.util.List<Integer> tapsByAct;
     /** 고르기: 가질 응원카드 id */
     private String card;
     /** 다시 시작: 스타팅 끄적이 id */
