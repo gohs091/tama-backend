@@ -45,6 +45,18 @@ public final class StarterCatalog {
                 skill("slash", "아기 발톱", "#ffb24a", "#d9632a", "#fff3d6", "spark"),
                 skill("dash", "망토 돌진", "#ff9a2e", "#c4401f", "#fff3d6", "spark"),
                 skill("soundwave", "호령", "#ffb020", "#b83a1a", "#fff6d8", "star"));
+        add("train", "기차",
+                skill("cloud", "뭉게 칙폭", "#dfe3f2", "#2c3a78", "#ffffff", "smoke"),
+                skill("soundwave", "땡땡 종소리", "#ffc94a", "#2c3a78", "#fff6d8", "circle"),
+                skill("dash", "은하 급행", "#3a4a9a", "#1c2250", "#ffd95a", "star"));
+        add("dino", "공룡",
+                skill("chomp", "꼬마 앙", "#b6dc4a", "#4f9a32", "#fff6dc", "circle"),
+                skill("rain", "새싹 비", "#7cc440", "#2f7d32", "#f2ffd8", "leaf"),
+                skill("shockwave", "숲의 포효", "#ff7f50", "#2f7d32", "#fff0d8", "leaf"));
+        add("crow", "까마귀",
+                skill("barrage", "콕콕 부리", "#8cc8ff", "#3f78c8", "#fff3a8", "feather"),
+                skill("dash", "활강 비행", "#6db4f5", "#2f62b0", "#eaf6ff", "feather"),
+                skill("vortex", "날개 폭풍", "#4a86d8", "#1f3f86", "#eaf6ff", "feather"));
     }
 
     private StarterCatalog() {}

@@ -22,7 +22,7 @@ class StarterPetTest {
     @Test
     @DisplayName("목록의 기술은 앱이 그릴 수 있는 값이다: 다듬어도 그대로이고, 아이마다 세 단계에 하나씩 있다")
     void catalog_skillsAreValid() {
-        assertThat(StarterCatalog.all()).extracting(StarterCatalog.Starter::id).contains("rabbit", "tiger");
+        assertThat(StarterCatalog.all()).extracting(StarterCatalog.Starter::id).containsExactly("rabbit", "tiger", "train", "dino", "crow");   // 앱의 STARTER_INFO 와 같은 아이들
         for (StarterCatalog.Starter s : StarterCatalog.all()) {
             assertThat(s.kind()).isNotBlank();
             assertThat(s.skills()).hasSize(3);
