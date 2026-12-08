@@ -74,7 +74,7 @@ class InvasionRulesTest {
         assertThat(InvasionRules.result(f, 6)).isEqualTo(new InvasionRules.Result(1, 37, 37, true));     // 첫 침공은 한 장만 터뜨려도 지켜 낸다
         assertThat(InvasionRules.result(f, 99)).isEqualTo(new InvasionRules.Result(2, 48, 37, true));
         // 같으면 지켜 낸 것
-        Fight tie = new Fight("sales", 0, 0, 37, 26, List.of(), f.foeCards(), 6000, 25, 37, false);
+        Fight tie = new Fight("sales", 0, 0, 37, 26, List.of(), f.foeCards(), 6000, 25, 37, false, null);
         assertThat(InvasionRules.result(tie, 0).won()).isTrue();
         // 가진 카드가 무거울수록 다 터뜨리는 데 드는 연타가 는다. 마무리 카드는 맨 끝에서 터진다
         Fight heavy = RULES.fight(dept("sales"), 0, 0, List.of("sip", "blade", "hold", "sameInk"), Map.of());
@@ -311,5 +311,63 @@ class InvasionRulesTest {
         // 완성작도 언젠가는 잡혀간다
         Fight far = RULES.fight(dept("lab"), 2, 30, deck, Map.of());
         assertThat(InvasionRules.result(far, 999).won()).isFalse();
+    }
+
+    @Test
+    void 세_합으로_나눈_판_빠름은_1합_역전은_2합_마무리는_결판() {
+        // 프론트 cheer.ts 의 makeActs · actsResult 와 같은 값 (fakeInvasion.test.ts 의 같은 예)
+        Fight f = RULES.fight(dept("lab"), 2, 7, List.of("blade", "hold", "giant", "shadow", "sip", "sameInk", "border", "bet"), Map.of());
+        assertThat(f.acts()).extracting(InvasionRules.Act::name).containsExactly("1합", "2합", "결판");
+        // 내 카드 · 악당 카드가 빠짐없이 한 번씩 들어간다
+        assertThat(f.acts().stream().flatMap(a -> a.mine().stream()).sorted().toList()).containsExactlyElementsOf(java.util.stream.IntStream.range(0, f.cards().size()).boxed().toList());
+        assertThat(f.acts().stream().flatMap(a -> a.foe().stream()).toList()).containsExactlyElementsOf(java.util.stream.IntStream.range(0, f.foeCards().size()).boxed().toList());
+        for (InvasionRules.Act a : f.acts()) {
+            for (int i : a.mine()) assertThat(f.cards().get(i).kind()).isEqualTo(List.of("fast", "turn", "heavy").get(f.acts().indexOf(a)));
+            assertThat(a.windowMs()).isEqualTo(a.mine().isEmpty() ? 0 : Math.min(5000, 3000 + 500 * a.mine().size()));
+            assertThat(a.fullTaps()).isEqualTo(a.mine().isEmpty() ? 0 : (int) Math.round(5 + 1.5 * a.mine().stream().mapToInt(i -> f.cards().get(i).weight()).sum()));
+        }
+        // 악당의 버릇: 영업부는 앞의 두 합, 수거부는 뒤의 두 합, 연구소는 고르게
+        assertThat(List.of(0, 1, 2, 3).stream().map(i -> InvasionRules.foeActOf("early", i, 4)).toList()).containsExactly(0, 0, 1, 1);
+        assertThat(List.of(0, 1, 2, 3).stream().map(i -> InvasionRules.foeActOf("late", i, 4)).toList()).containsExactly(1, 1, 2, 2);
+        assertThat(List.of(0, 1, 2).stream().map(i -> InvasionRules.foeActOf("even", i, 3)).toList()).containsExactly(0, 1, 2);
+        // 카드가 적은 판은 합도 적다: 처음(검기 · 버티기, 인턴 한 장) = 두 합
+        Fight first = RULES.fight(dept("sales"), 0, 0, List.of("blade", "hold"), Map.of());
+        assertThat(first.acts()).extracting(InvasionRules.Act::name).containsExactly("1합", "결판");
+        assertThat(first.acts().get(0).mine()).containsExactly(0);
+        assertThat(first.acts().get(0).foe()).containsExactly(0);
+        assertThat(first.acts().get(1).mine()).containsExactly(1);
+    }
+
+    @Test
+    void 세_합의_끝_합마다_악당이_먼저_쓰고_나는_그_합에서_두드린_만큼() {
+        Fight f = RULES.fight(dept("sales"), 0, 0, List.of("blade", "hold"), Map.of());
+        int foe = f.foeBase() + f.foeCards().stream().mapToInt(InvasionRules.FoeCard::plus).sum();
+        InvasionRules.Card blade = f.cards().get(0), hold = f.cards().get(1);
+        // 가만히 있으면 악당만 쓴다
+        assertThat(InvasionRules.actsResult(f, List.of())).isEqualTo(new InvasionRules.Result(0, f.myBase(), foe, false));
+        assertThat(InvasionRules.actsResult(f, null).burst()).isZero();
+        // 1합에서 아무리 두드려도 결판의 카드는 터지지 않는다
+        assertThat(InvasionRules.actsResult(f, List.of(99, 0))).isEqualTo(new InvasionRules.Result(1, f.myBase() + blade.plus(), foe, f.myBase() + blade.plus() >= foe));
+        // 다 터뜨림: 역전 카드(버티기)는 그 합에서 내가 밀리고 있으면 큰 숫자
+        int afterBlade = f.myBase() + blade.plus();
+        int gain = afterBlade < foe ? hold.behind() : hold.plus();
+        assertThat(InvasionRules.actsResult(f, List.of(99, 99))).isEqualTo(new InvasionRules.Result(2, afterBlade + gain, foe, afterBlade + gain >= foe));
+        // 사람이 낼 수 없는 연타는 깎는다: 합마다 그 합의 응원 시간만큼, 모두 합쳐 흐른 시간만큼 (뒤의 합부터)
+        InvasionRules.Act a0 = f.acts().get(0), a1 = f.acts().get(1);
+        assertThat(RULES.capActTaps(f, List.of(9999, 9999), 60_000)).containsExactly(RULES.actTapCap(a0), RULES.actTapCap(a1));
+        assertThat(RULES.capActTaps(f, List.of(10, 10), 0)).containsExactly(0, 0);
+        assertThat(RULES.capActTaps(f, List.of(10, 10), 600)).containsExactly(10, 2);   // 0.6초 = 12번까지
+        assertThat(RULES.capActTaps(f, java.util.Arrays.asList(-5, null), 60_000)).containsExactly(0, 0);
+        assertThat(RULES.capActTaps(f, null, 60_000)).containsExactly(0, 0);
+    }
+
+    @Test
+    void 세_합의_패시브_긴_응원은_합마다_시간을_빠른_손은_합마다_연타를_줄인다() {
+        Fight plain = RULES.fight(dept("sales"), 0, 0, List.of("blade", "hold"), Map.of());
+        Fight eased = RULES.fight(dept("sales"), 0, 0, List.of("blade", "hold"), Map.of("tough", 2, "quick", 1));
+        for (int a = 0; a < plain.acts().size(); a++) {
+            assertThat(eased.acts().get(a).windowMs()).isEqualTo(plain.acts().get(a).windowMs() + 800);
+            assertThat(eased.acts().get(a).fullTaps()).isEqualTo(Math.max(1, plain.acts().get(a).fullTaps() - 2));
+        }
     }
 }

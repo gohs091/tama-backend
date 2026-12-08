@@ -39,8 +39,10 @@ public final class InvasionViews {
     /**
      * 맞붙을 판: 양쪽 기본 숫자 base [나, 악당] · 내 카드(터지는 순서) · 악당의 카드(쓰는 때 at ms) · 응원 시간 · 다 터뜨리는 데 드는 연타 수.
      * skills: 결판을 내는 기술 [나, 악당]. sick: 아픈 채로 맞선다 (base[0] 이 깎였다. fullBase 는 아프지 않았다면의 숫자).
-     * bonus: 덤 침공이다 (져도 잡혀가지 않는다)
+     * bonus: 덤 침공이다 (져도 잡혀가지 않는다).
+     * acts: 세 합으로 나눈 판 (합의 이름 → 악당의 카드 → 내 응원 시간). 새 앱은 이것으로 배틀을 보여 주고 끝내기에 tapsByAct 를 보낸다. 예전 앱은 windowMs · fullTaps 로 한 번에 두드린다
      */
     public record Fight(Foe foe, String foeTag, int stage, int foeStage, List<Integer> base, List<InvasionRules.Card> cards, List<InvasionRules.FoeCard> foeCards,
-                        int windowMs, int fullTaps, List<BattleSkill> skills, boolean sick, int fullBase, boolean bonus) {}
+                        int windowMs, int fullTaps, List<BattleSkill> skills, boolean sick, int fullBase, boolean bonus,
+                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<InvasionRules.Act> acts) {}
 }

@@ -611,6 +611,40 @@ class InvasionServiceTest {
     }
 
     @Test
+    @DisplayName("세 합으로 나눈 판: 맞서기가 합을 주고, 합마다 두드린 수로 끝낸다. 다른 합에서 두드린 것은 넘어가지 않고, 사람이 낼 수 없는 연타는 깎인다")
+    void threeActs() {
+        // 1합(검기)만 터뜨려도 첫 침공은 지켜 낸다 (37 대 37)
+        User a = starter("actsa", EvolutionStage.BABY, "rabbit");
+        clock.now = java.time.Instant.ofEpochMilli(service.home(a).nextAt());
+        Fight f = service.fight(a);
+        assertThat(f.acts()).extracting(InvasionRules.Act::name).containsExactly("1합", "결판");
+        assertThat(f.acts().get(0).mine()).containsExactly(0);
+        assertThat(f.acts().get(1).mine()).containsExactly(1);
+        clock.plusSeconds(20);
+        assertThat(service.finish(a, 0, null, List.of(99, 0)).phase()).isEqualTo("pick");
+
+        // 결판에서만 두드리면 1합의 카드는 터지지 않는다. 가만히 있으면 잡혀간다
+        User b = starter("actsb", EvolutionStage.BABY, "rabbit");
+        clock.now = java.time.Instant.ofEpochMilli(service.home(b).nextAt());
+        service.fight(b);
+        clock.plusSeconds(20);
+        assertThat(service.finish(b, 0, null, List.of(0, 0)).phase()).isEqualTo("captured");
+
+        // 맞서자마자 "다 두드렸다"고 알리면 흐른 시간이 없어 한 번도 안 두드린 것이 된다
+        User c = starter("actsc", EvolutionStage.BABY, "rabbit");
+        clock.now = java.time.Instant.ofEpochMilli(service.home(c).nextAt());
+        service.fight(c);
+        assertThat(service.finish(c, 99, null, List.of(99, 99)).phase()).isEqualTo("captured");
+
+        // 예전 앱(합마다 두드린 수를 보내지 않는다)은 지금처럼 한 번에 두드린 수로 정한다
+        User d = starter("actsd", EvolutionStage.BABY, "rabbit");
+        clock.now = java.time.Instant.ofEpochMilli(service.home(d).nextAt());
+        service.fight(d);
+        clock.plusSeconds(9);
+        assertThat(service.finish(d, MASH).phase()).isEqualTo("pick");
+    }
+
+    @Test
     @DisplayName("API: 홈 · 지금 침공(개발) · 맞서기 · 끝내기 · 고르기가 앱이 쓰는 모양으로 오고, 남의 것은 못 부른다")
     void api() throws Exception {
         User u = starter("api", EvolutionStage.CHILD, "tiger");
@@ -663,6 +697,9 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.foeCards[0].at").isNumber())
                 .andExpect(jsonPath("$.windowMs").value(6000))
                 .andExpect(jsonPath("$.fullTaps").value(18))
+                .andExpect(jsonPath("$.acts[0].name").value("1합"))
+                .andExpect(jsonPath("$.acts[0].mine[0]").value(0))
+                .andExpect(jsonPath("$.acts[1].name").value("결판"))
                 .andExpect(jsonPath("$.skills[0].name").value("망토 돌진"))
                 .andExpect(jsonPath("$.skills[1].template").value("projectile"));
         clock.plusSeconds(9);
