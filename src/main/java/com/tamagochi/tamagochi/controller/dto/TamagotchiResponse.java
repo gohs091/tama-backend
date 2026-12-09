@@ -62,7 +62,7 @@ public class TamagotchiResponse {
     private boolean imageUploadEnabled; // 앱이 단계 그림을 서버(S3)에 올려도 되는지
     private com.tamagochi.tamagochi.domain.battle.BattleSkill skill; // 지금 단계 배틀 기술 (아직 없으면 null → 앱이 /skill로 정해 달라고 한다)
     private String sketchImageUrl;     // 유저가 그린 원본 그림 주소 (CDN). 폰 저장소가 지워졌을 때 되살린다
-    private String starterId;          // 스타팅 끄적이면 그 id (rabbit · tiger …). 원본 그림이 없다: 앱이 가진 그림으로 채운다. 아니면 null
+    private String starterId;          // 스타팅 끄적이면 그 id (rabbit · tiger · train …). 원본 그림이 없다: 앱이 가진 그림으로 채운다. 아니면 null
     private String ownDoodleId;        // 값을 내고 그린 나만의 끄적이를 데려온 것이면 그 id (보관함 /api/own-doodles 의 id). 아니면 null
     private String facing;             // 지금 단계 그림이 바라보는 쪽: left | right | front (모르면 null)
     private boolean goddessBlessing;   // 여신의 가호: 완성작이면 true (포만감이 시간으로 줄지 않는다)
