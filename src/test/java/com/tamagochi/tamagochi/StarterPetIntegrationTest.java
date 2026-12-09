@@ -75,23 +75,18 @@ class StarterPetIntegrationTest {
     }
 
     @Test
-    @DisplayName("정하기 → 무료로 깨우기 → 다시 불러도 starterId · 기술이 온다. 깨어난 뒤에는 바꾸지 못하고, 그림 생성은 409")
+    @DisplayName("정하면 바로 깨어난다(알을 두드리지 않는다 · 붉은 잉크 없이) → 다시 불러도 starterId · 기술이 온다. 깨어난 뒤에는 바꾸지 못하고, 그림 생성은 409")
     void adoptHatchAndRead() throws Exception {
         call("/api/tamagotchi/starter", me(",\"starterId\":\"dragon\"")).andExpect(status().is4xxClientError());
 
         call("/api/tamagotchi/starter", me(",\"starterId\":\"rabbit\""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.starterId").value("rabbit"))
-                .andExpect(jsonPath("$.evolutionStage").value("EGG"))
-                .andExpect(jsonPath("$.hatchFree").value(true))
-                .andExpect(jsonPath("$.hatchFreeBy").value("STARTER"));
-
-        // 붉은 잉크가 없어도 깨어난다 (앱은 redInk=true 로 보낸다)
-        call("/api/tamagotchi/hatch", me(",\"idempotencyKey\":\"k1\",\"redInk\":true"))
-                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.evolutionStage").value("BABY"))
-                .andExpect(jsonPath("$.starterId").value("rabbit"))
                 .andExpect(jsonPath("$.skill.name").value("깡총 하트"));
+
+        // 이미 깨어났다: 예전 앱이 알을 두드리러 와도 다시 깨우지 않는다
+        call("/api/tamagotchi/hatch", me(",\"idempotencyKey\":\"k1\",\"redInk\":true")).andExpect(status().is4xxClientError());
 
         mvc.perform(get("/api/tamagotchi/" + userId).header("Authorization", bearer))
                 .andExpect(status().isOk())

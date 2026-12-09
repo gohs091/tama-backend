@@ -181,7 +181,12 @@ public class TamagotchiService {
         Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(user.getId())
                 .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
         tamagotchi.adoptStarter(starterId);
-        log.info("스타팅 끄적이 - tamagotchi: {}, starter: {}", tamagotchi.getPublicId(), starterId);
+        // 고른 아이는 알에서 태어나지 않는다: 연못에서 만난 그 아이가 바로 낙서로 함께한다 (12/9 주인 "이미 골랐는데 왜 알에서 태어나").
+        // 붉은 잉크도 받지 않는다. 예전 앱은 이어서 알을 두드리려다 이미 깨어난 아이를 보고 그대로 홈을 띄운다
+        tamagotchi.hatch();
+        usageRecorder.petEvent(user.getId(), tamagotchi.getPublicId(), com.tamagochi.tamagochi.domain.usage.PetEventType.HATCH, tamagotchi.getEvolutionStage(), null);
+        petFormRecorder.record(user.getId(), tamagotchi);
+        log.info("스타팅 끄적이 - tamagotchi: {}, starter: {} (바로 낙서)", tamagotchi.getPublicId(), starterId);
         return tamagotchi;
     }
 

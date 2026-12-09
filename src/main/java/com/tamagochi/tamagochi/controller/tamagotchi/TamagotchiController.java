@@ -89,7 +89,7 @@ public class TamagotchiController {
         private String starterId;
     }
 
-    /** 지금 알을 스타팅 끄적이로 정한다 (그리기 대신 받은 아이). 알일 때만 된다. 응답의 starterId 로 앱이 그림을 채운다 */
+    /** 지금 알을 스타팅 끄적이로 정하고 바로 깨운다 (그리기 대신 만난 아이: 알을 두드리지 않는다). 알일 때만 된다. 응답의 starterId 로 앱이 그림을 채운다 */
     @PostMapping("/starter")
     public ResponseEntity<?> starter(@RequestBody StarterRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
