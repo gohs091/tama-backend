@@ -37,6 +37,14 @@ public final class StarterCatalog {
     }
 
     static {
+        add("cat", "고양이",
+                skill("barrage", "꾹꾹 젤리", "#ffb3c7", "#e0708f", "#fff5f8", "heart"),
+                skill("soundwave", "딸랑 방울", "#ffc93a", "#c98a12", "#fff6d8", "star"),
+                skill("vortex", "달빛 꼬리", "#dfe3ff", "#7f86c8", "#ffffff", "star"));
+        add("dog", "강아지",
+                skill("dash", "멍멍 박치기", "#eaa564", "#8a4f2a", "#fff0dc", "circle"),
+                skill("soundwave", "꼬마 호루라기", "#a4bd42", "#5c7a1e", "#fff6c8", "star"),
+                skill("projectile", "정의의 별", "#ffc21a", "#4c7a2a", "#fff6d0", "star"));
         add("rabbit", "토끼",
                 skill("charm", "깡총 하트", "#ff8fb0", "#d6517a", "#fff0f4", "heart"),
                 skill("vortex", "목도리 회오리", "#e23b4a", "#a81f33", "#ffe3e8", "circle"),

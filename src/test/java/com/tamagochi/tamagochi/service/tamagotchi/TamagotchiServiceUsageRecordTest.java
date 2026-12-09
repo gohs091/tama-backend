@@ -98,6 +98,22 @@ class TamagotchiServiceUsageRecordTest {
     }
 
     @Test
+    @DisplayName("스타팅을 고르면 알을 두드리지 않고 바로 낙서로 깨어난다: 붉은 잉크를 받지 않고, 부화(HATCH)로 남는다. 깨어난 뒤에는 다시 고를 수 없다")
+    void adoptStarter_hatchesRightAway() {
+        Tamagotchi pet = keep(egg());
+
+        service.adoptStarter(user, "dog");
+
+        assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
+        assertThat(pet.getStarterId()).isEqualTo("dog");
+        verify(recorder).petEvent(1L, pet.getPublicId(), PetEventType.HATCH, EvolutionStage.BABY, null);
+        verify(formRecorder).record(1L, pet);
+        verifyNoInteractions(pointService);
+        assertThatThrownBy(() -> service.adoptStarter(user, "cat")).isInstanceOf(IllegalStateException.class);
+        assertThat(pet.getStarterId()).isEqualTo("dog");
+    }
+
+    @Test
     @DisplayName("직접 진화시키면 진화(EVOLVE)가 새 단계로 남는다")
     void evolve_records() {
         Tamagotchi pet = keep(babyInZone());

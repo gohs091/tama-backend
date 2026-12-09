@@ -43,7 +43,7 @@
   "offer": 3,
   "tierOdds": {"BASIC": 0.5, "STAR": 0.32, "SHINY": 0.14, "RAINBOW": 0.04},
   "luckShift": {"BASIC": -0.09, "STAR": 0.03, "SHINY": 0.04, "RAINBOW": 0.02},
-  "starterBody": {"rabbit": "QUAD", "tiger": "FLY", "train": "TANK", "dino": "DINO", "crow": "FLY"},
+  "starterBody": {"cat": "QUAD", "dog": "QUAD", "rabbit": "QUAD", "tiger": "FLY", "train": "TANK", "dino": "DINO", "crow": "FLY"},
 
   "_foe": "ranks: 지켜 낸 횟수만큼 오르는 직급(마지막에서 멈춘다. 숫자는 계속 오른다). foeMaxCards: 악당이 드는 카드 수의 끝(1 + 지켜 낸 횟수, 이 수까지). depts: 부서(침공마다 하나가 뽑혀 온다. 맨 처음 침공은 첫 부서). pace 는 카드를 쓰는 때: early 초반에 몰아 쓴다 · late 막판에 몰아 쓴다 · even 고르게. cards 는 앞에서부터 든다. skill 은 결판을 내는 기술",
   "ranks": ["인턴", "사원", "대리", "과장", "차장", "부장", "이사", "사장"],
