@@ -362,24 +362,43 @@ public final class InvasionRules {
 
     // ── 악당 ──
 
+    /**
+     * 직급의 자리 (0 인턴 … 마지막 사장). 팀(부서)을 돌리며 하루에 한 명씩 온다 (2026-12-11 주인: "팀 돌리면서 하루에 한 명씩 오면 사장전에 3주는 버틸 만 하지 않아?"):
+     * 직급마다 부서가 하나씩 다 온 뒤에 다음 직급으로. 부서 셋 · 직급 여덟이면 인턴 셋 … 이사 셋(21명) 다음, 22번째에 사장
+     */
+    public int rankAt(int wins) {
+        return Math.max(0, Math.min(wins / depts.size(), ranks.size() - 1));
+    }
+
     public String rank(int wins) {
-        return ranks.get(Math.max(0, Math.min(wins, ranks.size() - 1)));
+        return ranks.get(rankAt(wins));
     }
 
-    /** 이번 침공에 사장이 온다 (직급의 마지막: 지켜 낸 횟수가 그만큼 쌓였다) */
+    /** 사장이 오는 때 (지켜 낸 횟수): 사장 아래 직급마다 부서가 다 온 뒤 */
+    public int bossAt() {
+        return (ranks.size() - 1) * depts.size();
+    }
+
+    /** 이번 침공에 사장이 온다 */
     public boolean isBoss(int wins) {
-        return wins >= ranks.size() - 1;
+        return wins >= bossAt();
     }
 
-    /** 악당이 서는 모습 (0 낙서 · 1 스케치 · 2 완성작) */
+    /** 악당이 서는 모습 (0 낙서 · 1 스케치 · 2 완성작): 직급으로 정한다 (인턴 낙서 · 사원 · 대리 스케치 · 과장부터 완성작) */
     public int foeStage(int wins) {
-        return wins >= foeGrownAt[1] ? 2 : wins >= foeGrownAt[0] ? 1 : 0;
+        int r = rankAt(wins);
+        return r >= foeGrownAt[1] ? 2 : r >= foeGrownAt[0] ? 1 : 0;
     }
 
     /** 이번에 오는 부서: 맨 처음 침공은 첫 부서(첫인상), 그 뒤로는 침공마다 뽑는다 (기다리는 동안은 같은 값) */
+    /** 이번 침공의 부서: 직급마다 부서가 한 번씩 다 오고, 그 안의 차례는 섞는다. 맨 처음 끄적이의 맨 처음 침공은 첫 부서 */
     public Dept dept(long userId, int runs, int wins) {
-        if (runs == 0 && wins == 0) return depts.get(0);
-        return depts.get(new Random(mix(userId, runs, wins, 911)).nextInt(depts.size()));
+        int n = depts.size(), level = wins / n;
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) order.add(i);
+        Collections.shuffle(order, new Random(mix(userId, runs, level, 911)));
+        if (runs == 0 && level == 0) { order.remove(Integer.valueOf(0)); order.add(0, 0); }
+        return depts.get(order.get(wins % n));
     }
 
     public Dept dept(String id) {

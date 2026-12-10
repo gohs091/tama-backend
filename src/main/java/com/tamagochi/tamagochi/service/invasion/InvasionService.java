@@ -64,6 +64,9 @@ import java.util.Map;
 @ConditionalOnProperty(name = "tamagotchi.invasion.enabled", havingValue = "true")
 public class InvasionService {
 
+    /** 사장의 그림 자리 (앱이 부서 id 처럼 받아 그림을 고른다) */
+    static final String BOSS_ART = "boss";
+
     static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private static final BattleSkill PLAIN_SKILL = new BattleSkill("slash", "한 방", List.of("#ff9f1c", "#3a2a20", "#fff3d6"), "spark");
 
@@ -428,7 +431,8 @@ public class InvasionService {
         BattleSkill mine = StarterCatalog.skill(s.getStarterId(), stage)
                 .or(() -> pet.getEvolutionStage() == stage ? BattleSkillService.current(pet) : java.util.Optional.empty())
                 .orElse(PLAIN_SKILL);
-        return new Fight(new Foe(name, dept.id()), "카트리지 " + name, f.stage(), f.foeStage(), List.of(f.myBase(), f.foeBase()), f.cards(), f.foeCards(),
+        // 사장은 제 그림으로 선다 (앱의 assets/villains/boss). 카드 · 기술은 그날 차례의 부서 것
+        return new Fight(new Foe(name, rules.isBoss(s.getWins()) ? BOSS_ART : dept.id()), "카트리지 " + name, f.stage(), f.foeStage(), List.of(f.myBase(), f.foeBase()), f.cards(), f.foeCards(),
                 f.windowMs(), f.fullTaps(), List.of(mine, dept.skill()), f.sick(), f.fullBase() > 0 ? f.fullBase() : f.myBase(), s.isBonusFight(),
                 f.acts() == null || f.acts().isEmpty() ? null : f.acts());
     }
@@ -461,11 +465,12 @@ public class InvasionService {
         List<QuestView> quests = new ArrayList<>();
         for (InvasionRules.Quest q : rules.quests()) quests.add(new QuestView(q.id(), q.name(), questValue(s, q), q.goal(), q.ink(), claimed.contains(q.id())));
         return new Home(s.runKey(), stageOf(pet), s.cardList().stream().map(rules::card).toList(),
-                next.atZone(clock.getZone()).toInstant().toEpochMilli(), s.getWins(), dept.name(), dept.id(), rules.rank(s.getWins()), rules.foeStage(s.getWins()),
+                next.atZone(clock.getZone()).toInstant().toEpochMilli(), s.getWins(), dept.name(), rules.isBoss(s.getWins()) ? BOSS_ART : dept.id(), rules.rank(s.getWins()), rules.foeStage(s.getWins()),
                 canPostpone(s, now), s.getPhase().toLowerCase(), s.offerList().stream().map(rules::card).toList(), s.getStars(), s.getGained(), levels,
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
-                s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0);
+                s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0,
+                Math.max(0, rules.bossAt() - s.getWins()));
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {
