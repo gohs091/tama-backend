@@ -47,6 +47,7 @@ import java.util.Map;
  *   기다린다(WAIT) → 매일 저녁 8시에 침공 → 맞서기(fight) → 연타 응원 → 끝내기(finish: 두드린 수)
  *     → 지켜 냈다(PICK): 응원카드 한 장을 골라(pick) 다시 기다린다. 악당의 직급이 오른다
  *     → 잡혀갔다(CAPTURED): 별을 받아 패시브를 찍고(learn), 다시 시작(restart: 끄적이가 새 알이 된다)
+ *     → 사장을 처음 이긴 스타팅(FALLEN): 상처로 쓰러지고 알이 남는다. 그 알에 나만의 끄적이를 그려(처음 한 마리는 값 없음) restart(own:…) 로 2부를 시작한다
  * </pre>
  * - 덤 침공(기습): 가끔 낮에 한 번 더 온다. 져도 잡혀가지 않고 악당도 세지지 않는다. 이기면 검은 잉크를 받고, 때때로 높은 등급 응원카드를 고른다.
  *   그날 안 맞서면 사라진다. 그날의 침공이 와 있으면 그쪽이 먼저다.
@@ -208,7 +209,10 @@ public class InvasionService {
         String ownId = InvasionState.ownIdOf(starterId);
         if (ownId == null && !StarterCatalog.has(starterId)) throw new IllegalArgumentException("모르는 스타팅 끄적이예요.");
         return locked(user, (s, pet, now) -> {
-            if (!InvasionState.CAPTURED.equals(s.getPhase())) throw new CodedException("INVASION_NOT_CAPTURED", "잡혀갔을 때만 다시 시작할 수 있어요.");
+            boolean fallen = InvasionState.FALLEN.equals(s.getPhase());
+            if (!InvasionState.CAPTURED.equals(s.getPhase()) && !fallen) throw new CodedException("INVASION_NOT_CAPTURED", "잡혀갔을 때만 다시 시작할 수 있어요.");
+            // 쓰러진 스타팅이 남긴 알에서는 내가 그린 끄적이만 태어난다 (2026-12-11 주인: "그림 완성을 해야 진행이 되겠다")
+            if (fallen && ownId == null) throw new CodedException("INVASION_DRAW_FIRST", "알 속 아이를 먼저 그려 주세요.");
             OwnDoodle own = null;
             if (ownId != null) {
                 // 새 알로 돌리기 전에 본다: 남의 것 · 아직 그리는 중이면 지금 끄적이를 건드리지 않고 거절한다
@@ -393,6 +397,12 @@ public class InvasionService {
             log.info("덤 침공 결과 - user={}, 연타 {} · {} 대 {} · {}{}", s.getUserId(), taps, r.myPow(), r.foePow(), r.won() ? "이김 · 잉크 " + ink : "짐", offer.isEmpty() ? "" : " · 카드 고르기");
             return new ResultView("bonus", r.won(), ink, !offer.isEmpty());
         }
+        if (r.won() && rules.isBoss(s.getWins()) && pet.isStarter() && !s.isBossBeaten()) {
+            // 1부의 끝: 사장을 처음 이긴 스타팅은 상처로 쓰러진다 (주인: "처절하게 싸우게 되어서 상처를 많이 입어서 이제 죽게 되고 거기에 알이 남은 거야")
+            s.fallen(rules.stars(s.getWins(), f.stage(), levels), now);
+            log.info("침공 결과 - user={}, 사장을 이겼다 · 스타팅이 쓰러짐 ({} 대 {})", s.getUserId(), r.myPow(), r.foePow());
+            return new ResultView("boss", true, 0, false);
+        }
         if (r.won()) {
             s.defended(rules.offer(seed, s.getStarterId(), s.cardList(), levels), f.stage(), !f.cards().isEmpty() && r.burst() == f.cards().size(), now);
         } else {
@@ -412,7 +422,7 @@ public class InvasionService {
 
     private Fight fightView(InvasionState s, Tamagotchi pet, InvasionRules.Fight f) {
         InvasionRules.Dept dept = rules.dept(f.deptId());
-        String name = dept.name() + " " + rules.rank(s.getWins());
+        String name = rules.isBoss(s.getWins()) ? rules.rank(s.getWins()) : dept.name() + " " + rules.rank(s.getWins());
         EvolutionStage stage = f.stage() >= 2 ? EvolutionStage.ADULT : f.stage() == 1 ? EvolutionStage.CHILD : EvolutionStage.BABY;
         // 스타팅은 정해 둔 기술. 나만의 끄적이는 스파링에서 정해 둔 지금 단계 기술이 있으면 그것을, 없으면 기본 기술을 쓴다 (여기서 AI 를 부르지 않는다)
         BattleSkill mine = StarterCatalog.skill(s.getStarterId(), stage)
@@ -455,7 +465,7 @@ public class InvasionService {
                 canPostpone(s, now), s.getPhase().toLowerCase(), s.offerList().stream().map(rules::card).toList(), s.getStars(), s.getGained(), levels,
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
-                s.getNotice() == null ? null : s.getNotice().toLowerCase());
+                s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0);
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {

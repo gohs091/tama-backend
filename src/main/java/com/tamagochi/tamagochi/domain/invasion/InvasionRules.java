@@ -366,6 +366,11 @@ public final class InvasionRules {
         return ranks.get(Math.max(0, Math.min(wins, ranks.size() - 1)));
     }
 
+    /** 이번 침공에 사장이 온다 (직급의 마지막: 지켜 낸 횟수가 그만큼 쌓였다) */
+    public boolean isBoss(int wins) {
+        return wins >= ranks.size() - 1;
+    }
+
     /** 악당이 서는 모습 (0 낙서 · 1 스케치 · 2 완성작) */
     public int foeStage(int wins) {
         return wins >= foeGrownAt[1] ? 2 : wins >= foeGrownAt[0] ? 1 : 0;

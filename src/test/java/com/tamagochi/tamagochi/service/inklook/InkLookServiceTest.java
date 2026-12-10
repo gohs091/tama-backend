@@ -259,6 +259,22 @@ class InkLookServiceTest {
     }
 
     @Test
+    @DisplayName("이야기 1부(사장을 이기기 전): 스타팅은 잉크를 바를 자리가 없고(묻지 않고 자란다) 사도 STORY_LOCKED. 나만의 끄적이는 막지 않는다. 2부면 스타팅도 바른다")
+    void storyGate() {
+        com.tamagochi.tamagochi.service.invasion.StoryProgress story = mock(com.tamagochi.tamagochi.service.invasion.StoryProgress.class);
+        service.useStory(story);
+        when(story.opened(7L)).thenReturn(false);
+        pet.setInkLoadout(LAVA, null, null);
+        assertThat(service.offer(user).stage()).isNull();
+        assertThatThrownBy(() -> service.buy(user)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("STORY_LOCKED");
+        verify(points, never()).useRedInk(any(), anyInt(), anyString());
+
+        when(story.opened(7L)).thenReturn(true);
+        assertThat(service.offer(user).stage()).isEqualTo("child");
+        assertThat(service.buy(user).status()).isEqualTo("PAINTING");
+    }
+
+    @Test
     @DisplayName("그리다 멈추면 값 없이 다시 그린다 (그린 데까지는 남는다). 남의 모습은 건드리지 못한다")
     void retry() {
         pet.setInkLoadout(LAVA, null, null);

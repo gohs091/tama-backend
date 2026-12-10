@@ -301,6 +301,52 @@ class InvasionServiceTest {
         assertThat(row.getPetPublicId()).isEqualTo(egg.getPublicId());
     }
 
+    /** 다음 침공에 사장이 오게 지켜 낸 횟수를 채운다 (fed: 이기기 쉽게 배를 채운다) */
+    private void toBoss(User u, boolean fed) {
+        service.home(u);
+        int w = 0;
+        while (!rules.isBoss(w)) w++;
+        InvasionState s = states.findByUserId(u.getId()).orElseThrow();
+        org.springframework.test.util.ReflectionTestUtils.setField(s, "wins", w);
+        states.save(s);
+        if (fed) service.devCondition(u, 100_000, 100);
+    }
+
+    @Test
+    @DisplayName("1부의 끝: 사장을 처음 이긴 스타팅은 쓰러진다(fallen · 결과 boss · 별). 2부가 열리고 첫 그림은 값이 없다. 남은 알에서는 그린 끄적이로만 다시 시작한다. 지면 여느 침공처럼 잡혀간다")
+    void bossEnding() {
+        User lose = starter("bosslose", EvolutionStage.ADULT, "rabbit");
+        toBoss(lose, false);
+        Home lost = bout(lose, 0);
+        assertThat(lost.phase()).isEqualTo("captured");
+        assertThat(lost.bossBeaten()).isFalse();
+
+        User u = starter("boss", EvolutionStage.ADULT, "rabbit");
+        assertThat(service.home(u)).extracting(Home::bossBeaten, Home::freeDraw).containsExactly(false, false);
+        toBoss(u, true);
+        assertThat(service.home(u).rank()).isEqualTo("사장");
+        Home h = service.home(u);
+        clock.now = java.time.Instant.ofEpochMilli(h.nextAt());
+        assertThat(service.fight(u).foe().name()).isEqualTo("사장");
+        clock.plusSeconds(9);
+        Home end = service.finish(u, MASH);
+        assertThat(end.phase()).isEqualTo("fallen");
+        assertThat(end.result().kind()).isEqualTo("boss");
+        assertThat(end.result().won()).isTrue();
+        assertThat(end.offer()).isEmpty();
+        assertThat(end.gained()).isPositive();
+        assertThat(end).extracting(Home::bossBeaten, Home::freeDraw).containsExactly(true, true);
+        assertThat(service.home(u).phase()).isEqualTo("fallen");   // 다시 들어와도 쓰러진 채다
+        assertThatThrownBy(() -> service.fight(u)).isInstanceOf(CodedException.class);
+        assertThatThrownBy(() -> service.restart(u, "tiger")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_DRAW_FIRST");
+
+        OwnDoodle drawn = readyDoodle(u);
+        Home again = service.restart(u, "own:" + drawn.getPublicId());
+        assertThat(again).extracting(Home::phase, Home::wins, Home::bossBeaten, Home::freeDraw).containsExactly("wait", 0, true, false);
+        assertThat(pets.findActiveByUserId(u.getId()).orElseThrow().getOwnDoodleId()).isEqualTo(drawn.getPublicId());
+        assertThat(states.findByUserId(u.getId()).orElseThrow().getBossBeatenAt()).isNotNull();
+    }
+
     /** 잡혀갈 때까지 한 번도 안 두드리고 맞선다 (부서에 따라 첫 판은 안 두드려도 이긴다: 지켜 낼수록 악당이 세져 곧 진다) */
     private Home capture(User u) {
         for (int i = 0; i < 40; i++) {
@@ -447,16 +493,16 @@ class InvasionServiceTest {
     }
 
     @Test
-    @DisplayName("지켜 낼수록 세져서 완성작도 언젠가 잡혀간다. 카드는 여덟 장까지만 가진다")
+    @DisplayName("지켜 낼수록 세져서 완성작의 한 판은 언젠가 끝난다(잡혀가거나, 사장을 이기고 쓰러지거나). 카드는 여덟 장까지만 가진다")
     void eventuallyCaptured() {
         User u = starter("long", EvolutionStage.ADULT, "tiger");
         Home h = service.home(u);
-        for (int i = 0; i < 60 && !h.phase().equals("captured"); i++) {
+        for (int i = 0; i < 60 && !h.phase().equals("captured") && !h.phase().equals("fallen"); i++) {
             h = bout(u, MASH);
             if (h.phase().equals("pick")) h = service.pick(u, h.offer().get(0).id());
             assertThat(h.cards().size()).isLessThanOrEqualTo(rules.maxCards());
         }
-        assertThat(h.phase()).isEqualTo("captured");
+        assertThat(h.phase()).isIn("captured", "fallen");
         assertThat(h.wins()).isGreaterThan(3);
         assertThat(h.gained()).isEqualTo(rules.stars(h.wins(), 2, java.util.Map.of()));
     }

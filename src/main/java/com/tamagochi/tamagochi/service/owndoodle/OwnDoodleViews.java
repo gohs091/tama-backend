@@ -20,8 +20,8 @@ public final class OwnDoodleViews {
     /** 밑그림을 무엇으로 읽었나 (한글 이름. 못 알아보면 null) */
     public record Read(String kind) {}
 
-    /** price: 붉은 잉크 값. open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터) */
-    public record Shelf(int price, boolean open, List<Item> doodles) {}
+    /** price: 붉은 잉크 값 (쓰러진 스타팅이 남긴 알의 첫 그림이면 0). open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터). locked: 1부(사장을 이기기 전)라 아직 그릴 수 없다 */
+    public record Shelf(int price, boolean open, List<Item> doodles, boolean locked) {}
 
     /**
      * 그릴 일감: 밑그림(sketchKey, 저장소가 꺼져 있으면 sketchData)과 아직 없는 그림 자리(missing).

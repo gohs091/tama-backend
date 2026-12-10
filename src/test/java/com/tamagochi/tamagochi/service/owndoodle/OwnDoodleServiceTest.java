@@ -73,6 +73,31 @@ class OwnDoodleServiceTest {
     }
 
     @Test
+    @DisplayName("이야기 1부(사장을 이기기 전): 그릴 수 없다 (STORY_LOCKED · 값을 받지 않는다). 사장을 이긴 뒤 첫 한 마리는 값 없이 그린다 (붉은 잉크가 없어도)")
+    void storyGate() {
+        com.tamagochi.tamagochi.service.invasion.StoryProgress story = mock(com.tamagochi.tamagochi.service.invasion.StoryProgress.class);
+        service.useStory(story);
+        when(story.opened(7L)).thenReturn(false);
+        assertThat(service.shelf(user).locked()).isTrue();
+        assertThatThrownBy(() -> service.buy(user, SKETCH, "req-lock1")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "STORY_LOCKED");
+        assertThat(saved).isEmpty();
+
+        when(story.opened(7L)).thenReturn(true);
+        when(story.freeDraw(7L)).thenReturn(true);
+        redInk = 0;
+        assertThat(service.shelf(user)).satisfies(s -> { assertThat(s.locked()).isFalse(); assertThat(s.price()).isZero(); });
+        OwnDoodleViews.Item item = service.buy(user, SKETCH, "req-free1");
+        assertThat(item.status()).isEqualTo("PAINTING");
+        assertThat(saved.get(0).getPaidRedInk()).isZero();
+        verify(points, never()).useRedInk(any(), anyInt(), anyString());
+
+        // 두 번째부터는 다시 값이 있다
+        when(story.freeDraw(7L)).thenReturn(false);
+        assertThat(service.shelf(user).price()).isEqualTo(PRICE);
+        assertThatThrownBy(() -> service.buy(user, SKETCH, "req-paid2")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_ENOUGH_RED_INK");
+    }
+
+    @Test
     @DisplayName("값을 내면: 붉은 잉크를 한 번 받고, 밑그림을 올리고, 그리기를 시작한다. 같은 요청이 다시 와도 값을 또 받지 않는다")
     void buyOnce() {
         OwnDoodleViews.Item item = service.buy(user, SKETCH, "req-0001");
