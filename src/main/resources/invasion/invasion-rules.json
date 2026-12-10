@@ -45,14 +45,14 @@
   "luckShift": {"BASIC": -0.09, "STAR": 0.03, "SHINY": 0.04, "RAINBOW": 0.02},
   "starterBody": {"cat": "QUAD", "dog": "QUAD", "rabbit": "QUAD", "tiger": "FLY", "train": "TANK", "dino": "DINO", "crow": "FLY"},
 
-  "_foe": "ranks: 직급. 팀(부서)을 돌리며 하루에 한 명씩 온다(2026-12-11 주인): 직급마다 부서가 한 번씩 다 온 뒤 다음 직급, 사장은 그 아래 직급이 다 온 다음(부서 셋이면 22번째). 마지막(사장)에서 멈춘다. 숫자는 지켜 낸 횟수로 계속 오른다. foeGrownAt: 직급의 자리가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다(인턴 낙서 · 사원 · 대리 스케치 · 과장부터 완성작). foeMaxCards: 악당이 드는 카드 수의 끝(1 + 지켜 낸 횟수, 이 수까지). depts: 부서(직급마다 섞인 차례로 한 번씩. 맨 처음 침공은 첫 부서). pace 는 카드를 쓰는 때: early 초반에 몰아 쓴다 · late 막판에 몰아 쓴다 · even 고르게. cards 는 앞에서부터 든다. skill 은 결판을 내는 기술",
+  "_foe": "ranks: 직급. 하루에 한 명씩 부서 차례로 온다(2026-12-11 주인: 수거부 > 영업부 > 연구소 순으로 쎄지는 거야. 영업부 인턴이 수거부 과장보다 쎄): depts 의 차례(약한 부서부터)로 한 부서씩 인턴 … 이사, 마지막 부서의 이사 다음(부서 셋이면 22번째)에 사장. 마지막(사장)에서 멈춘다. 숫자는 지켜 낸 횟수로 계속 오른다. foeGrownAt: 직급의 자리가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다(인턴 낙서 · 사원 · 대리 스케치 · 과장부터 완성작). foeMaxCards: 악당이 드는 카드 수의 끝(1 + 지켜 낸 횟수, 이 수까지). depts: 부서(이 차례대로 온다: 약한 부서부터). pace 는 카드를 쓰는 때: early 초반에 몰아 쓴다 · late 막판에 몰아 쓴다 · even 고르게. cards 는 앞에서부터 든다. skill 은 결판을 내는 기술",
   "ranks": ["인턴", "사원", "대리", "과장", "차장", "부장", "이사", "사장"],
   "foeMaxCards": 5,
   "depts": [
-    {"id": "sales", "name": "영업부", "pace": "early", "cards": ["giant", "bet", "nemesis", "skA", "shadow"],
-     "skill": {"template": "projectile", "name": "잉크 계약서", "colors": ["#7a3fc4", "#1f1630", "#ff3b4a"], "particle": "drop"}},
     {"id": "pickup", "name": "수거부", "pace": "late", "cards": ["border", "hold", "sip", "summon", "lastStand"],
      "skill": {"template": "shockwave", "name": "강제 수거", "colors": ["#2f8f8f", "#0e3b3b", "#ffd23a"], "particle": "square"}},
+    {"id": "sales", "name": "영업부", "pace": "early", "cards": ["giant", "bet", "nemesis", "skA", "shadow"],
+     "skill": {"template": "projectile", "name": "잉크 계약서", "colors": ["#7a3fc4", "#1f1630", "#ff3b4a"], "particle": "drop"}},
     {"id": "lab", "name": "연구소", "pace": "even", "cards": ["poison", "curse", "rust", "eraser", "collector"],
      "skill": {"template": "cloud", "name": "희석액", "colors": ["#a8224a", "#3a0f1e", "#8fe0b4"], "particle": "smoke"}}
   ],

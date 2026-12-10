@@ -34,7 +34,7 @@ class InvasionRulesTest {
     @Test
     @DisplayName("지금 표가 읽힌다: 부서 셋 · 패시브 아홉(가지마다 셋, 앞 노드가 이어진다) · 퀘스트 여덟. 깨진 값은 로딩에서 걸린다")
     void loads() throws Exception {
-        assertThat(RULES.depts()).extracting(Dept::id).containsExactly("sales", "pickup", "lab");
+        assertThat(RULES.depts()).extracting(Dept::id).containsExactly("pickup", "sales", "lab");   // 약한 부서부터 (이 차례로 온다)
         assertThat(RULES.passives().keySet()).containsExactly("tough", "vigor", "quick", "kit", "luck", "wide", "star", "late", "weak");
         assertThat(RULES.passives().get("tough").before()).isNull();
         assertThat(RULES.passives().get("vigor").before()).isEqualTo("tough");
@@ -141,12 +141,16 @@ class InvasionRulesTest {
     @Test
     @DisplayName("악당: 지켜 낼수록 직급 · 기본 숫자 · 카드 수 · 모습이 오른다. 부서마다 제 카드를 들고 쓰는 때가 다르다")
     void foe() {
-        // 팀을 돌리며 하루에 한 명: 직급마다 부서 셋이 다 온 뒤 다음 직급, 이사 셋 다음 22번째(지켜 낸 21번 뒤)에 사장
-        assertThat(List.of(0, 2, 3, 6, 9, 20, 21, 30).stream().map(RULES::rank).toList()).containsExactly("인턴", "인턴", "사원", "대리", "과장", "이사", "사장", "사장");
+        // 하루에 한 명, 부서 차례로 (수거부 > 영업부 > 연구소 순으로 세진다): 수거부 인턴 … 이사, 영업부 인턴 … 이사, 연구소 인턴 … 이사, 22번째에 사장
+        assertThat(List.of(0, 1, 3, 6, 7, 13, 14, 20, 21, 30).stream().map(RULES::rank).toList())
+                .containsExactly("인턴", "사원", "과장", "이사", "인턴", "이사", "인턴", "이사", "사장", "사장");
+        assertThat(List.of(0, 6, 7, 13, 14, 20, 21).stream().map(w -> RULES.dept(7L, 0, w).id()).toList())
+                .containsExactly("pickup", "pickup", "sales", "sales", "lab", "lab", "lab");
         assertThat(RULES.bossAt()).isEqualTo(21);
         assertThat(RULES.isBoss(20)).isFalse();
         assertThat(RULES.isBoss(21)).isTrue();
-        assertThat(List.of(0, 2, 3, 8, 9, 27).stream().map(RULES::foeStage).toList()).containsExactly(0, 0, 1, 1, 2, 2);
+        assertThat(RULES.foeBase(7)).isGreaterThan(RULES.foeBase(3));   // 영업부 인턴이 수거부 과장보다 세다
+        assertThat(List.of(0, 1, 2, 3, 7, 8, 10, 21).stream().map(RULES::foeStage).toList()).containsExactly(0, 1, 1, 2, 0, 1, 2, 2);
         assertThat(RULES.fight(dept("sales"), 2, 9, FIRST, Map.of()).foeBase()).isEqualTo(26 + 90 + 12);   // 사장에서 멈추지 않고 계속, 갈수록 가파르게 세진다 (10 × 9 + 0.15 × 81)
         assertThat(List.of(0, 1, 10, 20, 30).stream().map(RULES::foeBase).toList()).containsExactly(26, 36, 141, 286, 461);
         for (Dept d : RULES.depts()) {
@@ -158,18 +162,9 @@ class InvasionRulesTest {
             if (d.pace().equals("early")) assertThat(at).allMatch(t -> t < f.windowMs() / 2);    // 영업부: 초반에 몰아 쓴다
             if (d.pace().equals("late")) assertThat(at).allMatch(t -> t >= f.windowMs() / 2);    // 수거부: 막판에 몰아 쓴다
         }
-        // 맨 처음 침공은 첫 부서, 그 뒤로는 침공마다 뽑혀 세 부서가 다 나온다. 기다리는 동안은 바뀌지 않는다
-        assertThat(RULES.dept(7L, 0, 0).id()).isEqualTo("sales");
-        Set<String> seen = new HashSet<>();
-        for (int runs = 0; runs < 6; runs++) for (int wins = 0; wins < 8; wins++) seen.add(RULES.dept(7L, runs, wins).id());
-        assertThat(seen).containsExactlyInAnyOrder("sales", "pickup", "lab");
-        assertThat(RULES.dept(7L, 2, 3)).isSameAs(RULES.dept(7L, 2, 3));
-        // 직급마다 세 부서가 한 번씩 (차례는 섞인다)
-        for (long user : List.of(7L, 8L, 99L)) for (int runs = 0; runs < 3; runs++) for (int level = 0; level < 8; level++) {
-            Set<String> one = new HashSet<>();
-            for (int i = 0; i < 3; i++) one.add(RULES.dept(user, runs, level * 3 + i).id());
-            assertThat(one).containsExactlyInAnyOrder("sales", "pickup", "lab");
-        }
+        // 부서는 사람 · 끄적이와 상관없이 지켜 낸 횟수로만 정해진다
+        assertThat(RULES.dept(7L, 0, 0).id()).isEqualTo("pickup");
+        assertThat(RULES.dept(99L, 3, 9)).isSameAs(RULES.dept(7L, 0, 9));
     }
 
     @Test

@@ -363,20 +363,25 @@ public final class InvasionRules {
     // ── 악당 ──
 
     /**
-     * 직급의 자리 (0 인턴 … 마지막 사장). 팀(부서)을 돌리며 하루에 한 명씩 온다 (2026-12-11 주인: "팀 돌리면서 하루에 한 명씩 오면 사장전에 3주는 버틸 만 하지 않아?"):
-     * 직급마다 부서가 하나씩 다 온 뒤에 다음 직급으로. 부서 셋 · 직급 여덟이면 인턴 셋 … 이사 셋(21명) 다음, 22번째에 사장
+     * 직급의 자리 (0 인턴 … 마지막 사장). 하루에 한 명씩 팀(부서) 차례로 온다 (2026-12-11 주인: "팀 돌리면서 하루에 한 명씩" →
+     * "수거부 > 영업부 > 연구소 순으로 쎄지는 거야. 영업부 인턴이 수거부 과장보다 쎄"): 수거부 인턴 … 이사, 영업부 인턴 … 이사, 연구소 인턴 … 이사(21명), 22번째에 사장
      */
     public int rankAt(int wins) {
-        return Math.max(0, Math.min(wins / depts.size(), ranks.size() - 1));
+        return wins >= bossAt() ? ranks.size() - 1 : Math.max(0, wins) % perDept();
+    }
+
+    /** 한 부서에서 오는 사람 수 (인턴 … 사장 바로 아래) */
+    private int perDept() {
+        return ranks.size() - 1;
     }
 
     public String rank(int wins) {
         return ranks.get(rankAt(wins));
     }
 
-    /** 사장이 오는 때 (지켜 낸 횟수): 사장 아래 직급마다 부서가 다 온 뒤 */
+    /** 사장이 오는 때 (지켜 낸 횟수): 부서마다 인턴 … 이사가 다 온 뒤 */
     public int bossAt() {
-        return (ranks.size() - 1) * depts.size();
+        return perDept() * depts.size();
     }
 
     /** 이번 침공에 사장이 온다 */
@@ -391,14 +396,9 @@ public final class InvasionRules {
     }
 
     /** 이번에 오는 부서: 맨 처음 침공은 첫 부서(첫인상), 그 뒤로는 침공마다 뽑는다 (기다리는 동안은 같은 값) */
-    /** 이번 침공의 부서: 직급마다 부서가 한 번씩 다 오고, 그 안의 차례는 섞는다. 맨 처음 끄적이의 맨 처음 침공은 첫 부서 */
+    /** 이번 침공의 부서: 표의 차례(약한 부서부터)로 한 부서씩 인턴 … 이사. 사장 뒤로는 마지막 부서 */
     public Dept dept(long userId, int runs, int wins) {
-        int n = depts.size(), level = wins / n;
-        List<Integer> order = new ArrayList<>();
-        for (int i = 0; i < n; i++) order.add(i);
-        Collections.shuffle(order, new Random(mix(userId, runs, level, 911)));
-        if (runs == 0 && level == 0) { order.remove(Integer.valueOf(0)); order.add(0, 0); }
-        return depts.get(order.get(wins % n));
+        return depts.get(Math.max(0, Math.min(wins / perDept(), depts.size() - 1)));
     }
 
     public Dept dept(String id) {
