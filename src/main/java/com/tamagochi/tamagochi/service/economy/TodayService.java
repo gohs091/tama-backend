@@ -56,7 +56,7 @@ public class TodayService {
     }
 
     /**
-     * 오늘 논 수와 사냥 · 스파링의 숫자 (4단계의 앱이 쓴다). huntInk 는 다음 한 마리의 잉크(화가 2배 전).
+     * 오늘 논 수와 사냥 · 스파링의 숫자 (4단계의 앱이 쓴다). huntInk 는 다음 한 마리가 잉크 주머니에 넣는 잉크(화가 2배 전, 지갑이 아니다).
      * painterDoubleLeft: 화가 회원이 아니면 0, 화가 회원의 2배에 하루 상한이 없으면 -1, 있으면 오늘 남은 마리 수
      */
     public record PlayView(int hunts, int huntLightLeft, int huntInk, int painterDoubleLeft, int spars, int sparLightLeft, int sparLightCost) {}
@@ -120,7 +120,7 @@ public class TodayService {
         int light = rules.huntLightKillsPerDay();
         int cap = rules.huntPainterDoubleKillsPerDay();
         int painterLeft = !painter ? 0 : (cap < 0 || light == 0) ? -1 : Math.max(0, Math.min(cap, light) - c.hunts());
-        return new PlayView(c.hunts(), Math.max(0, light - c.hunts()), rules.huntInk(c.hunts() + 1, false), painterLeft,
+        return new PlayView(c.hunts(), Math.max(0, light - c.hunts()), rules.huntPouchInk(c.hunts() + 1, false), painterLeft,
                 c.spars(), Math.max(0, rules.sparLightRoundsPerDay() - c.spars()), rules.sparCost(c.spars() + 1));
     }
 }

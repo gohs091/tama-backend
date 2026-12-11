@@ -93,6 +93,11 @@ abstract class StickerTestSupport {
         return walletRepository.findByUserId(u.getId()).orElseThrow().getBalance();
     }
 
+    /** 잉크 주머니 (사냥 잉크가 쌓이는 곳) */
+    protected int pouch(User u) {
+        return walletRepository.findByUserId(u.getId()).orElseThrow().pouchAmount();
+    }
+
     protected int red(User u) {
         return walletRepository.findByUserId(u.getId()).orElseThrow().redInkBalance();
     }

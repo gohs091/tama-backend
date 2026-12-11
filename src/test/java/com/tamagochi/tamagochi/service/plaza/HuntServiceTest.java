@@ -81,8 +81,10 @@ class HuntServiceTest {
 
     private int ink() { return walletRepository.findByUserId(user.getId()).orElseThrow().getBalance(); }
 
+    private int pouch() { return walletRepository.findByUserId(user.getId()).orElseThrow().pouchAmount(); }
+
     @Test
-    void 한_마리에_포만감_파워_피로가_하나씩_들고_경험치_둘_잉크_하나를_받는다() {
+    void 한_마리에_포만감_파워_피로가_하나씩_들고_경험치_둘_주머니에_잉크_다섯이_든다() {
         pet();
         int inkBefore = ink();
         HuntResult r = huntService.hunt(user.getId(), enemy, false);
@@ -90,7 +92,8 @@ class HuntServiceTest {
         assertThat(r.ok()).isTrue();
         assertThat(r.why()).isNull();
         assertThat(r.exp()).isEqualTo(2);
-        assertThat(r.ink()).isEqualTo(1);
+        assertThat(r.ink()).isEqualTo(5);
+        assertThat(r.pouch()).isEqualTo(new PlazaService.Pouch(5, 100, false));
         assertThat(r.satiety()).isEqualTo(59);
         assertThat(r.power()).isEqualTo(59);
         assertThat(t.getHunger()).isEqualTo(41);
@@ -98,7 +101,8 @@ class HuntServiceTest {
         assertThat(t.fatigue()).isEqualTo(1);
         assertThat(t.exp()).isEqualTo(2);
         assertThat(t.getLastTrainedAt()).isNotNull();
-        assertThat(ink() - inkBefore).isEqualTo(1);
+        assertThat(ink()).isEqualTo(inkBefore);   // 지갑이 아니라 주머니로
+        assertThat(pouch()).isEqualTo(5);
     }
 
     @Test
@@ -132,15 +136,16 @@ class HuntServiceTest {
     }
 
     @Test
-    void 화가_회원은_경험치와_잉크가_두_배다() {
+    void 화가_회원은_경험치와_주머니_잉크가_두_배다() {
         when(membershipService.isPainter(user.getId())).thenReturn(true);
         pet();
         int inkBefore = ink();
         HuntResult r = huntService.hunt(user.getId(), enemy, false);
         assertThat(r.exp()).isEqualTo(4);
-        assertThat(r.ink()).isEqualTo(2);
+        assertThat(r.ink()).isEqualTo(10);
         assertThat(reload().exp()).isEqualTo(4);
-        assertThat(ink() - inkBefore).isEqualTo(2);
+        assertThat(pouch()).isEqualTo(10);
+        assertThat(ink()).isEqualTo(inkBefore);
     }
 
     @Test
@@ -169,6 +174,7 @@ class HuntServiceTest {
         assertThat(t.getStrength()).isEqualTo(60);
         assertThat(t.exp()).isZero();
         assertThat(ink()).isEqualTo(inkBefore);
+        assertThat(pouch()).isZero();
         verify(farmService, never()).progress(any(User.class), any(), anyInt());
     }
 
@@ -228,12 +234,13 @@ class HuntServiceTest {
     }
 
     @Test
-    void 잉크는_마리마다_다른_멱등_키로_준다() {
+    void 주머니는_마리마다_쌓인다() {
         pet();
         int before = ink();
         huntService.hunt(user.getId(), enemy, false);
         huntService.hunt(user.getId(), enemy, false);
-        assertThat(ink() - before).isEqualTo(2);
+        assertThat(pouch()).isEqualTo(10);
+        assertThat(ink()).isEqualTo(before);
     }
 
     @Test

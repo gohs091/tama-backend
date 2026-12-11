@@ -24,7 +24,7 @@ import static org.mockito.Mockito.doAnswer;
  * 하루 칸 → 끄적이 → 지갑을 잡은 사냥 트랜잭션 안에서 스티커 덤이 따로(새 트랜잭션, NOWAIT) 돌아도
  * 사냥 몫 · 하루 칸 · 덤이 모두 들어간다.
  */
-@TestPropertySource(properties = {"economy.hunt.light-kills-per-day=1000", "economy.hunt.ink-per-kill=3"})
+@TestPropertySource(properties = {"economy.hunt.light-kills-per-day=1000", "economy.hunt.pouch-per-kill=3"})
 class StickerLightHuntTest extends StickerTestSupport {
 
     @MockitoSpyBean StickerPackDropService drops;
@@ -33,7 +33,7 @@ class StickerLightHuntTest extends StickerTestSupport {
     @Autowired DailyPlayService dailyPlayService;
 
     @Test
-    @DisplayName("가벼운 사냥 + 스티커 덤: 잉크는 가벼운 사냥의 값, 하루 칸은 마리마다 +1, 덤은 하루 상한대로 한 번")
+    @DisplayName("가벼운 사냥 + 스티커 덤: 주머니 잉크는 설정 값, 하루 칸은 마리마다 +1, 덤은 하루 상한대로 한 번")
     void lightHuntWithStickerDrop() {
         doAnswer(inv -> drops.roll(inv.getArgument(0), inv.getArgument(1), 0.0, 0.0, 0.5)).when(drops).roll(anyLong(), any());
         User u = newUser(0, 0);
@@ -55,7 +55,8 @@ class StickerLightHuntTest extends StickerTestSupport {
         assertThat(third.sticker().sticker()).isNotNull();
         assertThat(fourth.sticker()).isNull();   // 오늘 스티커 3장은 다 받음
         assertThat(fourth.ink()).isEqualTo(3);
-        assertThat(ink(u)).isEqualTo(12);
+        assertThat(pouch(u)).isEqualTo(12);
+        assertThat(ink(u)).isZero();
         assertThat(dailyPlayService.today(u.getId()).hunts()).isEqualTo(4);
         assertThat(coupons(u)).isZero();
     }

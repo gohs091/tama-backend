@@ -5,6 +5,7 @@ import com.tamagochi.tamagochi.controller.dto.ExchangeInkRequest;
 import com.tamagochi.tamagochi.controller.dto.InkBathRequest;
 import com.tamagochi.tamagochi.controller.dto.PointBalanceResponse;
 import com.tamagochi.tamagochi.controller.dto.PointTransactionResponse;
+import com.tamagochi.tamagochi.controller.dto.PouchSettleRequest;
 import com.tamagochi.tamagochi.controller.dto.PurchasePointRequest;
 import com.tamagochi.tamagochi.controller.dto.VisitRewardRequest;
 import com.tamagochi.tamagochi.domain.point.PointTransaction;
@@ -12,6 +13,7 @@ import com.tamagochi.tamagochi.domain.point.PointWallet;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.service.auth.UserIdentity;
 import com.tamagochi.tamagochi.service.point.InkBathService;
+import com.tamagochi.tamagochi.service.point.InkPouchService;
 import com.tamagochi.tamagochi.service.point.PointService;
 import com.tamagochi.tamagochi.service.point.VisitRewardService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class PointController {
     private final UserIdentity userIdentity;
     private final InkBathService inkBathService;
     private final VisitRewardService visitRewardService;
+    private final InkPouchService inkPouchService;
 
     /** 접속 보상: 4시간마다 앱에 들어오면 잉크 100. 아직이면 받지 않고 남은 시간만 알려준다 */
     @PostMapping("/visit-reward")
@@ -50,6 +53,20 @@ public class PointController {
     @GetMapping("/ad-reward/{tossUserId}")
     public ResponseEntity<?> adRewardStatus(@PathVariable String tossUserId) {
         return ResponseEntity.ok(pointService.adRewardStatus(userIdentity.resolve(tossUserId)));
+    }
+
+    /** 잉크 주머니: 사냥으로 쌓인 양 · 상한 · 광고 정산 배수 · 오늘 남은 광고 · 다음 광고 시각 */
+    @GetMapping("/pouch/{tossUserId}")
+    public ResponseEntity<?> pouch(@PathVariable String tossUserId) {
+        return ResponseEntity.ok(inkPouchService.view(userIdentity.resolve(tossUserId)));
+    }
+
+    /** 잉크 주머니 정산. 그대로 받거나 광고를 보고 3배로. 막히면 code(POUCH_EMPTY · AD_COOLDOWN · AD_DAILY_LIMIT · AD_SHORT_WATCH)와 함께 400 */
+    @PostMapping("/pouch/settle")
+    public ResponseEntity<?> settlePouch(@RequestBody PouchSettleRequest request) {
+        User user = userIdentity.resolve(request.getTossUserId());
+        return ResponseEntity.ok(inkPouchService.settle(user, Boolean.TRUE.equals(request.getWithAd()),
+                request.getRequestId(), request.getWatchMs()));
     }
 
     @PostMapping("/purchase")

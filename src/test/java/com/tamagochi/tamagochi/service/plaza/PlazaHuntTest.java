@@ -228,6 +228,21 @@ class PlazaHuntTest {
     }
 
     @Test
+    void 잉크_주머니가_있으면_loot_에_pouch_pouchCap_pouchFull_이_붙는다() {
+        result = new HuntResult(true, null, 2, 0, 7, "CHILD", false, null, 9, 9, null, new PlazaService.Pouch(100, 100, true));
+        FakePeer a = enter3(20);   // 한 방
+        goTo(a, 0);
+        atk(a, "r", 0);
+        JsonNode loot = a.last("loot");
+        assertThat(loot.path("ink").asInt()).isZero();   // 가득 차서 이번엔 안 들었다
+        assertThat(loot.path("pouch").asInt()).isEqualTo(100);
+        assertThat(loot.path("pouchCap").asInt()).isEqualTo(100);
+        assertThat(loot.path("pouchFull").asBoolean()).isTrue();
+        assertThat(loot.path("ok").asBoolean()).isTrue();
+        assertThat(loot.has("cp")).isFalse();
+    }
+
+    @Test
     void 죽은_몬스터는_못_때리고_육_초_뒤_다시_나온다() {
         FakePeer a = enter3(20);   // 한 방
         goTo(a, 0);

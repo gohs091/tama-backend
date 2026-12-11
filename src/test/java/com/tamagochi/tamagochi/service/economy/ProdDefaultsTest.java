@@ -40,8 +40,10 @@ class ProdDefaultsTest {
     /** 주인이 켜 달라고 한 값 (2026-11-30) */
     static final Map<String, String> EXPECTED = new LinkedHashMap<>();
     static {
-        EXPECTED.put("HUNT_INK_PER_KILL", "2");
-        EXPECTED.put("HUNT_DRAIN_EVERY", "2");
+        EXPECTED.put("HUNT_POUCH_PER_KILL", "5");        // 2026-12-12: 사냥 잉크는 잉크 주머니로 (한 마리 5, 최대 100, 광고 정산 3배)
+        EXPECTED.put("HUNT_POUCH_CAP", "100");
+        EXPECTED.put("HUNT_POUCH_AD_MULTIPLIER", "3");
+        EXPECTED.put("HUNT_DRAIN_EVERY", "5");           // 2026-12-12: 다섯 마리에 포만감 · 파워 1씩
         EXPECTED.put("HUNT_LIGHT_KILLS", "1000");
         EXPECTED.put("HUNT_PAINTER_DOUBLE_KILLS", "100");
         EXPECTED.put("SPAR_LIGHT_COST", "2");
@@ -100,7 +102,7 @@ class ProdDefaultsTest {
 
     @Test
     void 그_값으로_앱이_뜨고_다_켜진다() {
-        assertThat(rules).isEqualTo(new EconomyRules(2, 2, 1000, 100, 2, 30, true, true));
+        assertThat(rules).isEqualTo(new EconomyRules(5, 100, 3, 5, 1000, 100, 2, 30, true, true));
         assertThat(rules.huntLightOn()).isTrue();
         assertThat(rules.sparLightOn()).isTrue();
         assertThat(dailyPlayService.inlineReady()).isTrue();   // 하루 칸 점검 통과 → 가벼운 사냥 · 스파링이 실제로 돈다

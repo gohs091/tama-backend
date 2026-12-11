@@ -68,9 +68,9 @@ class StickerHuntFailureTest extends StickerTestSupport {
 
         assertThat(r.ok()).isTrue();
         assertThat(r.exp()).isPositive();
-        assertThat(r.ink()).isEqualTo(1);
+        assertThat(r.ink()).isEqualTo(5);
         assertThat(r.sticker()).isNull();
-        assertThat(ink(u)).isEqualTo(1);
+        assertThat(pouch(u)).isEqualTo(5);
         Tamagotchi after = tamagotchiRepository.findActiveByUserId(u.getId()).orElseThrow();
         assertThat(100 - after.getHunger()).isEqualTo(satietyBefore - 1);
         assertThat(coupons(u)).isZero();   // 스티커에서 실패: 덤 트랜잭션이 통째로 되돌려진다
@@ -87,20 +87,20 @@ class StickerHuntFailureTest extends StickerTestSupport {
         User u = hunter();
         HuntResult r = huntService.hunt(u.getId(), enemy, false);
         assertThat(r.ok()).isTrue();
-        assertThat(r.ink()).isEqualTo(1);
+        assertThat(r.ink()).isEqualTo(5);
         assertThat(r.sticker()).isNotNull();
         assertThat(r.sticker().coupon()).isNull();   // 5판: 쿠폰은 떨어지지 않는다
         assertThat(r.sticker().sticker()).isNotNull();
         assertThat(coupons(u)).isZero();
-        assertThat(ink(u)).isEqualTo(1);
+        assertThat(pouch(u)).isEqualTo(5);
 
         assertThat(huntService.hunt(u.getId(), enemy, false).sticker()).isNotNull();
         assertThat(huntService.hunt(u.getId(), enemy, false).sticker()).isNotNull();
         HuntResult fourth = huntService.hunt(u.getId(), enemy, false);   // 오늘 상한 3장: 덤 없음, 사냥은 그대로
         assertThat(fourth.ok()).isTrue();
         assertThat(fourth.sticker()).isNull();
-        assertThat(fourth.ink()).isEqualTo(1);
-        assertThat(ink(u)).isEqualTo(4);
+        assertThat(fourth.ink()).isEqualTo(5);
+        assertThat(pouch(u)).isEqualTo(20);
     }
 
     @Test
@@ -127,9 +127,9 @@ class StickerHuntFailureTest extends StickerTestSupport {
             assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
             HuntResult r = huntService.hunt(u.getId(), enemy, false);
             assertThat(r.ok()).isTrue();
-            assertThat(r.ink()).isEqualTo(1);
+            assertThat(r.ink()).isEqualTo(5);
             assertThat(r.sticker()).isNull();
-            assertThat(ink(u)).isEqualTo(1);
+            assertThat(pouch(u)).isEqualTo(5);
         } finally {
             release.countDown();
             held.get(30, TimeUnit.SECONDS);

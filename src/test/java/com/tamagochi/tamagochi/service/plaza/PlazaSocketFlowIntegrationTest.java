@@ -159,7 +159,10 @@ class PlazaSocketFlowIntegrationTest {
             assertThat(loot.path("i").asInt()).isEqualTo(target);
             assertThat(loot.path("ok").asBoolean()).isTrue();
             assertThat(loot.path("exp").asInt()).isEqualTo(2);
-            assertThat(loot.path("ink").asInt()).isEqualTo(1);
+            assertThat(loot.path("ink").asInt()).isEqualTo(5);   // 잉크 주머니에 든 양
+            assertThat(loot.path("pouch").asInt()).isEqualTo(5);
+            assertThat(loot.path("pouchCap").asInt()).isEqualTo(100);
+            assertThat(loot.path("pouchFull").asBoolean()).isFalse();
             assertThat(loot.path("hunger").asInt()).isEqualTo(100 - hungerBefore - 1);   // 포만감 하나 줄어듦
             assertThat(loot.path("power").asInt()).isEqualTo(strengthBefore - 1);
 

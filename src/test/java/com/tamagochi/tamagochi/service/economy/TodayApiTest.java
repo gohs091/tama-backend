@@ -88,7 +88,7 @@ class TodayApiTest extends TodayTestBase {
                 .andExpect(jsonPath("$.quests.weeklyResetInSeconds").value(4 * 86400 + 12 * 3600))   // 수요일 12:00 → 월요일 0시
                 .andExpect(jsonPath("$.play.hunts").value(0))
                 .andExpect(jsonPath("$.play.huntLightLeft").value(0))   // 사냥 · 스파링은 지금 동작 (기본 설정)
-                .andExpect(jsonPath("$.play.huntInk").value(1))
+                .andExpect(jsonPath("$.play.huntInk").value(5))   // 잉크 주머니에 넣는 양
                 .andExpect(jsonPath("$.play.painterDoubleLeft").value(0))
                 .andExpect(jsonPath("$.play.spars").value(0))
                 .andExpect(jsonPath("$.play.sparLightLeft").value(0))

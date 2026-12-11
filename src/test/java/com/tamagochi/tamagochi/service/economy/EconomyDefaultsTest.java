@@ -83,22 +83,23 @@ class EconomyDefaultsTest {
     }
 
     @Test
-    void 사냥은_잉크_하나에_매_마리_하나씩_꺼지고_화가는_잉크_둘이다() {
+    void 사냥은_주머니에_다섯씩_넣고_매_마리_하나씩_꺼지고_화가는_열이다() {
         String enemy = SparRoster.all().get(0).id();
         int before = ink();
         for (int i = 1; i <= 3; i++) {
             HuntResult r = huntService.hunt(user.getId(), enemy, false);
-            assertThat(r.ink()).isEqualTo(1);
+            assertThat(r.ink()).isEqualTo(5);
+            assertThat(r.pouch().amount()).isEqualTo(5 * i);
             assertThat(r.satiety()).isEqualTo(80 - i);
             assertThat(r.power()).isEqualTo(80 - i);
         }
-        assertThat(ink() - before).isEqualTo(3);
+        assertThat(ink()).isEqualTo(before);   // 지갑에는 바로 들어가지 않는다 (홈에서 정산)
         dailyPlayService.awaitWrites();   // 기본 설정이면 커밋 뒤에 따로 센다
         assertThat(dailyPlayService.today(user.getId()).hunts()).isEqualTo(3);   // 하루 칸은 쌓인다 (수집 기록)
 
         when(membershipService.isPainter(user.getId())).thenReturn(true);
         HuntResult painter = huntService.hunt(user.getId(), enemy, false);
-        assertThat(painter.ink()).isEqualTo(2);
+        assertThat(painter.ink()).isEqualTo(10);
         assertThat(painter.satiety()).isEqualTo(76);
     }
 

@@ -62,7 +62,9 @@ jobs:
             ADMIN_KEY=${{ secrets.ADMIN_KEY }}
             S3_ENABLED=${{ secrets.S3_ENABLED }}
             S3_MIGRATE_EXISTING=${{ secrets.S3_MIGRATE_EXISTING }}
-            HUNT_INK_PER_KILL=${{ vars.HUNT_INK_PER_KILL }}
+            HUNT_POUCH_PER_KILL=${{ vars.HUNT_POUCH_PER_KILL }}
+            HUNT_POUCH_CAP=${{ vars.HUNT_POUCH_CAP }}
+            HUNT_POUCH_AD_MULTIPLIER=${{ vars.HUNT_POUCH_AD_MULTIPLIER }}
             HUNT_DRAIN_EVERY=${{ vars.HUNT_DRAIN_EVERY }}
             HUNT_LIGHT_KILLS=${{ vars.HUNT_LIGHT_KILLS }}
             HUNT_PAINTER_DOUBLE_KILLS=${{ vars.HUNT_PAINTER_DOUBLE_KILLS }}
