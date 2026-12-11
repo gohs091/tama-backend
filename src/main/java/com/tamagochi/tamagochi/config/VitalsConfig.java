@@ -16,8 +16,8 @@ public class VitalsConfig {
             @Value("${tamagotchi.vitals.satiety-minutes-per-point:4}") int satietyMinutesPerPoint,
             @Value("${tamagotchi.vitals.strength-minutes-per-point:8}") int strengthMinutesPerPoint,
             @Value("${tamagotchi.vitals.death-after-empty-hours:6}") int deathAfterEmptyHours,
-            @Value("${tamagotchi.vitals.poop-interval-minutes:60}") int poopIntervalMinutes,
-            @Value("${tamagotchi.vitals.max-poop:13}") int maxPoop,
+            @Value("${tamagotchi.vitals.poop-interval-minutes:360}") int poopIntervalMinutes,
+            @Value("${tamagotchi.vitals.max-poop:9}") int maxPoop,
             @Value("${tamagotchi.vitals.max-tick-gap-minutes:5}") int maxTickGapMinutes) {
         return new VitalsRule(satietyMinutesPerPoint, strengthMinutesPerPoint,
                 Duration.ofHours(deathAfterEmptyHours), poopIntervalMinutes, maxPoop,
