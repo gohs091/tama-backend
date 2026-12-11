@@ -13,18 +13,18 @@ public final class OwnDoodleViews {
 
     /**
      * 그린 끄적이 한 마리. status: PAINTING(그리는 중) · READY(데려갈 수 있다) · FAILED(그리다 멈췄다).
-     * looks: 낙서 · 스케치 · 완성작. painted / total: 그린 그림 수(그리는 중의 진행). canRetry: 값 없이 다시 그릴 수 있다
+     * looks: 낙서 · 스케치 · 완성작 (아직 자라지 않은 단계는 비어 있다). painted / total: 지금까지 그릴 것 가운데 그린 수(그리는 중의 진행). canRetry: 값 없이 다시 그릴 수 있다
      */
     public record Item(String id, String status, String kind, String sketch, List<Look> looks, int painted, int total, boolean canRetry) {}
 
     /** 밑그림을 무엇으로 읽었나 (한글 이름. 못 알아보면 null) */
     public record Read(String kind) {}
 
-    /** price: 붉은 잉크 값 (쓰러진 스타팅이 남긴 알의 첫 그림이면 0). open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터). locked: 1부(사장을 이기기 전)라 아직 그릴 수 없다 */
+    /** price: 붉은 잉크 값 (첫 한 마리면 0). open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터). locked: 예전 앱을 위해 남긴 칸, 늘 false (12/12 이야기 잠금을 뺐다) */
     public record Shelf(int price, boolean open, List<Item> doodles, boolean locked) {}
 
-    /** 첫날 그린 알 속 아이의 밑그림 (sketch: 서버에 보낼 jpeg data URL · show: 화면에 보일 도트 png data URL) */
-    public record Egg(String sketch, String show) {}
+    /** 첫날 그린 알 속 아이의 밑그림 (sketch: 서버에 보낼 jpeg data URL · show: 화면에 보일 도트 png data URL · drawnAt: 마지막으로 그린 때, 한국 시각 ISO. 다음 날 아침부터 깨어난다) */
+    public record Egg(String sketch, String show, String drawnAt) {}
 
     /**
      * 그릴 일감: 밑그림(sketchKey, 저장소가 꺼져 있으면 sketchData)과 아직 없는 그림 자리(missing).

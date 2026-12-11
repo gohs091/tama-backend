@@ -245,9 +245,20 @@ class HuntServiceTest {
         assertThat(up.level()).isEqualTo(2);
         assertThat(up.stage()).isEqualTo("BABY");
 
-        // 낙서의 진화 가능 구간 끝(Lv.10)을 넘기면 저절로 스케치가 된다
+        // 낙서의 진화 가능 구간 끝(Lv.10)을 넘기면 저절로 스케치가 된다. 진화 잉크(1500)가 모자라면 진화하지 않고 Lv.10 에서 멈춘다
         tamagotchiRepository.delete(reload());
         pet(EvolutionStage.BABY, 60, 60, 0, false, 10, LevelRules.ZONE_EXP_PER_LEVEL - 1);
+        com.tamagochi.tamagochi.domain.point.PointWallet wallet = walletRepository.findByUserId(user.getId()).orElseThrow();
+        wallet.use(wallet.getBalance());
+        walletRepository.save(wallet);
+        HuntResult held = huntService.hunt(user.getId(), enemy, false);
+        assertThat(held.lvUp()).isFalse();
+        assertThat(held.level()).isEqualTo(10);
+        assertThat(held.stage()).isEqualTo("BABY");
+
+        wallet = walletRepository.findByUserId(user.getId()).orElseThrow();
+        wallet.charge(1500 - wallet.getBalance());
+        walletRepository.save(wallet);
         HuntResult evolved = huntService.hunt(user.getId(), enemy, false);
         assertThat(evolved.lvUp()).isTrue();
         assertThat(evolved.level()).isEqualTo(11);

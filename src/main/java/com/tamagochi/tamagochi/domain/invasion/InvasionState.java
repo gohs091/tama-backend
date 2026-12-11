@@ -174,7 +174,7 @@ public class InvasionState {
      */
     /**
      * 사장을 처음 이긴 때 (잡혀가도 · 끄적이가 바뀌어도 남는다). 비어 있으면 아직 1부(스타팅)다:
-     * 그때까지는 잉크 발라 진화 · 나만의 끄적이 그리기가 잠긴다 (StoryProgress). 처음 그리는 한 마리는 값을 받지 않는다
+     * (12/12 까지는 이때까지 잉크 발라 진화 · 나만의 끄적이 그리기를 잠갔다. 지금은 잠그지 않는다: 첫 한 마리는 늘 값이 없다)
      */
     @Column(name = "boss_beaten_at")
     private LocalDateTime bossBeatenAt;

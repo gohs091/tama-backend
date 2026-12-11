@@ -47,6 +47,7 @@ public class HuntService {
     private final com.tamagochi.tamagochi.service.tamagotchi.PetGrowRecorder petGrowRecorder; // 키운 방향 기록: 잡은 마리 수 (pet_grow_day)
     private final com.tamagochi.tamagochi.service.economy.DailyPlayService dailyPlayService; // 하루 칸: 오늘 몇 마리째 (daily_play)
     private final com.tamagochi.tamagochi.domain.economy.EconomyRules rules; // 잉크 · 포만감의 숫자 (economy.hunt.*)
+    private final com.tamagochi.tamagochi.service.tamagotchi.EvolutionInk evolutionInk; // 구간 끝을 넘겨 저절로 진화하면 검은 잉크 (모자라면 레벨이 멈춘다)
     private final com.tamagochi.tamagochi.service.sticker.StickerHuntHook stickerHuntHook; // 스티커 덤: 아주 드물게 봉지 쿠폰 · 스티커 (꺼져 있으면 아무것도 안 함)
 
     /** 사냥할 수 있으면 null, 아니면 이유(dead/away/asleep/egg/hungry/weak). 조건은 스파링과 같다(TrainBlock) */
@@ -78,11 +79,13 @@ public class HuntService {
         int n = 0;
         if (rules.huntLightOn() && dailyPlayService.inlineReady()) n = dailyPlayService.addHunt(userId);
         else dailyPlayService.addHuntLater(userId);
+        evolutionInk.gate(user, t);
         int exp = t.hunt(rules.huntCost(n, Tamagotchi.HUNT_COST));
         if (painter) {   // 화가 회원: 경험치 2배
             t.addExp(exp);
             exp *= 2;
         }
+        evolutionInk.grown(t);
         usageRecorder.stageChanged(userId, t, stageBefore);   // 사냥 경험치로 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
         petFormRecorder.record(userId, t);
         petGrowRecorder.hunted(userId, t);

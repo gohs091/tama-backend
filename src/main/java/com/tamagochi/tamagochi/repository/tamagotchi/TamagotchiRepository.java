@@ -20,6 +20,9 @@ public interface TamagotchiRepository extends JpaRepository<Tamagotchi, Long> {
 
     Optional<Tamagotchi> findByPublicId(String publicId);
 
+    /** 이 나만의 끄적이(그림 묶음)를 데려가 키우는 끄적이들. 자란 뒤에 그려진 그림을 적어 줄 때 쓴다 */
+    List<Tamagotchi> findAllByOwnDoodleIdAndStatus(String ownDoodleId, PetStatus status);
+
     /** 이 유저의 끄적이 모두 (떠난 끄적이 포함). 탈퇴할 때 쓴다 */
     List<Tamagotchi> findAllByUserId(Long userId);
 

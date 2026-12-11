@@ -20,13 +20,14 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 나만의 끄적이 (2026-12-06 주인 결정):
  * <ul>
- *   <li>밑그림까지는 무료다. 값(붉은 잉크, 처음에 한 번)을 내면 그때 그림을 만든다: 세 단계의 옆모습 · 뒷모습 · 큰 그림을 한꺼번에 받아 둔다</li>
+ *   <li>밑그림까지는 무료다. 값(붉은 잉크, 처음에 한 번)을 내면 그때 그림을 만든다</li>
+ *   <li>2026-12-12 주인: 내 그림이 일찍 살아나야 한다. 첫 한 마리는 값이 없고(알을 깨우기: hatch), 이야기로 잠그지 않는다.
+ *       그림은 아껴 그린다: 깨어날 때 낙서 옆모습 한 장, 키우는 끄적이가 스케치 · 완성작이 되면 그 단계의 세 장 (grown. 진화의 검은 잉크가 그 값을 낸다)</li>
  *   <li>값을 내고 그린 끄적이는 보관해 두고 다시 쓸 수 있다: 잡혀간 뒤 · 다른 끄적이를 키운 뒤에도 알에 다시 데려온다 (값 없이)</li>
  *   <li>그리다 실패하면 값을 다시 받지 않고 다시 그린다 (이미 그린 그림은 건너뛴다)</li>
  * </ul>
@@ -88,19 +89,10 @@ public class OwnDoodleService {
         this.price = price;
     }
 
-    /** 값 · 지금 살 수 있나 · 내가 그린 끄적이들 (새것부터) */
+    /** 값 · 지금 살 수 있나 · 내가 그린 끄적이들 (새것부터). locked 는 예전 앱을 위해 남긴 칸이고 늘 false 다 (12/12 이야기 잠금을 뺐다) */
     @Transactional(readOnly = true)
     public OwnDoodleViews.Shelf shelf(User user) {
-        boolean locked = story != null && !story.opened(user.getId());
-        return new OwnDoodleViews.Shelf(priceFor(user), painter.ready(), doodles.findByUserIdOrderByIdDesc(user.getId()).stream().map(this::view).toList(), locked);
-    }
-
-    /** 이야기 (1부 동안 그리기를 잠그고, 쓰러진 스타팅이 남긴 알의 첫 그림은 값을 받지 않는다). 없으면(테스트) 잠그지 않는다 */
-    private com.tamagochi.tamagochi.service.invasion.StoryProgress story;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void useStory(com.tamagochi.tamagochi.service.invasion.StoryProgress story) {
-        this.story = story;
+        return new OwnDoodleViews.Shelf(priceFor(user), painter.ready(), doodles.findByUserIdOrderByIdDesc(user.getId()).stream().map(this::view).toList(), false);
     }
 
     /** 첫날 그린 알 속 밑그림 보관 (12/11 주인: 기기를 바꿔도 알이 남게). 없으면(테스트) 보관하지 않는다 */
@@ -117,7 +109,7 @@ public class OwnDoodleService {
     @Transactional(readOnly = true)
     public OwnDoodleViews.Egg egg(User user) {
         if (eggs == null) return null;
-        return eggs.findByUserId(user.getId()).map(e -> new OwnDoodleViews.Egg(e.getSketch(), e.getShowImage())).orElse(null);
+        return eggs.findByUserId(user.getId()).map(e -> new OwnDoodleViews.Egg(e.getSketch(), e.getShowImage(), e.getUpdatedAt() == null ? null : e.getUpdatedAt().toString())).orElse(null);
     }
 
     /** 첫날 그린 알 속 밑그림을 맡아 둔다 (다시 그리면 바꾼다). 그림은 만들지 않는다 */
@@ -132,9 +124,9 @@ public class OwnDoodleService {
         else e.keep(sketch, show, now);
     }
 
-    /** 이 사람이 다음 한 마리에 내는 붉은 잉크 */
+    /** 이 사람이 다음 한 마리에 내는 붉은 잉크: 첫 한 마리는 값이 없다 */
     private int priceFor(User user) {
-        return story != null && story.freeDraw(user.getId()) ? 0 : price;
+        return doodles.countByUserId(user.getId()) == 0 ? 0 : price;
     }
 
     /**
@@ -171,28 +163,38 @@ public class OwnDoodleService {
     /** kind: 그린 사람이 확인 · 고친 이름 (read 의 답을 보고 정한 것. 없어도 된다: 그릴 때 그림을 보고 정한다) */
     @Transactional
     public OwnDoodleViews.Item buy(User user, String sketchBase64, String requestId, String faction, String kind) {
-        if (kind != null && kind.trim().length() > 20) throw new CodedException("BAD_KIND", "이름이 너무 길어요.");
-        if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,40}")) throw new CodedException("BAD_REQUEST_ID", "요청 id 가 이상해요.");
+        checkRequest(requestId, kind);
         OwnDoodle again = doodles.findByUserIdAndRequestId(user.getId(), requestId).orElse(null);
         if (again != null) return view(again);
-        if (sketchBase64 == null || sketchBase64.isBlank()) throw new CodedException("NO_SKETCH", "밑그림이 없어요.");
-        if (sketchBase64.length() > SKETCH_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "밑그림이 너무 커요.");
-        if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 그릴 수 없어요. 잠시 뒤에 다시 해 주세요.");
-        PetImage sketch;
-        try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
-        if (story != null && !story.opened(user.getId())) throw new CodedException("STORY_LOCKED", "사장을 이기면 그릴 수 있어요.");
+        PetImage sketch = sketchOf(sketchBase64);
         int cost = priceFor(user);
         if (cost > 0 && pointService.getWallet(user).getRedInk() < cost) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
+        return create(user, sketch, sketchBase64, requestId, faction, kind, cost, cost == 0 ? "첫 한 마리: 값 없음" : "값을 받음");
+    }
 
-        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, cost, LocalDateTime.now(clock));
-        d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
-        doodles.save(d);
-        // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
-        if (cost > 0) pointService.useRedInk(user, cost, "own-doodle-" + d.getPublicId());
-        if (eggs != null) eggs.deleteByUserId(user.getId());   // 숨을 불어넣었다: 알이 깨어났다
-        log.info("나만의 끄적이 - 값을 받음: user={}, doodle={}, 붉은 잉크 {}{}", user.getId(), d.getPublicId(), cost, cost == 0 ? " (쓰러진 스타팅이 남긴 알: 값 없음)" : "");
-        paintAfterCommit(d.getPublicId());
-        return view(d);
+    /** 알을 깨우는 길 (via): 다음 날 아침 · 광고를 보고 바로 · iOS(광고 없이 바로) */
+    static final java.util.Set<String> HATCH_VIA = java.util.Set.of("morning", "ad", "ios");
+
+    /**
+     * 첫날 그려 둔 알(EggSketch)을 깨운다: 그 밑그림으로 첫 나만의 끄적이를 값 없이 만든다 (12/12 주인).
+     * via: morning(그린 다음 날부터: 한국 날짜로 그린 날보다 뒤) · ad · ios(언제든. 광고를 봤는지는 앱의 말을 믿고 남기기만 한다).
+     * 첫 한 마리에만 된다 (ALREADY_HATCHED). 같은 requestId 가 다시 오면 그 끄적이를 돌려준다. 알은 지운다
+     */
+    @Transactional
+    public OwnDoodleViews.Item hatch(User user, String requestId, String via, String faction, String kind) {
+        checkRequest(requestId, kind);
+        if (via == null || !HATCH_VIA.contains(via)) throw new CodedException("BAD_VIA", "알을 깨우는 길이 이상해요.");
+        OwnDoodle again = doodles.findByUserIdAndRequestId(user.getId(), requestId).orElse(null);
+        if (again != null) return view(again);
+        if (doodles.countByUserId(user.getId()) > 0) throw new CodedException("ALREADY_HATCHED", "알은 이미 깨어났어요.");
+        EggSketch egg = eggs == null ? null : eggs.findByUserId(user.getId()).orElse(null);
+        if (egg == null) throw new CodedException("NO_EGG", "깨울 알이 없어요.");
+        if ("morning".equals(via) && (egg.getUpdatedAt() == null || !egg.getUpdatedAt().toLocalDate().isBefore(java.time.LocalDate.now(clock))))
+            throw new CodedException("EGG_NOT_YET", "내일 아침에 깨어나요.");
+        String raw = egg.getSketch();
+        String base64 = raw.startsWith("data:") ? raw.substring(raw.indexOf(',') + 1) : raw;
+        PetImage sketch = sketchOf(base64);
+        return create(user, sketch, base64, requestId, faction, kind, 0, "알이 깨어남 (" + via + ")");
     }
 
     /** 그리다 실패한 끄적이를 다시 그린다 (값은 다시 받지 않는다) */
@@ -223,7 +225,7 @@ public class OwnDoodleService {
     @Transactional
     public Tamagotchi adopt(User user, String publicId, boolean replace) {
         OwnDoodle d = mine(user, publicId);
-        if (!d.isReady()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
+        if (!d.hatchable()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
         Tamagotchi pet = pets.findActiveByUserId(user.getId()).orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
         if (replace && pet.getEvolutionStage() != com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.EGG) pet = restarter.apply(user);
         pet.adoptOwnDoodle(d);
@@ -232,16 +234,17 @@ public class OwnDoodleService {
     }
 
     /**
-     * 다 그린 끄적이의 세 단계 옆모습을 그림째로 (BABY · CHILD · ADULT → data URL). 앱이 데려올 때 기기에 넣는다:
+     * 그려 둔 단계의 옆모습을 그림째로 (BABY · CHILD · ADULT → data URL. 아직 그리지 않은 단계는 빠진다). 앱이 데려올 때 기기에 넣는다:
      * 앱이 CDN 에서 직접 받으면 다른 출처라 기기에 넣지 못할 수 있어서 서버가 받아 넘긴다 (원본 밑그림을 주는 것과 같은 길)
      */
     @Transactional(readOnly = true)
     public java.util.Map<String, String> sides(User user, String publicId) {
         OwnDoodle d = mine(user, publicId);
-        if (!d.isReady()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
+        if (!d.hatchable()) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
         java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
         for (String stage : OwnDoodle.STAGES) {
             String key = d.key(stage);
+            if (key == null) continue;   // 아직 자라지 않은 단계: 자랄 때 그린다
             byte[] bytes = fetcher.apply(key);
             if (bytes == null || bytes.length == 0) throw new CodedException("OWN_DOODLE_IMAGE_MISSING", "그림을 받아 오지 못했어요. 잠시 뒤에 다시 해 주세요.");
             out.put(stage.toUpperCase(), "data:" + (key.endsWith(".png") ? "image/png" : "image/jpeg") + ";base64," + java.util.Base64.getEncoder().encodeToString(bytes));
@@ -256,18 +259,44 @@ public class OwnDoodleService {
     public java.util.Optional<OwnDoodleViews.Job> job(String publicId) {
         OwnDoodle d = doodles.findByPublicId(publicId).orElse(null);
         if (d == null || !OwnDoodle.PAINTING.equals(d.getStatus())) return java.util.Optional.empty();
-        List<String> have = new ArrayList<>(OwnDoodle.SLOTS);
-        have.removeAll(d.missing());
-        return java.util.Optional.of(new OwnDoodleViews.Job(d.getPublicId(), d.getUserId(), d.getSketchKey(), d.getSketchData(), d.missing(),
-                have.stream().collect(java.util.stream.Collectors.toMap(s -> s, d::key)), d.getKind(), d.getFaction()));
+        java.util.Map<String, String> have = new java.util.LinkedHashMap<>();
+        for (String slot : OwnDoodle.SLOTS) if (d.key(slot) != null) have.put(slot, d.key(slot));
+        return java.util.Optional.of(new OwnDoodleViews.Job(d.getPublicId(), d.getUserId(), d.getSketchKey(), d.getSketchData(), d.missing(), have, d.getKind(), d.getFaction()));
     }
 
-    /** 그림 한 장을 올렸다 (옆모습이면 바라보는 쪽도). 그리다 멈춰도 여기까지는 남는다 */
+    /**
+     * 그림 한 장을 올렸다 (옆모습이면 바라보는 쪽도). 그리다 멈춰도 여기까지는 남는다.
+     * 옆모습이면 이 끄적이를 데려가 키우는(떠나지 않은) 끄적이에게도 그 단계의 그림으로 적는다: 자란 뒤에 그려진 그림이 따라 들어간다.
+     * 그 단계를 잉크 모습으로 입고 있으면 건드리지 않는다
+     */
     @Transactional
     public void painted(String publicId, String slot, String key, String facing) {
         OwnDoodle d = doodles.findByPublicId(publicId).orElseThrow();
         d.keep(slot, key);
-        if (OwnDoodle.STAGES.contains(slot) && facing != null) d.keepFacing(slot, facing);
+        if (!OwnDoodle.STAGES.contains(slot)) return;
+        if (facing != null) d.keepFacing(slot, facing);
+        for (Tamagotchi pet : pets.findAllByOwnDoodleIdAndStatus(publicId, com.tamagochi.tamagochi.domain.tamagotchi.PetStatus.ACTIVE)) {
+            if (pet.isDead() || pet.lookId(slot) != null) continue;
+            pet.saveStageImageKey(slot, key);
+            pet.saveStageFacing(slot, d.facing(slot));
+        }
+    }
+
+    /**
+     * 키우는 끄적이가 진화했다 (EvolutionInk.grown): 데려온 나만의 끄적이면 그 단계까지 그리게 하고, 다 그려 둔 것이었으면 그리기를 시작한다.
+     * 이미 그 단계까지 그렸거나(다시 데려온 끄적이) 예전 끄적이(아홉 장을 한꺼번에)면 아무것도 하지 않는다
+     */
+    @Transactional
+    public void grown(Tamagotchi pet) {
+        if (pet == null || pet.getOwnDoodleId() == null) return;
+        String stage = pet.currentStageName();
+        int index = stage == null ? -1 : OwnDoodle.STAGES.indexOf(stage);
+        if (index <= 0) return;
+        doodles.findByPublicId(pet.getOwnDoodleId()).ifPresent(d -> {
+            if (!d.grow(index)) return;
+            log.info("나만의 끄적이 - 자라서 그림: doodle={}, {} 까지, 그릴 것 {}", d.getPublicId(), stage, d.missing());
+            paintAfterCommit(d.getPublicId());
+        });
     }
 
     @Transactional
@@ -278,6 +307,12 @@ public class OwnDoodleService {
     @Transactional
     public void finished(String publicId) {
         OwnDoodle d = doodles.findByPublicId(publicId).orElseThrow();
+        if (OwnDoodle.PAINTING.equals(d.getStatus()) && d.getPaintUpTo() != null && !d.missing().isEmpty()) {
+            // 그리는 동안 키우는 끄적이가 자랐다 (grow): 그리는 쪽은 처음 받은 일감만 그렸다. 남은 것을 이어 그린다
+            log.info("나만의 끄적이 - 그리는 동안 자람, 이어 그림: doodle={}, 남은 그림 {}", publicId, d.missing());
+            paintAfterCommit(publicId);
+            return;
+        }
         d.ready(LocalDateTime.now(clock));
         log.info("나만의 끄적이 - 다 그림: doodle={}, 시도 {}번", publicId, d.getAttempts());
     }
@@ -291,6 +326,32 @@ public class OwnDoodleService {
     }
 
     // ── 안쪽 ──
+
+    private static void checkRequest(String requestId, String kind) {
+        if (kind != null && kind.trim().length() > 20) throw new CodedException("BAD_KIND", "이름이 너무 길어요.");
+        if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,40}")) throw new CodedException("BAD_REQUEST_ID", "요청 id 가 이상해요.");
+    }
+
+    /** 밑그림을 읽는다 (그릴 준비도 본다). 아직 아무것도 바꾸지 않는다 */
+    private PetImage sketchOf(String sketchBase64) {
+        if (sketchBase64 == null || sketchBase64.isBlank()) throw new CodedException("NO_SKETCH", "밑그림이 없어요.");
+        if (sketchBase64.length() > SKETCH_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "밑그림이 너무 커요.");
+        if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 그릴 수 없어요. 잠시 뒤에 다시 해 주세요.");
+        try { return PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
+    }
+
+    /** 끄적이를 만들고 밑그림을 올리고, 값을 받고(cost 가 0 이면 안 받는다), 알을 지우고, 커밋 뒤에 낙서 옆모습을 그린다 */
+    private OwnDoodleViews.Item create(User user, PetImage sketch, String sketchBase64, String requestId, String faction, String kind, int cost, String why) {
+        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, cost, LocalDateTime.now(clock));
+        d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
+        doodles.save(d);
+        // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
+        if (cost > 0) pointService.useRedInk(user, cost, "own-doodle-" + d.getPublicId());
+        if (eggs != null) eggs.deleteByUserId(user.getId());   // 숨을 불어넣었다: 알이 깨어났다
+        log.info("나만의 끄적이 - {}: user={}, doodle={}, 붉은 잉크 {}", why, user.getId(), d.getPublicId(), cost);
+        paintAfterCommit(d.getPublicId());
+        return view(d);
+    }
 
     private OwnDoodle mine(User user, String publicId) {
         OwnDoodle d = publicId == null ? null : doodles.findByPublicId(publicId).orElse(null);
@@ -312,8 +373,9 @@ public class OwnDoodleService {
     private OwnDoodleViews.Item view(OwnDoodle d) {
         List<OwnDoodleViews.Look> looks = OwnDoodle.STAGES.stream()
                 .map(st -> new OwnDoodleViews.Look(url(d.key(st)), url(d.key(st + "-back")), url(d.key(st + "-thumb")), d.facing(st))).toList();
+        int total = d.needed().size();
         return new OwnDoodleViews.Item(d.getPublicId(), d.getStatus(), d.getKind(), url(d.getSketchKey()), looks,
-                OwnDoodle.SLOTS.size() - d.missing().size(), OwnDoodle.SLOTS.size(), OwnDoodle.FAILED.equals(d.getStatus()) && d.getAttempts() < MAX_ATTEMPTS);
+                total - d.missing().size(), total, OwnDoodle.FAILED.equals(d.getStatus()) && d.getAttempts() < MAX_ATTEMPTS);
     }
 
     private String url(String key) {

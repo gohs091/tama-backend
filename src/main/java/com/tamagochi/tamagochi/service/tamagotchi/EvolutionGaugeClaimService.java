@@ -22,6 +22,7 @@ public class EvolutionGaugeClaimService {
     private final TamagotchiRepository tamagotchiRepository;
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder;
     private final PetFormRecorder petFormRecorder; // 모습 기록 (pet_form)
+    private final EvolutionInk evolutionInk; // 구간 끝을 넘겨 저절로 진화하면 검은 잉크 (모자라면 레벨이 멈춘다)
 
     @Transactional
     public Tamagotchi claim(User user) {
@@ -35,7 +36,9 @@ public class EvolutionGaugeClaimService {
             throw new IllegalStateException("받을 경험치가 없어요.");
         }
         com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stageBefore = tamagotchi.getEvolutionStage();
+        evolutionInk.gate(user, tamagotchi);
         int levelsUp = tamagotchi.claimExp();
+        evolutionInk.grown(tamagotchi);
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore); // 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
         petFormRecorder.record(user.getId(), tamagotchi);
         log.info("경험치 받기 - userId: {}, exp: +{}, levelUp: {}, level: {}", user.getId(), pending, levelsUp, tamagotchi.level());

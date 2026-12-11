@@ -42,6 +42,8 @@ class TamagotchiServiceUsageRecordTest {
     void setUp() {
         service = service(recorder);
         when(user.getId()).thenReturn(1L);
+        // 진화에는 검은 잉크가 든다 (EvolutionInk): 넉넉히 둔다
+        when(pointService.getWallet(user)).thenReturn(com.tamagochi.tamagochi.domain.point.PointWallet.builder().balance(100_000).build());
     }
 
     private TamagotchiService service(UsageRecorder usageRecorder) {
@@ -50,7 +52,7 @@ class TamagotchiServiceUsageRecordTest {
                 mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), usageRecorder, formRecorder, mock(PetGrowRecorder.class), java.time.Clock.systemDefaultZone(),
-                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy());
+                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy(), new EvolutionInk(pointService, mock(org.springframework.beans.factory.ObjectProvider.class)));
     }
 
     private Tamagotchi keep(Tamagotchi pet) {
@@ -137,7 +139,7 @@ class TamagotchiServiceUsageRecordTest {
                 mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class),
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), recorder, real, mock(PetGrowRecorder.class), java.time.Clock.systemDefaultZone(),
-                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy());
+                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy(), new EvolutionInk(pointService, mock(org.springframework.beans.factory.ObjectProvider.class)));
 
         Tamagotchi pet = keep(babyInZone());
         assertThat(withBroken.evolve(user).getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
@@ -215,7 +217,7 @@ class TamagotchiServiceUsageRecordTest {
         Tamagotchi pet = keep(Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(50).strength(50)
                 .level(end).exp(0).stageStartLevel(LevelRules.START_LEVEL).pendingExp(LevelRules.ZONE_EXP_PER_LEVEL)
                 .weightDg(LevelRules.START_WEIGHT_DG).might(0).build());
-        EvolutionGaugeClaimService claimService = new EvolutionGaugeClaimService(repository, recorder, formRecorder);
+        EvolutionGaugeClaimService claimService = new EvolutionGaugeClaimService(repository, recorder, formRecorder, new EvolutionInk(pointService, mock(org.springframework.beans.factory.ObjectProvider.class)));
 
         claimService.claim(user);
 

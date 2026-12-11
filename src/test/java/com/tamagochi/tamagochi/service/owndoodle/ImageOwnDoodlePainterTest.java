@@ -98,10 +98,45 @@ class ImageOwnDoodlePainterTest {
     }
 
     @Test
-    @DisplayName("밑그림 한 장에서 아홉 장: 낙서 → 스케치(낙서를 보고) → 완성작(스케치를 보고), 단계마다 그 옆모습을 보고 뒷모습 · 큰 그림")
-    void paintsAll() {
+    @DisplayName("아껴 그리기: 처음에는 낙서 옆모습 한 장. 스케치가 되면 저장소의 낙서를 보고 스케치 · 뒷모습 · 큰 그림, 완성작이 되면 스케치를 보고 세 장 (낙서의 뒷모습 · 큰 그림은 그리지 않는다)")
+    void paintsLazily() {
         String id = service.buy(user, SKETCH, "req-0001", "knight").id();
         assertThat(asked).containsExactly(id);
+        painter.paintNow(id);
+        verify(images).ownBaby(any(), eq("image/png"), eq("knight"));
+        verify(images, never()).ownChild(any(), anyString(), any(), any());
+        verify(images, never()).ownRedraw(any(), anyString(), anyBoolean());
+        assertThat(service.shelf(user).doodles().get(0)).extracting(OwnDoodleViews.Item::status, OwnDoodleViews.Item::painted, OwnDoodleViews.Item::total).containsExactly("READY", 1, 1);
+        assertThat(store.files).hasSize(2);   // 밑그림 + 낙서
+
+        assertThat(saved.get(0).grow(1)).isTrue();
+        painter.paintNow(id);
+        verify(fetcher).fetch(saved.get(0).key("baby"));   // 낙서는 다시 그리지 않고 받아 와서 참고로 쓴다
+        verify(images, times(1)).ownBaby(any(), anyString(), any());
+        verify(images).ownChild(any(), eq("image/png"), eq(bytes("baby")), eq("knight"));
+        verify(images).ownRedraw(bytes("child"), OwnDoodlePrompts.back("child"), true);
+        verify(images).ownRedraw(bytes("child"), OwnDoodlePrompts.thumb("child"), false);
+        verify(images, never()).ownAdult(any(), anyString(), any());
+        assertThat(service.shelf(user).doodles().get(0)).extracting(OwnDoodleViews.Item::status, OwnDoodleViews.Item::painted, OwnDoodleViews.Item::total).containsExactly("READY", 4, 4);
+
+        assertThat(saved.get(0).grow(2)).isTrue();
+        painter.paintNow(id);
+        verify(images).ownAdult(any(), eq("image/png"), eq(bytes("child")));
+        verify(images, times(1)).ownChild(any(), anyString(), any(), any());
+        verify(images, never()).ownRedraw(eq(bytes("baby")), anyString(), anyBoolean());
+        OwnDoodleViews.Item done = service.shelf(user).doodles().get(0);
+        assertThat(done).extracting(OwnDoodleViews.Item::status, OwnDoodleViews.Item::painted, OwnDoodleViews.Item::total).containsExactly("READY", 7, 7);
+        assertThat(done.kind()).isEqualTo("까마귀");
+        assertThat(done.looks()).allSatisfy(l -> assertThat(l.facing()).isEqualTo("right"));
+        assertThat(store.files).hasSize(8);   // 밑그림 + 일곱 장
+        assertThat(new String(store.files.get(saved.get(0).key("adult-thumb")))).isEqualTo("re-adult-thumb");
+    }
+
+    @Test
+    @DisplayName("예전 끄적이(paint_up_to 가 비어 있다): 밑그림 한 장에서 아홉 장, 낙서 → 스케치(낙서를 보고) → 완성작(스케치를 보고), 단계마다 뒷모습 · 큰 그림")
+    void paintsAllLegacy() {
+        String id = service.buy(user, SKETCH, "req-0001", "knight").id();
+        ReflectionTestUtils.setField(saved.get(0), "paintUpTo", null);
         painter.paintNow(id);
 
         InOrder order = inOrder(images);
@@ -115,11 +150,8 @@ class ImageOwnDoodlePainterTest {
         OwnDoodleViews.Item done = service.shelf(user).doodles().get(0);
         assertThat(done.status()).isEqualTo("READY");
         assertThat(done.painted()).isEqualTo(9);
-        assertThat(done.kind()).isEqualTo("까마귀");
-        assertThat(done.looks()).allSatisfy(l -> assertThat(l.facing()).isEqualTo("right"));
         assertThat(store.files).hasSize(10);   // 밑그림 + 아홉 장
         assertThat(new String(store.files.get(saved.get(0).key("child-back")))).isEqualTo("re-child-back");
-        assertThat(new String(store.files.get(saved.get(0).key("adult-thumb")))).isEqualTo("re-adult-thumb");
     }
 
     @Test
@@ -131,7 +163,7 @@ class ImageOwnDoodlePainterTest {
 
         String id = service.buy(user, SKETCH, "req-0001", null, "강아지").id();
         painter.paintNow(id);
-        verify(images, times(3)).withOwnHint(eq("강아지"), any());
+        verify(images, times(1)).withOwnHint(eq("강아지"), any());   // 처음에는 낙서 한 장
         assertThat(service.shelf(user).doodles().get(0).kind()).isEqualTo("강아지");   // 낙서가 "까마귀"로 읽혀도 그린 사람의 말이 남는다
     }
 
@@ -139,6 +171,7 @@ class ImageOwnDoodlePainterTest {
     @DisplayName("그리다 멈추면: 그린 데까지 남고 FAILED. 다시 그리면 없는 것만 그린다 (이미 그린 옆모습은 받아 와서 참고로만 쓴다)")
     void resumes() {
         String id = service.buy(user, SKETCH, "req-0001").id();
+        ReflectionTestUtils.setField(saved.get(0), "paintUpTo", null);   // 예전 끄적이: 아홉 장을 한꺼번에
         when(images.ownAdult(any(), anyString(), any())).thenThrow(new IllegalStateException("완성작 디자인 실패"));
         painter.paint(id);   // paint 는 실패를 삼키고 보관함에 적는다
         OwnDoodleViews.Item stopped = service.shelf(user).doodles().get(0);

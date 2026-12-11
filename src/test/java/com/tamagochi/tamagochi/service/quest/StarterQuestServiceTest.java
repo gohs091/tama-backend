@@ -225,6 +225,9 @@ class StarterQuestServiceTest {
         String bearer = "Bearer " + tokens.issue(id);
         String body = "{\"tossUserId\":\"" + id + "\"}";
         while (!tamagotchiService.getByUserId(user.getId()).isInEvolutionZone()) tamagotchiService.devLevelUp(user);
+        com.tamagochi.tamagochi.domain.point.PointWallet wallet = walletRepository.findByUserId(user.getId()).orElseThrow();
+        wallet.charge(1500);   // 진화에는 검은 잉크가 든다 (EvolutionInk)
+        walletRepository.save(wallet);
 
         mvc.perform(post("/api/tamagotchi/evolve").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
