@@ -22,4 +22,6 @@ public class OwnDoodleRequest {
     private String id;
     /** 데려오기: 지금 키우는 끄적이와 헤어지고 바로 데려온다 (알이 아니어도 된다) */
     private Boolean replace;
+    /** 알 맡기기: 화면에 보일 밑그림 (도트 png data URL). sketch 는 서버에 보낼 jpeg data URL */
+    private String show;
 }

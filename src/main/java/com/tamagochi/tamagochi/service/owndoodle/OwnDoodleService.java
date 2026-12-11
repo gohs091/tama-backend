@@ -1,5 +1,6 @@
 package com.tamagochi.tamagochi.service.owndoodle;
 
+import com.tamagochi.tamagochi.domain.owndoodle.EggSketch;
 import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
@@ -90,7 +91,50 @@ public class OwnDoodleService {
     /** 값 · 지금 살 수 있나 · 내가 그린 끄적이들 (새것부터) */
     @Transactional(readOnly = true)
     public OwnDoodleViews.Shelf shelf(User user) {
-        return new OwnDoodleViews.Shelf(price, painter.ready(), doodles.findByUserIdOrderByIdDesc(user.getId()).stream().map(this::view).toList());
+        boolean locked = story != null && !story.opened(user.getId());
+        return new OwnDoodleViews.Shelf(priceFor(user), painter.ready(), doodles.findByUserIdOrderByIdDesc(user.getId()).stream().map(this::view).toList(), locked);
+    }
+
+    /** 이야기 (1부 동안 그리기를 잠그고, 쓰러진 스타팅이 남긴 알의 첫 그림은 값을 받지 않는다). 없으면(테스트) 잠그지 않는다 */
+    private com.tamagochi.tamagochi.service.invasion.StoryProgress story;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useStory(com.tamagochi.tamagochi.service.invasion.StoryProgress story) {
+        this.story = story;
+    }
+
+    /** 첫날 그린 알 속 밑그림 보관 (12/11 주인: 기기를 바꿔도 알이 남게). 없으면(테스트) 보관하지 않는다 */
+    private com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggs;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useEggs(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggs) {
+        this.eggs = eggs;
+    }
+
+    static final int SHOW_MAX_CHARS = 2_000_000;
+
+    /** 첫날 그려 둔 알 속 밑그림 (없으면 null) */
+    @Transactional(readOnly = true)
+    public OwnDoodleViews.Egg egg(User user) {
+        if (eggs == null) return null;
+        return eggs.findByUserId(user.getId()).map(e -> new OwnDoodleViews.Egg(e.getSketch(), e.getShowImage())).orElse(null);
+    }
+
+    /** 첫날 그린 알 속 밑그림을 맡아 둔다 (다시 그리면 바꾼다). 그림은 만들지 않는다 */
+    @Transactional
+    public void keepEgg(User user, String sketch, String show) {
+        if (sketch == null || !sketch.startsWith("data:image/") || show == null || !show.startsWith("data:image/")) throw new CodedException("NO_SKETCH", "밑그림이 없어요.");
+        if (sketch.length() > SKETCH_MAX_CHARS || show.length() > SHOW_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "밑그림이 너무 커요.");
+        if (eggs == null) return;
+        LocalDateTime now = LocalDateTime.now(clock);
+        EggSketch e = eggs.findByUserId(user.getId()).orElse(null);
+        if (e == null) eggs.save(EggSketch.of(user.getId(), sketch, show, now));
+        else e.keep(sketch, show, now);
+    }
+
+    /** 이 사람이 다음 한 마리에 내는 붉은 잉크 */
+    private int priceFor(User user) {
+        return story != null && story.freeDraw(user.getId()) ? 0 : price;
     }
 
     /**
@@ -136,14 +180,17 @@ public class OwnDoodleService {
         if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 그릴 수 없어요. 잠시 뒤에 다시 해 주세요.");
         PetImage sketch;
         try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
-        if (pointService.getWallet(user).getRedInk() < price) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
+        if (story != null && !story.opened(user.getId())) throw new CodedException("STORY_LOCKED", "사장을 이기면 그릴 수 있어요.");
+        int cost = priceFor(user);
+        if (cost > 0 && pointService.getWallet(user).getRedInk() < cost) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
 
-        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, price, LocalDateTime.now(clock));
+        OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, cost, LocalDateTime.now(clock));
         d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
         doodles.save(d);
         // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
-        pointService.useRedInk(user, price, "own-doodle-" + d.getPublicId());
-        log.info("나만의 끄적이 - 값을 받음: user={}, doodle={}, 붉은 잉크 {}", user.getId(), d.getPublicId(), price);
+        if (cost > 0) pointService.useRedInk(user, cost, "own-doodle-" + d.getPublicId());
+        if (eggs != null) eggs.deleteByUserId(user.getId());   // 숨을 불어넣었다: 알이 깨어났다
+        log.info("나만의 끄적이 - 값을 받음: user={}, doodle={}, 붉은 잉크 {}{}", user.getId(), d.getPublicId(), cost, cost == 0 ? " (쓰러진 스타팅이 남긴 알: 값 없음)" : "");
         paintAfterCommit(d.getPublicId());
         return view(d);
     }

@@ -117,6 +117,11 @@ class InvasionServiceTest {
         return service.finish(u, taps);
     }
 
+    /** 아프게 한다 (파워 0: 기본 숫자 × 0.7). 첫 침공(수거부 인턴, 30)은 건강한 낙서면 응원 없이도 비겨서 지키므로, 지는 판을 볼 때 쓴다 */
+    private void weak(User u) {
+        service.devCondition(u, null, 0);
+    }
+
     private static List<String> ids(List<InvasionRules.Card> cards) {
         return cards.stream().map(InvasionRules.Card::id).toList();
     }
@@ -134,7 +139,7 @@ class InvasionServiceTest {
     }
 
     @Test
-    @DisplayName("한 바퀴: 처음 카드 두 장 · 2시간 뒤 영업부 인턴 → 시각 전에는 못 맞선다 → 맞서기 → 끝내기 → 세 장 중 한 장 → 다시 기다림(사원)")
+    @DisplayName("한 바퀴: 처음 카드 두 장 · 2시간 뒤 수거부 인턴 → 시각 전에는 못 맞선다 → 맞서기 → 끝내기 → 세 장 중 한 장 → 다시 기다림(수거부 사원: 한 부서씩 인턴 … 이사)")
     void defendAndPick() {
         User u = starter("adult", EvolutionStage.ADULT, "rabbit");
         Home h = service.home(u);
@@ -145,7 +150,7 @@ class InvasionServiceTest {
         assertThat(h.cards()).allMatch(c -> c.plus() > 0 && !c.name().isBlank());
         assertThat(h.nextAt()).isEqualTo(ms(now().plusHours(2)));
         assertThat(h).extracting(Home::wins, Home::dept, Home::deptId, Home::rank, Home::foeStage, Home::canPostpone, Home::fighting)
-                .containsExactly(0, "영업부", "sales", "인턴", 0, false, false);
+                .containsExactly(0, "수거부", "pickup", "인턴", 0, false, false);
         assertThat(h.quests()).hasSize(8).allMatch(q -> !q.claimed());
 
         assertThatThrownBy(() -> service.fight(u)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_DUE");
@@ -153,13 +158,13 @@ class InvasionServiceTest {
 
         clock.plusSeconds(7200);
         Fight f = service.fight(u);
-        assertThat(f.foeTag()).isEqualTo("카트리지 영업부 인턴");
-        assertThat(f.foe().deptId()).isEqualTo("sales");
+        assertThat(f.foeTag()).isEqualTo("카트리지 수거부 인턴");
+        assertThat(f.foe().deptId()).isEqualTo("pickup");
         assertThat(f.base()).containsExactly(85, 26);
         assertThat(f.cards()).extracting(InvasionRules.Card::plus).containsExactly(7, 11);   // 검기(빠름) · 버티기(역전, 밀릴 때 +22)
         assertThat(f.foeCards()).hasSize(1);
         assertThat(f).extracting(Fight::stage, Fight::foeStage, Fight::windowMs, Fight::fullTaps).containsExactly(2, 0, 6000, 18);
-        assertThat(f.skills()).extracting(s -> s.name()).containsExactly("분홍 검기", "잉크 계약서");
+        assertThat(f.skills()).extracting(s -> s.name()).containsExactly("분홍 검기", "강제 수거");
         assertThat(service.home(u).fighting()).isTrue();
 
         clock.plusSeconds(9);
@@ -176,19 +181,24 @@ class InvasionServiceTest {
         assertThat(next.phase()).isEqualTo("wait");
         assertThat(next.wins()).isEqualTo(1);
         assertThat(next.rank()).isEqualTo("사원");
-        assertThat(next.foeStage()).isEqualTo(1);
+        assertThat(next.deptId()).isEqualTo("pickup");
+        assertThat(next.bossIn()).isEqualTo(20);
+        assertThat(next.foeStage()).isEqualTo(1);   // 사원은 스케치 모습
         assertThat(ids(next.cards())).containsExactly("blade", "hold", won.offer().get(1).id());
         assertThat(next.nextAt()).isEqualTo(ms(now().plusHours(2)));
         assertThat(next.quests()).filteredOn(q -> List.of("first", "sketch", "adult", "perfect").contains(q.id())).allMatch(q -> q.value() == q.goal());
     }
 
     @Test
-    @DisplayName("두드린 만큼만: 낙서는 인턴을 응원 없이는 못 이기고(30 대 37) 한 장만 터뜨려도 이긴다. 판이 열리자마자 온 끝내기는 두드릴 시간이 없었던 것이다")
+    @DisplayName("두드린 만큼만: 아픈 낙서(21)는 수거부 인턴(30)을 응원 없이는 못 이기고 다 터뜨리면 이긴다. 판이 열리자마자 온 끝내기는 두드릴 시간이 없었던 것이다")
     void tapsDecide() {
-        assertThat(bout(starter("idle", EvolutionStage.BABY, "rabbit"), 0).phase()).isEqualTo("captured");
-        assertThat(bout(starter("one", EvolutionStage.BABY, "rabbit"), 13).phase()).isEqualTo("pick");
-        assertThat(bout(starter("huge", EvolutionStage.BABY, "rabbit"), Integer.MAX_VALUE).phase()).isEqualTo("pick");
+        User idle = starter("idle", EvolutionStage.BABY, "rabbit"), mash = starter("mash", EvolutionStage.BABY, "rabbit"), huge = starter("huge", EvolutionStage.BABY, "rabbit");
+        for (User w : List.of(idle, mash, huge)) weak(w);
+        assertThat(bout(idle, 0).phase()).isEqualTo("captured");
+        assertThat(bout(mash, MASH).phase()).isEqualTo("pick");
+        assertThat(bout(huge, Integer.MAX_VALUE).phase()).isEqualTo("pick");
         User fast = starter("fast", EvolutionStage.BABY, "rabbit");
+        weak(fast);
         service.home(fast);
         clock.plusSeconds(7200);
         service.fight(fast);
@@ -200,6 +210,7 @@ class InvasionServiceTest {
     void leftFight() {
         User u = starter("left", EvolutionStage.BABY, "rabbit");
         service.home(u);
+        weak(u);
         clock.plusSeconds(7200);
         Fight f = service.fight(u);
         clock.plusSeconds(60);
@@ -246,6 +257,7 @@ class InvasionServiceTest {
         // 기습(덤 침공)을 두고 나가도 알린다: 져도 잡혀가지 않으니 기다리는 중으로 돌아와 있다
         User b = starter("ntcb", EvolutionStage.BABY, "rabbit");
         service.home(b);
+        weak(b);
         service.rush(b, true);
         service.fight(b, true);
         clock.plusSeconds(121);
@@ -262,6 +274,7 @@ class InvasionServiceTest {
         assertThatThrownBy(() -> service.restart(u, "tiger")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
         String oldPet = pets.findActiveByUserId(u.getId()).orElseThrow().getPublicId();
 
+        weak(u);
         Home cap = bout(u, 0);
         assertThat(cap.phase()).isEqualTo("captured");
         assertThat(cap.gained()).isEqualTo(1);
@@ -299,6 +312,52 @@ class InvasionServiceTest {
         InvasionState row = states.findByUserId(u.getId()).orElseThrow();
         assertThat(row.getRuns()).isEqualTo(1);
         assertThat(row.getPetPublicId()).isEqualTo(egg.getPublicId());
+    }
+
+    /** 다음 침공에 사장이 오게 지켜 낸 횟수를 채운다 (fed: 이기기 쉽게 배를 채운다) */
+    private void toBoss(User u, boolean fed) {
+        service.home(u);
+        int w = 0;
+        while (!rules.isBoss(w)) w++;
+        InvasionState s = states.findByUserId(u.getId()).orElseThrow();
+        org.springframework.test.util.ReflectionTestUtils.setField(s, "wins", w);
+        states.save(s);
+        if (fed) service.devCondition(u, 100_000, 100);
+    }
+
+    @Test
+    @DisplayName("1부의 끝: 사장을 처음 이긴 스타팅은 쓰러진다(fallen · 결과 boss · 별). 2부가 열리고 첫 그림은 값이 없다. 남은 알에서는 그린 끄적이로만 다시 시작한다. 지면 여느 침공처럼 잡혀간다")
+    void bossEnding() {
+        User lose = starter("bosslose", EvolutionStage.ADULT, "rabbit");
+        toBoss(lose, false);
+        Home lost = bout(lose, 0);
+        assertThat(lost.phase()).isEqualTo("captured");
+        assertThat(lost.bossBeaten()).isFalse();
+
+        User u = starter("boss", EvolutionStage.ADULT, "rabbit");
+        assertThat(service.home(u)).extracting(Home::bossBeaten, Home::freeDraw).containsExactly(false, false);
+        toBoss(u, true);
+        assertThat(service.home(u).rank()).isEqualTo("사장");
+        Home h = service.home(u);
+        clock.now = java.time.Instant.ofEpochMilli(h.nextAt());
+        assertThat(service.fight(u).foe().name()).isEqualTo("사장");
+        clock.plusSeconds(9);
+        Home end = service.finish(u, MASH);
+        assertThat(end.phase()).isEqualTo("fallen");
+        assertThat(end.result().kind()).isEqualTo("boss");
+        assertThat(end.result().won()).isTrue();
+        assertThat(end.offer()).isEmpty();
+        assertThat(end.gained()).isPositive();
+        assertThat(end).extracting(Home::bossBeaten, Home::freeDraw).containsExactly(true, true);
+        assertThat(service.home(u).phase()).isEqualTo("fallen");   // 다시 들어와도 쓰러진 채다
+        assertThatThrownBy(() -> service.fight(u)).isInstanceOf(CodedException.class);
+        assertThatThrownBy(() -> service.restart(u, "tiger")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_DRAW_FIRST");
+
+        OwnDoodle drawn = readyDoodle(u);
+        Home again = service.restart(u, "own:" + drawn.getPublicId());
+        assertThat(again).extracting(Home::phase, Home::wins, Home::bossBeaten, Home::freeDraw).containsExactly("wait", 0, true, false);
+        assertThat(pets.findActiveByUserId(u.getId()).orElseThrow().getOwnDoodleId()).isEqualTo(drawn.getPublicId());
+        assertThat(states.findByUserId(u.getId()).orElseThrow().getBossBeatenAt()).isNotNull();
     }
 
     /** 잡혀갈 때까지 한 번도 안 두드리고 맞선다 (부서에 따라 첫 판은 안 두드려도 이긴다: 지켜 낼수록 악당이 세져 곧 진다) */
@@ -447,16 +506,16 @@ class InvasionServiceTest {
     }
 
     @Test
-    @DisplayName("지켜 낼수록 세져서 완성작도 언젠가 잡혀간다. 카드는 여덟 장까지만 가진다")
+    @DisplayName("지켜 낼수록 세져서 완성작의 한 판은 언젠가 끝난다(잡혀가거나, 사장을 이기고 쓰러지거나). 카드는 여덟 장까지만 가진다")
     void eventuallyCaptured() {
         User u = starter("long", EvolutionStage.ADULT, "tiger");
         Home h = service.home(u);
-        for (int i = 0; i < 60 && !h.phase().equals("captured"); i++) {
+        for (int i = 0; i < 60 && !h.phase().equals("captured") && !h.phase().equals("fallen"); i++) {
             h = bout(u, MASH);
             if (h.phase().equals("pick")) h = service.pick(u, h.offer().get(0).id());
             assertThat(h.cards().size()).isLessThanOrEqualTo(rules.maxCards());
         }
-        assertThat(h.phase()).isEqualTo("captured");
+        assertThat(h.phase()).isIn("captured", "fallen");
         assertThat(h.wins()).isGreaterThan(3);
         assertThat(h.gained()).isEqualTo(rules.stars(h.wins(), 2, java.util.Map.of()));
     }
@@ -613,7 +672,7 @@ class InvasionServiceTest {
     @Test
     @DisplayName("세 합으로 나눈 판: 맞서기가 합을 주고, 합마다 두드린 수로 끝낸다. 다른 합에서 두드린 것은 넘어가지 않고, 사람이 낼 수 없는 연타는 깎인다")
     void threeActs() {
-        // 1합(검기)만 터뜨려도 첫 침공은 지켜 낸다 (37 대 37)
+        // 1합(검기)만 터뜨려도 첫 침공은 지켜 낸다 (37 대 30)
         User a = starter("actsa", EvolutionStage.BABY, "rabbit");
         clock.now = java.time.Instant.ofEpochMilli(service.home(a).nextAt());
         Fight f = service.fight(a);
@@ -625,6 +684,7 @@ class InvasionServiceTest {
 
         // 결판에서만 두드리면 1합의 카드는 터지지 않는다. 가만히 있으면 잡혀간다
         User b = starter("actsb", EvolutionStage.BABY, "rabbit");
+        weak(b);
         clock.now = java.time.Instant.ofEpochMilli(service.home(b).nextAt());
         service.fight(b);
         clock.plusSeconds(20);
@@ -632,6 +692,7 @@ class InvasionServiceTest {
 
         // 맞서자마자 "다 두드렸다"고 알리면 흐른 시간이 없어 한 번도 안 두드린 것이 된다
         User c = starter("actsc", EvolutionStage.BABY, "rabbit");
+        weak(c);
         clock.now = java.time.Instant.ofEpochMilli(service.home(c).nextAt());
         service.fight(c);
         assertThat(service.finish(c, 99, null, List.of(99, 99)).phase()).isEqualTo("captured");
@@ -689,8 +750,8 @@ class InvasionServiceTest {
                 .andExpect(status().isOk());
         mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + "}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.foeTag").value("카트리지 영업부 인턴"))
-                .andExpect(jsonPath("$.foe.deptId").value("sales"))
+                .andExpect(jsonPath("$.foeTag").value("카트리지 수거부 인턴"))
+                .andExpect(jsonPath("$.foe.deptId").value("pickup"))
                 .andExpect(jsonPath("$.base[0]").value(55))
                 .andExpect(jsonPath("$.base[1]").value(26))
                 .andExpect(jsonPath("$.cards.length()").value(2))
@@ -701,7 +762,7 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.acts[0].mine[0]").value(0))
                 .andExpect(jsonPath("$.acts[1].name").value("결판"))
                 .andExpect(jsonPath("$.skills[0].name").value("망토 돌진"))
-                .andExpect(jsonPath("$.skills[1].template").value("projectile"));
+                .andExpect(jsonPath("$.skills[1].template").value("shockwave"));
         clock.plusSeconds(9);
         mvc.perform(post("/api/invasion/finish").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"taps\":40,\"burstAt\":[900,3000]}"))
                 .andExpect(status().isOk())

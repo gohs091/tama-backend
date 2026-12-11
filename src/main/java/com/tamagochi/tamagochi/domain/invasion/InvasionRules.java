@@ -362,19 +362,43 @@ public final class InvasionRules {
 
     // ── 악당 ──
 
-    public String rank(int wins) {
-        return ranks.get(Math.max(0, Math.min(wins, ranks.size() - 1)));
+    /**
+     * 직급의 자리 (0 인턴 … 마지막 사장). 하루에 한 명씩 팀(부서) 차례로 온다 (2026-12-11 주인: "팀 돌리면서 하루에 한 명씩" →
+     * "수거부 > 영업부 > 연구소 순으로 쎄지는 거야. 영업부 인턴이 수거부 과장보다 쎄"): 수거부 인턴 … 이사, 영업부 인턴 … 이사, 연구소 인턴 … 이사(21명), 22번째에 사장
+     */
+    public int rankAt(int wins) {
+        return wins >= bossAt() ? ranks.size() - 1 : Math.max(0, wins) % perDept();
     }
 
-    /** 악당이 서는 모습 (0 낙서 · 1 스케치 · 2 완성작) */
+    /** 한 부서에서 오는 사람 수 (인턴 … 사장 바로 아래) */
+    private int perDept() {
+        return ranks.size() - 1;
+    }
+
+    public String rank(int wins) {
+        return ranks.get(rankAt(wins));
+    }
+
+    /** 사장이 오는 때 (지켜 낸 횟수): 부서마다 인턴 … 이사가 다 온 뒤 */
+    public int bossAt() {
+        return perDept() * depts.size();
+    }
+
+    /** 이번 침공에 사장이 온다 */
+    public boolean isBoss(int wins) {
+        return wins >= bossAt();
+    }
+
+    /** 악당이 서는 모습 (0 낙서 · 1 스케치 · 2 완성작): 직급으로 정한다 (인턴 낙서 · 사원 · 대리 스케치 · 과장부터 완성작) */
     public int foeStage(int wins) {
-        return wins >= foeGrownAt[1] ? 2 : wins >= foeGrownAt[0] ? 1 : 0;
+        int r = rankAt(wins);
+        return r >= foeGrownAt[1] ? 2 : r >= foeGrownAt[0] ? 1 : 0;
     }
 
     /** 이번에 오는 부서: 맨 처음 침공은 첫 부서(첫인상), 그 뒤로는 침공마다 뽑는다 (기다리는 동안은 같은 값) */
+    /** 이번 침공의 부서: 표의 차례(약한 부서부터)로 한 부서씩 인턴 … 이사. 사장 뒤로는 마지막 부서 */
     public Dept dept(long userId, int runs, int wins) {
-        if (runs == 0 && wins == 0) return depts.get(0);
-        return depts.get(new Random(mix(userId, runs, wins, 911)).nextInt(depts.size()));
+        return depts.get(Math.max(0, Math.min(wins / perDept(), depts.size() - 1)));
     }
 
     public Dept dept(String id) {

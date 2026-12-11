@@ -31,6 +31,8 @@ public class InvasionState {
     public static final String WAIT = "WAIT";
     public static final String PICK = "PICK";
     public static final String CAPTURED = "CAPTURED";
+    /** 사장을 처음 이긴 스타팅이 상처로 쓰러졌다: 남은 알에 나만의 끄적이를 그려야 다음으로 간다 (2026-12-11 주인) */
+    public static final String FALLEN = "FALLEN";
     /** 열린 판의 종류: 그날의 침공 · 덤 침공 */
     public static final String DAILY = "DAILY";
     public static final String BONUS = "BONUS";
@@ -79,7 +81,7 @@ public class InvasionState {
     @Column(name = "next_at")
     private LocalDateTime nextAt;
 
-    /** WAIT | PICK | CAPTURED */
+    /** WAIT | PICK | CAPTURED | FALLEN */
     @Column(name = "phase", nullable = false, length = 10)
     private String phase;
 
@@ -170,6 +172,15 @@ public class InvasionState {
      * NEW_PET: 끄적이가 바뀌어 침공이 새로 시작됐다 (응원카드 · 지켜 낸 횟수가 처음으로, 침공 시각도 다시 잡혔다).
      * LEFT_*: 맞서다 끝내지 않고 나가서 한 번도 안 두드린 것으로 결판났다 (그날의 침공 WON · LOST, 덤 침공 BONUS_WON · BONUS_LOST)
      */
+    /**
+     * 사장을 처음 이긴 때 (잡혀가도 · 끄적이가 바뀌어도 남는다). 비어 있으면 아직 1부(스타팅)다:
+     * 그때까지는 잉크 발라 진화 · 나만의 끄적이 그리기가 잠긴다 (StoryProgress). 처음 그리는 한 마리는 값을 받지 않는다
+     */
+    @Column(name = "boss_beaten_at")
+    private LocalDateTime bossBeatenAt;
+
+    public boolean isBossBeaten() { return bossBeatenAt != null; }
+
     @Column(name = "notice", length = 20)
     private String notice;
 
@@ -333,6 +344,19 @@ public class InvasionState {
         this.bestStreak = Math.max(this.bestStreak, this.wins + 1);
         this.stageWin = Math.max(this.stageWin, stage);
         this.perfect = this.perfect || burstAll;
+    }
+
+    /** 사장을 처음 이겼지만 상처로 쓰러졌다: 잡혀갈 때처럼 별을 받고, 2부(나만의 끄적이)가 열린다. 고를 카드는 없다 */
+    public void fallen(int gained, LocalDateTime now) {
+        closeFight(now);
+        this.phase = FALLEN;
+        this.offer = null;
+        this.gained = gained;
+        this.stars += gained;
+        this.total++;
+        this.bestStreak = Math.max(this.bestStreak, this.wins + 1);
+        this.stageWin = Math.max(this.stageWin, 2);
+        if (this.bossBeatenAt == null) this.bossBeatenAt = now;
     }
 
     /** 잡혀갔다: 별을 받는다 */

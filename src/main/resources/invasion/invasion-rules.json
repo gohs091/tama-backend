@@ -23,7 +23,7 @@
     "heavy": {"mul": 1.3, "weight": 3, "cards": ["skA", "poison", "sip", "stB", "rust", "collector", "roar", "sameInk", "curse", "triple", "nemesis"]}
   },
 
-  "_numbers": "myBase: 내 기본 숫자 [낙서, 스케치, 완성작]. foeBase: 악당의 기본 숫자 = start + perWin × 지켜 낸 횟수 + accel × 지켜 낸 횟수²(끝이 없고 갈수록 가파르다: 가장 잘 돌본 끄적이가 한 달쯤 버티게 맞춘 값. 주인: 길어도 한 달). plus: 응원카드가 터질 때 더하는 숫자(등급별. 내 카드는 여기에 성질의 mul 을 곱한다). foeMul: 악당 카드는 이만큼만 더한다(성질은 보지 않는다). foeGrownAt: 지켜 낸 횟수가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다",
+  "_numbers": "myBase: 내 기본 숫자 [낙서, 스케치, 완성작]. foeBase: 악당의 기본 숫자 = start + perWin × 지켜 낸 횟수 + accel × 지켜 낸 횟수²(끝이 없고 갈수록 가파르다: 가장 잘 돌본 끄적이가 한 달쯤 버티게 맞춘 값. 주인: 길어도 한 달). plus: 응원카드가 터질 때 더하는 숫자(등급별. 내 카드는 여기에 성질의 mul 을 곱한다). foeMul: 악당 카드는 이만큼만 더한다(성질은 보지 않는다). foeGrownAt: 아래 _foe 참고",
   "myBase": [30, 55, 85],
   "_care": "돌봄이 숫자가 되는 곳 (2026-12-04 주인: 소화시킬수록 강해진다 · 아프면 아쉽다). digestRate: 소화한 양 1마다 기본 숫자에 더하는 값 (포만감은 8분에 1 줄어든다: 하루 내내 배가 차 있으면 180). sickMul: 아플 때(낫는 중 포함) 기본 숫자(단계 + 소화)에 곱한다. 병의 조건은 SickRules",
   "digestRate": 0.06,
@@ -45,14 +45,14 @@
   "luckShift": {"BASIC": -0.09, "STAR": 0.03, "SHINY": 0.04, "RAINBOW": 0.02},
   "starterBody": {"cat": "QUAD", "dog": "QUAD", "rabbit": "QUAD", "tiger": "FLY", "train": "TANK", "dino": "DINO", "crow": "FLY"},
 
-  "_foe": "ranks: 지켜 낸 횟수만큼 오르는 직급(마지막에서 멈춘다. 숫자는 계속 오른다). foeMaxCards: 악당이 드는 카드 수의 끝(1 + 지켜 낸 횟수, 이 수까지). depts: 부서(침공마다 하나가 뽑혀 온다. 맨 처음 침공은 첫 부서). pace 는 카드를 쓰는 때: early 초반에 몰아 쓴다 · late 막판에 몰아 쓴다 · even 고르게. cards 는 앞에서부터 든다. skill 은 결판을 내는 기술",
+  "_foe": "ranks: 직급. 하루에 한 명씩 부서 차례로 온다(2026-12-11 주인: 수거부 > 영업부 > 연구소 순으로 쎄지는 거야. 영업부 인턴이 수거부 과장보다 쎄): depts 의 차례(약한 부서부터)로 한 부서씩 인턴 … 이사, 마지막 부서의 이사 다음(부서 셋이면 22번째)에 사장. 마지막(사장)에서 멈춘다. 숫자는 지켜 낸 횟수로 계속 오른다. foeGrownAt: 직급의 자리가 이만큼이면 악당이 [스케치, 완성작] 모습으로 온다(인턴 낙서 · 사원 · 대리 스케치 · 과장부터 완성작). foeMaxCards: 악당이 드는 카드 수의 끝(1 + 지켜 낸 횟수, 이 수까지). depts: 부서(이 차례대로 온다: 약한 부서부터). pace 는 카드를 쓰는 때: early 초반에 몰아 쓴다 · late 막판에 몰아 쓴다 · even 고르게. cards 는 앞에서부터 든다. skill 은 결판을 내는 기술",
   "ranks": ["인턴", "사원", "대리", "과장", "차장", "부장", "이사", "사장"],
   "foeMaxCards": 5,
   "depts": [
-    {"id": "sales", "name": "영업부", "pace": "early", "cards": ["giant", "bet", "nemesis", "skA", "shadow"],
-     "skill": {"template": "projectile", "name": "잉크 계약서", "colors": ["#7a3fc4", "#1f1630", "#ff3b4a"], "particle": "drop"}},
     {"id": "pickup", "name": "수거부", "pace": "late", "cards": ["border", "hold", "sip", "summon", "lastStand"],
      "skill": {"template": "shockwave", "name": "강제 수거", "colors": ["#2f8f8f", "#0e3b3b", "#ffd23a"], "particle": "square"}},
+    {"id": "sales", "name": "영업부", "pace": "early", "cards": ["giant", "bet", "nemesis", "skA", "shadow"],
+     "skill": {"template": "projectile", "name": "잉크 계약서", "colors": ["#7a3fc4", "#1f1630", "#ff3b4a"], "particle": "drop"}},
     {"id": "lab", "name": "연구소", "pace": "even", "cards": ["poison", "curse", "rust", "eraser", "collector"],
      "skill": {"template": "cloud", "name": "희석액", "colors": ["#a8224a", "#3a0f1e", "#8fe0b4"], "particle": "smoke"}}
   ],
