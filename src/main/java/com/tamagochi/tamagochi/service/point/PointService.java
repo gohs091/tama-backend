@@ -119,15 +119,48 @@ public class PointService {
     @Transactional
     public PointTransaction earnAdReward(User user, String idempotencyKey, Long watchMs) {
         log.info("광고 보상 요청 - userId: {}, watchMs: {}", user.getId(), watchMs);
+        AdBlock block = takeAdSlot(user, watchMs);
+        if (block != null) {
+            throw new IllegalStateException(block.message());
+        }
+
+        return earnPoint(user, adRewardAmount, idempotencyKey);
+    }
+
+    /** 광고 보상을 막은 이유. code 는 잉크 주머니의 광고 정산이 앱에 돌려주는 값 (CodedException) */
+    public enum AdBlock {
+        SHORT_WATCH("AD_SHORT_WATCH", "광고를 끝까지 봐야 잉크를 받을 수 있어요."),
+        COOLDOWN("AD_COOLDOWN", "잠시 후에 다시 받을 수 있어요."),
+        DAILY_LIMIT("AD_DAILY_LIMIT", "오늘 받을 수 있는 광고 보상을 모두 받았어요.");
+
+        private final String code;
+        private final String message;
+
+        AdBlock(String code, String message) {
+            this.code = code;
+            this.message = message;
+        }
+
+        public String code() { return code; }
+
+        public String message() { return message; }
+    }
+
+    /**
+     * 광고 보상 한 번 몫을 잡는다: 최소 시청 시간을 보고, 대기 시간을 시작하고, 오늘 횟수를 하나 올린다.
+     * 혼자 보는 광고 보상(earnAdReward)과 잉크 주머니의 광고 정산(InkPouchService)이 같은 대기 시간 · 하루 횟수를 나눠 쓴다.
+     * 잡으면 null, 못 잡으면 이유 (대기 시간은 남기지 않는다)
+     */
+    AdBlock takeAdSlot(User user, Long watchMs) {
         if (adMinWatchMs > 0 && watchMs != null && watchMs < adMinWatchMs) {
-            throw new IllegalStateException("광고를 끝까지 봐야 잉크를 받을 수 있어요.");
+            return AdBlock.SHORT_WATCH;
         }
 
         String cooldownKey = AD_COOLDOWN_KEY_PREFIX + user.getId();
         Boolean passed = redisTemplate.opsForValue()
                 .setIfAbsent(cooldownKey, "1", adCooldownSeconds, TimeUnit.SECONDS);
         if (Boolean.FALSE.equals(passed)) {
-            throw new IllegalStateException("잠시 후에 다시 받을 수 있어요.");
+            return AdBlock.COOLDOWN;
         }
 
         String countKey = adCountKey(user);
@@ -137,10 +170,9 @@ public class PointService {
         }
         if (count != null && count > adDailyLimit) {
             redisTemplate.delete(cooldownKey); // 못 받았으니 기다리게 하지 않는다
-            throw new IllegalStateException("오늘 받을 수 있는 광고 보상을 모두 받았어요.");
+            return AdBlock.DAILY_LIMIT;
         }
-
-        return earnPoint(user, adRewardAmount, idempotencyKey);
+        return null;
     }
 
     private String adCountKey(User user) {

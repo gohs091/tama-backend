@@ -10,22 +10,19 @@ import com.tamagochi.tamagochi.repository.user.UserRepository;
 import com.tamagochi.tamagochi.service.farm.FarmService;
 import com.tamagochi.tamagochi.service.membership.PainterMembershipService;
 import com.tamagochi.tamagochi.service.plaza.PlazaService.HuntResult;
-import com.tamagochi.tamagochi.service.point.PointService;
 import com.tamagochi.tamagochi.service.spar.SparDropService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
-
 /**
  * 광장 3D 방에서 몬스터 한 마리를 잡은 사람에게 주는 몫. 피로 1, 경험치 2(진화 가능 구간 1, 지저분하면 절반), 잉크 조각 확률 1.5%.
- * 잉크와 포만감 · 파워는 하루 칸(daily_play)의 "오늘 몇 마리째"와 설정(economy.hunt.*, EconomyRules)으로 정한다:
- * 하루 light-kills-per-day 마리까지는 가벼운 사냥(잉크 ink-per-kill, 포만감 · 파워는 drain-every 마리에 1씩),
- * 그 뒤는 예전 규칙(잉크 1, 매 마리 포만감 · 파워 1씩). 화가 회원은 경험치 2배, 잉크는 예전 규칙에서 늘 2배 ·
- * 가벼운 사냥에서는 하루 painter-double-kills-per-day 마리까지 2배(-1이면 모든 마리).
- * 기본 설정(1 · 1 · 0 · -1)은 2026-11 의 동작 그대로다: 잉크 1(화가 2), 매 마리 포만감 · 파워 1씩.
+ * 검은 잉크는 지갑에 바로 주지 않고 잉크 주머니(InkPouchService)에 pouch-per-kill 씩 넣는다 (2026-12-12). 주머니가 가득 차면
+ * 사냥은 그대로 되고(경험치 · 덤 · 포만감) 잉크만 더 들어가지 않는다 — 홈에서 정산하면 다시 쌓인다.
+ * 포만감 · 파워는 하루 칸(daily_play)의 "오늘 몇 마리째"와 설정(economy.hunt.*, EconomyRules)으로 정한다:
+ * 하루 light-kills-per-day 마리까지는 가벼운 사냥(포만감 · 파워는 drain-every 마리에 1씩), 그 뒤는 예전 규칙(매 마리 1씩).
+ * 화가 회원은 경험치 2배, 주머니에 넣는 잉크도 2배(예전 규칙 구간에서는 늘, 가벼운 사냥에서는 하루 painter-double-kills-per-day 마리까지, -1이면 모든 마리).
  * 레벨 업 · 진화 구간 · 때 넘긴 자동 진화는 Tamagotchi.addExp 가 스파링과 똑같이 처리한다.
  */
 @Slf4j
@@ -38,7 +35,7 @@ public class HuntService {
 
     private final UserRepository userRepository;
     private final TamagotchiRepository tamagotchiRepository;
-    private final PointService pointService;
+    private final com.tamagochi.tamagochi.service.point.InkPouchService inkPouchService; // 사냥 잉크는 주머니로 (홈에서 정산)
     private final SparDropService sparDropService;
     private final FarmService farmService;
     private final PainterMembershipService membershipService;
@@ -86,14 +83,14 @@ public class HuntService {
         usageRecorder.stageChanged(userId, t, stageBefore);   // 사냥 경험치로 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
         petFormRecorder.record(userId, t);
         petGrowRecorder.hunted(userId, t);
-        int ink = rules.huntInk(n, painter);
-        if (ink > 0) pointService.earnPoint(user, ink, "hunt-" + userId + "-" + UUID.randomUUID());   // 마리마다 다른 키
+        com.tamagochi.tamagochi.service.point.InkPouchService.Fill fill = inkPouchService.fill(userId, rules.huntPouchInk(n, painter));   // 지갑이 아니라 주머니로
+        int ink = fill.added();
         if (questTick) farmService.progress(user, FarmCatalog.Quest.TRAIN, 1);
         SparDrop drop = sparDropService.roll(user, enemyKey, DROP_CHANCE);
         com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop sticker = stickerHuntHook.pick(userId, enemyKey);   // 스티커 덤: 새 트랜잭션 · 예외 없음
 
-        log.info("광장 사냥 - user: {}, enemy: {}, n: {}, exp: {}, ink: {}, level: {}", userId, enemyKey, n, exp, ink, t.level());
+        log.info("광장 사냥 - user: {}, enemy: {}, n: {}, exp: {}, ink: {}, pouch: {}, level: {}", userId, enemyKey, n, exp, ink, fill.amount(), t.level());
         return new HuntResult(true, status(t), exp, ink, t.level(), t.getEvolutionStage().name(), t.level() > levelBefore,
-                drop, 100 - t.getHunger(), t.getStrength(), sticker);
+                drop, 100 - t.getHunger(), t.getStrength(), sticker, new PlazaService.Pouch(fill.amount(), fill.cap(), fill.full()));
     }
 }

@@ -139,14 +139,17 @@ tower:
   clear-map:
     min-seconds: ${TOWER_CLEAR_MAP_MIN_SECONDS:20}
 
-# 검은 잉크 벌이 (ink-economy-design.md). 기본값은 2026-11 의 동작 그대로다 — 숫자를 바꾸면 운영의 사냥 · 스파링이 바뀐다.
-# 켤 때 권하는 값: HUNT_INK_PER_KILL=2 HUNT_DRAIN_EVERY=2 HUNT_LIGHT_KILLS=1000 HUNT_PAINTER_DOUBLE_KILLS=100 SPAR_LIGHT_COST=2 SPAR_LIGHT_ROUNDS=30
+# 검은 잉크 벌이 (ink-economy-design.md). 가벼운 사냥 · 스파링의 기본은 2026-11 의 동작 그대로다 — 숫자를 바꾸면 운영의 사냥 · 스파링이 바뀐다.
+# 켤 때 권하는 값: HUNT_DRAIN_EVERY=5 HUNT_LIGHT_KILLS=1000 HUNT_PAINTER_DOUBLE_KILLS=100 SPAR_LIGHT_COST=2 SPAR_LIGHT_ROUNDS=30
+# 사냥 잉크는 2026-12-12 부터 지갑 대신 잉크 주머니로 간다 (InkPouchService, /api/point/pouch)
 economy:
   hunt:
-    ink-per-kill: ${HUNT_INK_PER_KILL:1}                          # 가벼운 사냥 한 마리의 잉크
-    drain-every: ${HUNT_DRAIN_EVERY:1}                            # 가벼운 사냥은 이만큼 잡을 때마다 포만감 · 파워 1씩. 1이면 매 마리
-    light-kills-per-day: ${HUNT_LIGHT_KILLS:0}                    # 하루(한국 날짜) 이만큼까지 가벼운 사냥. 넘으면 예전 규칙(잉크 1, 매 마리 1씩). 0이면 늘 예전 규칙
-    painter-double-kills-per-day: ${HUNT_PAINTER_DOUBLE_KILLS:-1} # 가벼운 사냥에서 화가 회원의 잉크 2배를 하루 이만큼까지. -1이면 모든 마리
+    pouch-per-kill: ${HUNT_POUCH_PER_KILL:5}                      # 사냥 한 마리가 잉크 주머니에 넣는 잉크 (화가 회원 2배). 지갑에는 홈에서 정산할 때 들어간다
+    pouch-cap: ${HUNT_POUCH_CAP:100}                              # 잉크 주머니 최대량. 가득 차면 사냥은 되고 잉크만 더 들어가지 않는다
+    pouch-ad-multiplier: ${HUNT_POUCH_AD_MULTIPLIER:3}            # 광고를 보고 정산하면 주머니의 이만큼 배 (광고 보상 하루 횟수 · 대기 시간을 같이 쓴다)
+    drain-every: ${HUNT_DRAIN_EVERY:5}                            # 가벼운 사냥은 이만큼 잡을 때마다 포만감 · 파워 1씩. 1이면 매 마리
+    light-kills-per-day: ${HUNT_LIGHT_KILLS:0}                    # 하루(한국 날짜) 이만큼까지 가벼운 사냥. 넘으면 예전 규칙(포만감 · 파워 매 마리 1씩). 0이면 늘 예전 규칙
+    painter-double-kills-per-day: ${HUNT_PAINTER_DOUBLE_KILLS:-1} # 가벼운 사냥에서 화가 회원의 주머니 잉크 2배를 하루 이만큼까지. -1이면 모든 마리
   spar:
     light-cost: ${SPAR_LIGHT_COST:10}                             # 가벼운 스파링 한 판의 포만감 · 파워
     light-rounds-per-day: ${SPAR_LIGHT_ROUNDS:0}                  # 하루 이만큼까지 가벼운 스파링. 넘으면 예전 값(10). 0이면 늘 예전 값

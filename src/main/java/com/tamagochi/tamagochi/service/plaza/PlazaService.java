@@ -127,15 +127,25 @@ public class PlazaService {
 
     /**
      * 사냥 한 마리의 지급 결과 (Hunts 가 DB 에서 정해 돌려준다). ok=false 면 더는 사냥할 수 없다 (why: 이유).
-     * sticker: 이번 마리의 스티커 덤(봉지 쿠폰 · 스티커 한 장). 없거나 스티커 기능이 꺼져 있으면 null → loot 에 cp · stk 가 없다
+     * sticker: 이번 마리의 스티커 덤(봉지 쿠폰 · 스티커 한 장). 없거나 스티커 기능이 꺼져 있으면 null → loot 에 cp · stk 가 없다.
+     * ink: 이번 마리가 잉크 주머니에 넣은 양 (지갑이 아니다. 가득 차 있으면 0). pouch: 넣은 뒤의 주머니 (모르면 null → loot 에 pouch* 가 없다)
      */
     public record HuntResult(boolean ok, String why, int exp, int ink, int level, String stage, boolean lvUp, SparDrop drop, int satiety, int power,
-                             com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop sticker) {
+                             com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop sticker, Pouch pouch) {
         /** 스티커 덤 없이 (스티커 봉지 전의 모양 그대로) */
         public HuntResult(boolean ok, String why, int exp, int ink, int level, String stage, boolean lvUp, SparDrop drop, int satiety, int power) {
-            this(ok, why, exp, ink, level, stage, lvUp, drop, satiety, power, null);
+            this(ok, why, exp, ink, level, stage, lvUp, drop, satiety, power, null, null);
+        }
+
+        /** 주머니 없이 (잉크 주머니 전의 모양 그대로) */
+        public HuntResult(boolean ok, String why, int exp, int ink, int level, String stage, boolean lvUp, SparDrop drop, int satiety, int power,
+                          com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop sticker) {
+            this(ok, why, exp, ink, level, stage, lvUp, drop, satiety, power, sticker, null);
         }
     }
+
+    /** 사냥 뒤의 잉크 주머니: 들어 있는 양 · 상한 · 가득 찼는지 */
+    public record Pouch(int amount, int cap, boolean full) {}
 
     /**
      * 몬스터를 잡은 사람에게 주는 쪽. 광장의 잠금 안에서 불리므로 DB 일은 다른 실행기에 넘기고 끝나면 done 을 부른다
@@ -681,6 +691,9 @@ public class PlazaService {
         if (r.sticker() != null) {   // 스티커 덤이 있을 때만 (예전 앱은 모르는 칸을 지나친다)
             if (r.sticker().coupon() != null) out.set("cp", om.valueToTree(r.sticker().coupon()));
             if (r.sticker().sticker() != null) out.set("stk", om.valueToTree(r.sticker().sticker()));
+        }
+        if (r.pouch() != null) {   // 잉크 주머니 (예전 앱은 모르는 칸을 지나친다. ink 는 주머니에 들어간 양이라 예전 앱의 "+잉크" 도 그대로 뜬다)
+            out.put("pouch", r.pouch().amount()).put("pouchCap", r.pouch().cap()).put("pouchFull", r.pouch().full());
         }
         if (r.why() != null) out.put("why", r.why());
         m.peer.send(out.toString());

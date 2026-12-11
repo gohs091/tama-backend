@@ -83,6 +83,8 @@ class DailyPlayFailureTest {
 
         int ink() { return walletRepository.findByUserId(user.getId()).orElseThrow().getBalance(); }
 
+        int pouch() { return walletRepository.findByUserId(user.getId()).orElseThrow().pouchAmount(); }
+
         TrainingResult spar() {
             TrainingSession session = tamagotchiService.startTraining(user, null);
             clock.plusSeconds(11);
@@ -101,15 +103,16 @@ class DailyPlayFailureTest {
             int before = ink();
             HuntResult r = huntService.hunt(user.getId(), enemy, false);
             assertThat(r.ok()).isTrue();
-            assertThat(r.ink()).isEqualTo(1);
+            assertThat(r.ink()).isEqualTo(5);
             assertThat(r.satiety()).isEqualTo(79);
             assertThat(r.power()).isEqualTo(79);
-            assertThat(ink() - before).isEqualTo(1);
+            assertThat(ink()).isEqualTo(before);   // 사냥 잉크는 주머니로
+            assertThat(pouch()).isEqualTo(5);
 
             TrainingResult s = spar();
             assertThat(100 - reload().getHunger()).isEqualTo(69);
             assertThat(reload().getStrength()).isEqualTo(69);
-            assertThat(ink() - before).isEqualTo(1 + s.getReward());
+            assertThat(ink() - before).isEqualTo(s.getReward());
 
             tamagotchiService.feed(user, "feed-" + System.nanoTime());
             assertThat(100 - reload().getHunger()).isGreaterThan(69);
@@ -132,22 +135,22 @@ class DailyPlayFailureTest {
             int before = ink();
             HuntResult r = huntService.hunt(user.getId(), enemy, false);
             assertThat(r.ok()).isTrue();
-            assertThat(r.ink()).isEqualTo(1);          // 가벼운 사냥(2)이 아니라 예전 규칙
-            assertThat(r.satiety()).isEqualTo(79);     // 매 마리 1씩
+            assertThat(r.ink()).isEqualTo(5);
+            assertThat(r.satiety()).isEqualTo(79);     // 가벼운 사냥(다섯 마리에 1)이 아니라 예전 규칙: 매 마리 1씩
             assertThat(r.power()).isEqualTo(79);
-            assertThat(ink() - before).isEqualTo(1);
+            assertThat(ink()).isEqualTo(before);
 
             TrainingResult s = spar();
             assertThat(100 - reload().getHunger()).isEqualTo(69);   // 가벼운 판(2)이 아니라 예전 값 10
             assertThat(reload().getStrength()).isEqualTo(69);
-            assertThat(ink() - before).isEqualTo(1 + s.getReward());
+            assertThat(ink() - before).isEqualTo(s.getReward());
             dailyPlayService.awaitWrites();   // 커밋 뒤 세기도 실패하지만 로그만 남는다
         }
     }
 
     @Nested
     @SpringBootTest(properties = {"economy.hunt.light-kills-per-day=1000", "economy.spar.light-rounds-per-day=30", "economy.spar.light-cost=2",
-            "economy.hunt.ink-per-kill=2", "economy.hunt.drain-every=2"})
+            "economy.hunt.drain-every=5"})
     @ActiveProfiles("test")
     @Import(EconomyTestClock.Config.class)
     class LightOnBreaksWhileRunning extends Broken {
@@ -161,7 +164,7 @@ class DailyPlayFailureTest {
             doReturn(1).when(dailyPlayRepository).spars(anyLong(), any());
             assertThat(dailyPlayService.checkInline()).isTrue();
             assertThat(dailyPlayService.inlineReady()).isTrue();
-            assertThat(huntService.hunt(user.getId(), enemy, false).ink()).isEqualTo(2);   // 가벼운 사냥
+            assertThat(huntService.hunt(user.getId(), enemy, false).satiety()).isEqualTo(80);   // 가벼운 사냥: 첫 마리는 안 꺼진다
 
             // 그 뒤 문장이 죽는다: 한 마리씩 지급과 함께 되돌려지다가 TRIP_AFTER 번째에 예전 규칙으로 넘어간다
             RuntimeException dead = new InvalidDataAccessResourceUsageException("Lock wait timeout exceeded");
@@ -176,8 +179,10 @@ class DailyPlayFailureTest {
 
             HuntResult r = huntService.hunt(user.getId(), enemy, false);
             assertThat(r.ok()).isTrue();
-            assertThat(r.ink()).isEqualTo(1);
-            assertThat(ink() - before).isEqualTo(1);
+            assertThat(r.ink()).isEqualTo(5);
+            assertThat(r.satiety()).isEqualTo(79);   // 예전 규칙: 매 마리 1씩
+            assertThat(ink()).isEqualTo(before);
+            assertThat(pouch()).isEqualTo(10);
             int satiety = 100 - reload().getHunger();
             spar();
             assertThat(100 - reload().getHunger()).isEqualTo(satiety - 10);   // 예전 값

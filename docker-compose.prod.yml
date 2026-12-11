@@ -24,8 +24,10 @@ services:
       EVOLUTION_PROMOTION_MODE: ${EVOLUTION_PROMOTION_MODE:-off}
       EVOLUTION_PROMOTION_CODE: ${EVOLUTION_PROMOTION_CODE:-}
       ADMIN_KEY: ${ADMIN_KEY:-}
-      HUNT_INK_PER_KILL: ${HUNT_INK_PER_KILL:-2}                 # 검은 잉크 벌이 (application-prod.yml economy.*). 운영은 켠 값이 기본. 되돌리려면 GitHub 변수로 1 · 1 · 0 · -1 · 10 · 0
-      HUNT_DRAIN_EVERY: ${HUNT_DRAIN_EVERY:-2}
+      HUNT_POUCH_PER_KILL: ${HUNT_POUCH_PER_KILL:-5}             # 검은 잉크 벌이 (application-prod.yml economy.*). 사냥 잉크는 잉크 주머니로 (2026-12-12)
+      HUNT_POUCH_CAP: ${HUNT_POUCH_CAP:-100}
+      HUNT_POUCH_AD_MULTIPLIER: ${HUNT_POUCH_AD_MULTIPLIER:-3}
+      HUNT_DRAIN_EVERY: ${HUNT_DRAIN_EVERY:-5}                   # 운영은 켠 값이 기본. 가벼운 판을 되돌리려면 GitHub 변수로 HUNT_LIGHT_KILLS=0 · SPAR_LIGHT_ROUNDS=0
       HUNT_LIGHT_KILLS: ${HUNT_LIGHT_KILLS:-1000}            # 0 이면 가벼운 사냥 끔 (예전 규칙)
       HUNT_PAINTER_DOUBLE_KILLS: ${HUNT_PAINTER_DOUBLE_KILLS:-100}
       SPAR_LIGHT_COST: ${SPAR_LIGHT_COST:-2}
