@@ -363,11 +363,12 @@ public final class InvasionRules {
     // ── 악당 ──
 
     /**
-     * 직급의 자리 (0 인턴 … 마지막 사장). 하루에 한 명씩 팀(부서) 차례로 온다 (2026-12-11 주인: "팀 돌리면서 하루에 한 명씩" →
-     * "수거부 > 영업부 > 연구소 순으로 쎄지는 거야. 영업부 인턴이 수거부 과장보다 쎄"): 수거부 인턴 … 이사, 영업부 인턴 … 이사, 연구소 인턴 … 이사(21명), 22번째에 사장
+     * 직급의 자리 (0 인턴 … 마지막 사장). 하루에 한 명씩, 직급 차례로 부서 셋이 한 번씩 온다
+     * (2026-12-11 주인: "인턴 순서대로 나오고 그다음 직급 순서대로 나오는 게 좋겠다"): 수거부 · 영업부 · 연구소 인턴, 사원 셋 … 이사 셋(21명), 22번째에 사장.
+     * 악당 모습은 직급을 따르니 부서가 바뀌어도 다시 낙서로 돌아가지 않는다. 세기는 지켜 낸 횟수로 계속 오른다
      */
     public int rankAt(int wins) {
-        return wins >= bossAt() ? ranks.size() - 1 : Math.max(0, wins) % perDept();
+        return wins >= bossAt() ? ranks.size() - 1 : Math.max(0, wins) / depts.size();
     }
 
     /** 한 부서에서 오는 사람 수 (인턴 … 사장 바로 아래) */
@@ -395,10 +396,9 @@ public final class InvasionRules {
         return r >= foeGrownAt[1] ? 2 : r >= foeGrownAt[0] ? 1 : 0;
     }
 
-    /** 이번에 오는 부서: 맨 처음 침공은 첫 부서(첫인상), 그 뒤로는 침공마다 뽑는다 (기다리는 동안은 같은 값) */
-    /** 이번 침공의 부서: 표의 차례(약한 부서부터)로 한 부서씩 인턴 … 이사. 사장 뒤로는 마지막 부서 */
+    /** 이번 침공의 부서: 직급마다 표의 차례(수거부 → 영업부 → 연구소)로 한 번씩. 사장 뒤로는 마지막 부서 (사장전은 deptId "boss" 로 따로 선다) */
     public Dept dept(long userId, int runs, int wins) {
-        return depts.get(Math.max(0, Math.min(wins / perDept(), depts.size() - 1)));
+        return wins >= bossAt() ? depts.get(depts.size() - 1) : depts.get(Math.max(0, wins) % depts.size());
     }
 
     public Dept dept(String id) {
