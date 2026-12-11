@@ -139,7 +139,7 @@ class InvasionServiceTest {
     }
 
     @Test
-    @DisplayName("한 바퀴: 처음 카드 두 장 · 2시간 뒤 수거부 인턴 → 시각 전에는 못 맞선다 → 맞서기 → 끝내기 → 세 장 중 한 장 → 다시 기다림(수거부 사원: 한 부서씩 인턴 … 이사)")
+    @DisplayName("한 바퀴: 처음 카드 두 장 · 2시간 뒤 수거부 인턴 → 시각 전에는 못 맞선다 → 맞서기 → 끝내기 → 세 장 중 한 장 → 다시 기다림(영업부 인턴: 직급마다 부서 셋이 한 번씩)")
     void defendAndPick() {
         User u = starter("adult", EvolutionStage.ADULT, "rabbit");
         Home h = service.home(u);
@@ -180,10 +180,10 @@ class InvasionServiceTest {
         Home next = service.pick(u, won.offer().get(1).id());
         assertThat(next.phase()).isEqualTo("wait");
         assertThat(next.wins()).isEqualTo(1);
-        assertThat(next.rank()).isEqualTo("사원");
-        assertThat(next.deptId()).isEqualTo("pickup");
+        assertThat(next.rank()).isEqualTo("인턴");
+        assertThat(next.deptId()).isEqualTo("sales");
         assertThat(next.bossIn()).isEqualTo(20);
-        assertThat(next.foeStage()).isEqualTo(1);   // 사원은 스케치 모습
+        assertThat(next.foeStage()).isEqualTo(0);   // 인턴은 낙서 모습 (사원부터 스케치)
         assertThat(ids(next.cards())).containsExactly("blade", "hold", won.offer().get(1).id());
         assertThat(next.nextAt()).isEqualTo(ms(now().plusHours(2)));
         assertThat(next.quests()).filteredOn(q -> List.of("first", "sketch", "adult", "perfect").contains(q.id())).allMatch(q -> q.value() == q.goal());

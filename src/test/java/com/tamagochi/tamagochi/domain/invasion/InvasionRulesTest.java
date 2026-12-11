@@ -141,16 +141,17 @@ class InvasionRulesTest {
     @Test
     @DisplayName("악당: 지켜 낼수록 직급 · 기본 숫자 · 카드 수 · 모습이 오른다. 부서마다 제 카드를 들고 쓰는 때가 다르다")
     void foe() {
-        // 하루에 한 명, 부서 차례로 (수거부 > 영업부 > 연구소 순으로 세진다): 수거부 인턴 … 이사, 영업부 인턴 … 이사, 연구소 인턴 … 이사, 22번째에 사장
-        assertThat(List.of(0, 1, 3, 6, 7, 13, 14, 20, 21, 30).stream().map(RULES::rank).toList())
-                .containsExactly("인턴", "사원", "과장", "이사", "인턴", "이사", "인턴", "이사", "사장", "사장");
-        assertThat(List.of(0, 6, 7, 13, 14, 20, 21).stream().map(w -> RULES.dept(7L, 0, w).id()).toList())
-                .containsExactly("pickup", "pickup", "sales", "sales", "lab", "lab", "lab");
+        // 하루에 한 명, 직급 차례로 부서 셋이 한 번씩 (12/11 주인): 수거부 · 영업부 · 연구소 인턴, 사원 셋 … 이사 셋, 22번째에 사장
+        assertThat(List.of(0, 1, 2, 3, 5, 9, 18, 20, 21, 30).stream().map(RULES::rank).toList())
+                .containsExactly("인턴", "인턴", "인턴", "사원", "사원", "과장", "이사", "이사", "사장", "사장");
+        assertThat(List.of(0, 1, 2, 3, 4, 5, 20, 21).stream().map(w -> RULES.dept(7L, 0, w).id()).toList())
+                .containsExactly("pickup", "sales", "lab", "pickup", "sales", "lab", "lab", "lab");
         assertThat(RULES.bossAt()).isEqualTo(21);
         assertThat(RULES.isBoss(20)).isFalse();
         assertThat(RULES.isBoss(21)).isTrue();
-        assertThat(RULES.foeBase(7)).isGreaterThan(RULES.foeBase(3));   // 영업부 인턴이 수거부 과장보다 세다
-        assertThat(List.of(0, 1, 2, 3, 7, 8, 10, 21).stream().map(RULES::foeStage).toList()).containsExactly(0, 1, 1, 2, 0, 1, 2, 2);
+        assertThat(RULES.foeBase(3)).isGreaterThan(RULES.foeBase(2));   // 밤마다 세진다 (사원이 앞의 인턴보다)
+        // 모습은 직급으로: 인턴 셋 낙서 · 사원 · 대리 스케치 · 과장부터 완성작 (부서가 바뀌어도 낙서로 돌아가지 않는다)
+        assertThat(List.of(0, 2, 3, 8, 9, 20, 21).stream().map(RULES::foeStage).toList()).containsExactly(0, 0, 1, 1, 2, 2, 2);
         assertThat(RULES.fight(dept("sales"), 2, 9, FIRST, Map.of()).foeBase()).isEqualTo(26 + 90 + 12);   // 사장에서 멈추지 않고 계속, 갈수록 가파르게 세진다 (10 × 9 + 0.15 × 81)
         assertThat(List.of(0, 1, 10, 20, 30).stream().map(RULES::foeBase).toList()).containsExactly(26, 36, 141, 286, 461);
         for (Dept d : RULES.depts()) {
