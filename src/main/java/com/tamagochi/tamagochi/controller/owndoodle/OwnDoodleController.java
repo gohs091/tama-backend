@@ -29,6 +29,20 @@ public class OwnDoodleController {
         return ResponseEntity.ok(ownDoodleService.shelf(userIdentity.resolve(tossUserId)));
     }
 
+    /** 첫날 그려 둔 알 속 밑그림 (없으면 204). 기기를 바꿔도 알이 남게 앱이 되찾는다 */
+    @GetMapping("/{tossUserId}/egg")
+    public ResponseEntity<?> egg(@PathVariable String tossUserId) {
+        var e = ownDoodleService.egg(userIdentity.resolve(tossUserId));
+        return e == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(e);
+    }
+
+    /** 첫날 그린 알 속 밑그림을 맡긴다 (sketch: jpeg data URL · show: 도트 png data URL). 그림은 만들지 않는다 */
+    @PutMapping("/egg")
+    public ResponseEntity<?> keepEgg(@RequestBody OwnDoodleRequest r) {
+        ownDoodleService.keepEgg(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getShow());
+        return ResponseEntity.ok().build();
+    }
+
     /** 다 그린 끄적이의 세 단계 옆모습 (BABY · CHILD · ADULT → data URL). 앱이 데려올 때 기기에 넣는다 */
     @GetMapping("/{tossUserId}/{id}/images")
     public ResponseEntity<?> images(@PathVariable String tossUserId, @PathVariable String id) {

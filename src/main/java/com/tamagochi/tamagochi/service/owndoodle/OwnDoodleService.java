@@ -1,5 +1,6 @@
 package com.tamagochi.tamagochi.service.owndoodle;
 
+import com.tamagochi.tamagochi.domain.owndoodle.EggSketch;
 import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
@@ -102,6 +103,35 @@ public class OwnDoodleService {
         this.story = story;
     }
 
+    /** 첫날 그린 알 속 밑그림 보관 (12/11 주인: 기기를 바꿔도 알이 남게). 없으면(테스트) 보관하지 않는다 */
+    private com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggs;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useEggs(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggs) {
+        this.eggs = eggs;
+    }
+
+    static final int SHOW_MAX_CHARS = 2_000_000;
+
+    /** 첫날 그려 둔 알 속 밑그림 (없으면 null) */
+    @Transactional(readOnly = true)
+    public OwnDoodleViews.Egg egg(User user) {
+        if (eggs == null) return null;
+        return eggs.findByUserId(user.getId()).map(e -> new OwnDoodleViews.Egg(e.getSketch(), e.getShowImage())).orElse(null);
+    }
+
+    /** 첫날 그린 알 속 밑그림을 맡아 둔다 (다시 그리면 바꾼다). 그림은 만들지 않는다 */
+    @Transactional
+    public void keepEgg(User user, String sketch, String show) {
+        if (sketch == null || !sketch.startsWith("data:image/") || show == null || !show.startsWith("data:image/")) throw new CodedException("NO_SKETCH", "밑그림이 없어요.");
+        if (sketch.length() > SKETCH_MAX_CHARS || show.length() > SHOW_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "밑그림이 너무 커요.");
+        if (eggs == null) return;
+        LocalDateTime now = LocalDateTime.now(clock);
+        EggSketch e = eggs.findByUserId(user.getId()).orElse(null);
+        if (e == null) eggs.save(EggSketch.of(user.getId(), sketch, show, now));
+        else e.keep(sketch, show, now);
+    }
+
     /** 이 사람이 다음 한 마리에 내는 붉은 잉크 */
     private int priceFor(User user) {
         return story != null && story.freeDraw(user.getId()) ? 0 : price;
@@ -159,6 +189,7 @@ public class OwnDoodleService {
         doodles.save(d);
         // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
         if (cost > 0) pointService.useRedInk(user, cost, "own-doodle-" + d.getPublicId());
+        if (eggs != null) eggs.deleteByUserId(user.getId());   // 숨을 불어넣었다: 알이 깨어났다
         log.info("나만의 끄적이 - 값을 받음: user={}, doodle={}, 붉은 잉크 {}{}", user.getId(), d.getPublicId(), cost, cost == 0 ? " (쓰러진 스타팅이 남긴 알: 값 없음)" : "");
         paintAfterCommit(d.getPublicId());
         return view(d);

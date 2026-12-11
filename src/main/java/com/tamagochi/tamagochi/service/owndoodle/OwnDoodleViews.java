@@ -23,6 +23,9 @@ public final class OwnDoodleViews {
     /** price: 붉은 잉크 값 (쓰러진 스타팅이 남긴 알의 첫 그림이면 0). open: 지금 살 수 있다(그릴 준비가 됐다). doodles: 내가 그린 끄적이들 (새것부터). locked: 1부(사장을 이기기 전)라 아직 그릴 수 없다 */
     public record Shelf(int price, boolean open, List<Item> doodles, boolean locked) {}
 
+    /** 첫날 그린 알 속 아이의 밑그림 (sketch: 서버에 보낼 jpeg data URL · show: 화면에 보일 도트 png data URL) */
+    public record Egg(String sketch, String show) {}
+
     /**
      * 그릴 일감: 밑그림(sketchKey, 저장소가 꺼져 있으면 sketchData)과 아직 없는 그림 자리(missing).
      * have: 이미 그린 그림의 키 (다음 단계는 앞 단계의 그림을 보고 그린다). kind: 알아본 이름 (아직이면 null)

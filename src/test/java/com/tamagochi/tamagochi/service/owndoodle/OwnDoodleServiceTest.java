@@ -98,6 +98,27 @@ class OwnDoodleServiceTest {
     }
 
     @Test
+    @DisplayName("첫날 그린 알 속 밑그림: 맡기면 되찾을 수 있고(다시 맡기면 바뀐다), 이상한 그림은 거절, 숨을 불어넣으면(사면) 지운다")
+    void eggSketch() {
+        com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggs = mock(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository.class);
+        List<com.tamagochi.tamagochi.domain.owndoodle.EggSketch> rows = new ArrayList<>();
+        when(eggs.findByUserId(7L)).thenAnswer(inv -> rows.stream().findFirst());
+        when(eggs.save(any(com.tamagochi.tamagochi.domain.owndoodle.EggSketch.class))).thenAnswer(inv -> { rows.add(inv.getArgument(0)); return inv.getArgument(0); });
+        service.useEggs(eggs);
+        assertThat(service.egg(user)).isNull();
+        service.keepEgg(user, SKETCH, SKETCH);
+        assertThat(service.egg(user)).isEqualTo(new OwnDoodleViews.Egg(SKETCH, SKETCH));
+        String other = SKETCH.replace("png", "jpeg");
+        service.keepEgg(user, other, SKETCH);
+        assertThat(rows).hasSize(1);
+        assertThat(service.egg(user).sketch()).isEqualTo(other);
+        assertThatThrownBy(() -> service.keepEgg(user, "hello", SKETCH)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NO_SKETCH");
+        assertThatThrownBy(() -> service.keepEgg(user, SKETCH, null)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NO_SKETCH");
+        service.buy(user, SKETCH, "req-egg-1");
+        verify(eggs).deleteByUserId(7L);
+    }
+
+    @Test
     @DisplayName("값을 내면: 붉은 잉크를 한 번 받고, 밑그림을 올리고, 그리기를 시작한다. 같은 요청이 다시 와도 값을 또 받지 않는다")
     void buyOnce() {
         OwnDoodleViews.Item item = service.buy(user, SKETCH, "req-0001");
