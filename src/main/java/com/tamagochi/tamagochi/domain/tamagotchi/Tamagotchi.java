@@ -458,7 +458,8 @@ public class Tamagotchi {
      * 지금 단계의 그림은 늘 단계에 맞는 키에서 읽으니, 자랄 때 그림이 따라 바뀐다
      */
     public void adoptOwnDoodle(com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle d) {
-        if (!d.isReady()) throw new IllegalStateException("아직 그리는 중이에요.");
+        // 낙서 옆모습만 있으면 된다: 스케치 · 완성작은 자랄 때 그리고, 다 그리면 OwnDoodleService.painted 가 이 끄적이에도 적는다
+        if (!d.hatchable()) throw new IllegalStateException("아직 그리는 중이에요.");
         if (isDead()) throw new IllegalStateException("다마고치가 죽었어요.");
         if (this.evolutionStage != EvolutionStage.EGG) throw new IllegalStateException("알 상태가 아닙니다.");
         this.ownDoodleId = d.getPublicId();
@@ -908,6 +909,25 @@ public class Tamagotchi {
     @Getter(AccessLevel.NONE)
     private java.util.List<EvolutionTrace> evolutionTraces;
 
+    // 구간 끝을 넘겨 저절로 진화하기 직전에 묻는다 (다음 단계 → 진화해도 되나). DB 에 두지 않는다.
+    // 2026-12-12 주인: 진화에는 검은 잉크가 든다. 경험치를 주는 서비스가 끼워 두고(EvolutionInk.gate), 잉크가 모자라 false 면
+    // 진화하지 않고 레벨이 구간 끝에서 멈춘다 (경험치는 그대로 쌓인다). 끼워 두지 않으면(개발용 등) 예전처럼 그냥 진화한다
+    @Transient
+    @Getter(AccessLevel.NONE)
+    private java.util.function.Predicate<EvolutionStage> overdueGate;
+
+    public void gateOverdueEvolution(java.util.function.Predicate<EvolutionStage> gate) {
+        this.overdueGate = gate;
+    }
+
+    /** 구간 끝에서 다음 레벨로 넘어가면 저절로 진화하는데, 물어본 곳이 안 된다고 했다: 레벨을 여기서 멈춘다 */
+    private boolean holdsAtZoneEnd() {
+        int end = evolutionEndLevel();
+        if (this.overdueGate == null || end == 0 || isDead() || this.level < end) return false;
+        EvolutionStage next = EvolutionRules.next(this.evolutionStage);
+        return next != null && !this.overdueGate.test(next);
+    }
+
     /**
      * 진화 직전 값을 읽어 둔다. 읽기만 하고, 무슨 일이 있어도 진화를 막지 않도록 예외를 삼킨다.
      */
@@ -1143,11 +1163,15 @@ public class Tamagotchi {
         return this.level - before;
     }
 
-    /** 경험치를 더하고, 넘치면 레벨을 올린다. 진화 가능 구간 끝을 넘기면 저절로 다음 단계로 진화한다 */
+    /**
+     * 경험치를 더하고, 넘치면 레벨을 올린다. 진화 가능 구간 끝을 넘기면 저절로 다음 단계로 진화한다.
+     * 다만 끼워 둔 물음(gateOverdueEvolution)이 안 된다고 하면(진화 잉크가 모자라다) 구간 끝에서 레벨을 멈추고 경험치만 쌓는다
+     */
     public void addExp(int amount) {
         ensureLevel();
         this.exp = this.exp + Math.max(0, amount);
         while (this.exp >= expRequired(this.level)) {
+            if (holdsAtZoneEnd()) break;
             this.exp -= expRequired(this.level);
             this.level++;
             this.might = this.might + LevelRules.MIGHT_PER_LEVEL;

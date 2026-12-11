@@ -29,6 +29,27 @@ public final class EvolutionRules {
         return 1;
     }
 
+    // 진화에 드는 검은 잉크 (2026-12-12 주인: 진화 그림 값을 광고 수익이 내게). tamagotchi.evolve-ink.child · adult 가 서버가 켜질 때 넣는다 (EvolveInkConfig).
+    // 진화 판정(서비스)과 상태 응답(정적 DTO)이 같은 값을 쓰도록 정적으로 둔다 (Tamagotchi.freeHatchAfter 와 같은 방식)
+    private static volatile int childInk = 1500;
+    private static volatile int adultInk = 2000;
+
+    public static void setEvolveInk(int child, int adult) {
+        if (child < 0 || adult < 0) throw new IllegalArgumentException("진화 잉크 값이 올바르지 않습니다.");
+        childInk = child;
+        adultInk = adult;
+    }
+
+    /** next 단계로 진화하는 데 드는 검은 잉크. 스케치 · 완성작이 아니면(깨어나기 등) 0 */
+    public static int evolveInk(EvolutionStage next) {
+        if (next == null) return 0;
+        return switch (next) {
+            case CHILD -> childInk;
+            case ADULT -> adultInk;
+            case EGG, BABY -> 0;
+        };
+    }
+
     public static EvolutionStage next(EvolutionStage stage) {
         return switch (stage) {
             case EGG -> EvolutionStage.BABY;

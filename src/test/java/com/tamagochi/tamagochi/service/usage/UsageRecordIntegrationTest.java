@@ -83,6 +83,14 @@ class UsageRecordIntegrationTest {
     private String bearer;
     private User user;
 
+    @Autowired com.tamagochi.tamagochi.repository.point.PointWalletRepository walletRepository;
+
+    private void giveInk(int amount) {
+        com.tamagochi.tamagochi.domain.point.PointWallet wallet = walletRepository.findByUserId(user.getId()).orElseThrow();
+        wallet.charge(amount);
+        walletRepository.save(wallet);
+    }
+
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
@@ -91,6 +99,7 @@ class UsageRecordIntegrationTest {
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         tossUserId = "toss_usage_" + System.nanoTime();
         user = userService.createUser(tossUserId, "기록");
+        giveInk(100_000);   // 진화에는 검은 잉크가 든다 (EvolutionInk): 이 테스트는 기록만 본다
         bearer = "Bearer " + tokens.issue(tossUserId);
     }
 

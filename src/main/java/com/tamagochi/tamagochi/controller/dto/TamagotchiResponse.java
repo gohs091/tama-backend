@@ -47,7 +47,8 @@ public class TamagotchiResponse {
     private int pendingExp;        // 마지막 훈련으로 받을 수 있는 경험치 (광고를 보면 받는다)
     private int evolutionLevel;    // 이 레벨부터 진화할 수 있다. 0이면 진화할 수 없는 단계(알·완성작)
     private boolean inEvolutionZone; // 진화 가능 구간: 그려 둔 후보로 언제든 진화할 수 있다
-    private int evolutionEndLevel;   // 진화 가능 구간의 마지막 레벨. 이 레벨을 넘기면 저절로 진화한다. 0이면 진화할 수 없는 단계
+    private int evolutionEndLevel;   // 진화 가능 구간의 마지막 레벨. 이 레벨을 넘기면 저절로 진화한다(진화 잉크가 있을 때만. 모자라면 레벨이 여기서 멈춘다). 0이면 진화할 수 없는 단계
+    private Integer evolveInk;       // 다음 진화(스케치 · 완성작)에 드는 검은 잉크. 다음 진화가 없으면(알 · 완성작) null
     private int weightDg;          // 무게 (dg)
     private int might;             // 위력
     private int wins;              // 스파링 승
@@ -126,6 +127,7 @@ public class TamagotchiResponse {
                 .evolutionLevel(tamagotchi.evolutionLevel())
                 .inEvolutionZone(tamagotchi.isInEvolutionZone())
                 .evolutionEndLevel(tamagotchi.evolutionEndLevel())
+                .evolveInk(evolveInk(tamagotchi))
                 .weightDg(tamagotchi.weightDg())
                 .might(tamagotchi.might())
                 .wins(tamagotchi.wins())
@@ -146,5 +148,12 @@ public class TamagotchiResponse {
                 .goddessBlessing(tamagotchi.hasGoddessBlessing())
                 .blessingName(tamagotchi.hasGoddessBlessing() ? Tamagotchi.GODDESS_BLESSING_NAME : null)
                 .build();
+    }
+
+    /** 다음 진화에 드는 검은 잉크 (스케치 · 완성작으로 갈 때만. 아니면 null) */
+    private static Integer evolveInk(Tamagotchi t) {
+        var next = EvolutionRules.next(t.getEvolutionStage());
+        boolean grows = next == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.CHILD || next == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.ADULT;
+        return grows ? EvolutionRules.evolveInk(next) : null;
     }
 }

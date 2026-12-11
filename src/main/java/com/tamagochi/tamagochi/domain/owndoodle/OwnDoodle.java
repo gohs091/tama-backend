@@ -7,12 +7,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 값을 내고 그린 "나만의 끄적이" 한 마리의 그림 묶음 (2026-12-06 주인: 처음에 한 번 값을 내면 일반 진화 그림을 다 받아 두고, 그린 끄적이는 다시 쓸 수 있어야 한다).
  * 스타팅 끄적이(StarterCatalog)가 앱에 든 그림 묶음이라면, 이것은 그 사람만의 그림 묶음이다:
- * 밑그림 한 장에서 세 단계(낙서 · 스케치 · 완성작)의 옆모습 · 뒷모습 · 큰 그림을 한꺼번에 그려 S3 에 두고, 키만 여기에 적는다.
+ * 밑그림 한 장에서 세 단계(낙서 · 스케치 · 완성작)의 옆모습 · 뒷모습 · 큰 그림을 그려 S3 에 두고, 키만 여기에 적는다.
+ * 2026-12-12 부터는 한꺼번에 그리지 않는다: 깨어날 때 낙서 옆모습 한 장, 스케치 · 완성작이 될 때 그 단계의 세 장 (paintUpTo · grow).
  * 알이 이 묶음을 데려가면(Tamagotchi.adoptOwnDoodle) 진화할 때 그릴 것이 없다. 잡혀가거나 다른 끄적이를 키운 뒤에도 다시 데려올 수 있다.
  */
 @Entity
@@ -27,7 +29,7 @@ public class OwnDoodle {
 
     /** 값을 받았고 그리는 중 */
     public static final String PAINTING = "PAINTING";
-    /** 세 단계의 옆모습이 다 있다: 데려갈 수 있다 */
+    /** 지금까지 그릴 것(needed)을 다 그렸다: 데려갈 수 있다 */
     public static final String READY = "READY";
     /** 그리다 실패했다: 값을 다시 받지 않고 다시 그릴 수 있다 */
     public static final String FAILED = "FAILED";
@@ -115,6 +117,14 @@ public class OwnDoodle {
     @Column(name = "ready_at")
     private LocalDateTime readyAt;
 
+    /**
+     * 어느 단계까지 그리나 (2026-12-12 주인: 내 그림이 일찍 살아나야 한다. 그림 값은 진화의 검은 잉크가 낸다).
+     * 0: 낙서 옆모습만 · 1: 스케치 옆모습 · 뒷모습 · 큰 그림까지 · 2: 완성작까지. 키운 끄적이가 자랄 때 올린다 (grow).
+     * null 은 예전 끄적이: 아홉 장을 한꺼번에 그린다 (예전 그대로)
+     */
+    @Column(name = "paint_up_to")
+    private Integer paintUpTo;
+
     public static OwnDoodle bought(Long userId, String requestId, String faction, int paidRedInk, LocalDateTime now) {
         return bought(userId, requestId, faction, null, paidRedInk, now);
     }
@@ -131,6 +141,7 @@ public class OwnDoodle {
         d.paidRedInk = paidRedInk;
         d.attempts = 1;
         d.createdAt = now;
+        d.paintUpTo = 0;   // 처음에는 낙서 옆모습 한 장만 그린다
         return d;
     }
 
@@ -142,6 +153,11 @@ public class OwnDoodle {
 
     public boolean isReady() {
         return READY.equals(status);
+    }
+
+    /** 알에 데려올 수 있다: 낙서 옆모습이 있다 (뒤 단계는 자랄 때 그린다. 그리는 중 · 멈춘 것이어도 된다) */
+    public boolean hatchable() {
+        return babyKey != null;
     }
 
     /** 그림 한 장을 받아 둔다 (slot: SLOTS 가운데 하나). 그리다 만 것도 남겨서, 다시 그릴 때 이어 그린다 */
@@ -197,12 +213,41 @@ public class OwnDoodle {
         if (kind != null && !kind.isBlank()) this.kind = kind.length() > 40 ? kind.substring(0, 40) : kind;
     }
 
-    /** 아직 없는 그림 자리 (그릴 것) */
-    public List<String> missing() {
-        return SLOTS.stream().filter(s -> key(s) == null).toList();
+    /**
+     * 지금까지 있어야 하는 그림 자리. 낙서는 옆모습만 (뒷모습 · 큰 그림은 앱이 옆모습으로 대신한다),
+     * 스케치 · 완성작은 그 단계가 되면 옆모습 · 뒷모습 · 큰 그림. 예전 끄적이(paintUpTo 가 null)는 아홉 장 다
+     */
+    public List<String> needed() {
+        if (paintUpTo == null) return SLOTS;
+        List<String> out = new ArrayList<>(List.of("baby"));
+        for (int i = 1; i <= Math.min(paintUpTo, STAGES.size() - 1); i++) {
+            String stage = STAGES.get(i);
+            out.add(stage);
+            out.add(stage + "-back");
+            out.add(stage + "-thumb");
+        }
+        return out;
     }
 
-    /** 다 그렸다. 그림이 하나라도 빠졌으면 다 그린 것이 아니다 */
+    /** 아직 없는 그림 자리 (그릴 것) */
+    public List<String> missing() {
+        return needed().stream().filter(s -> key(s) == null).toList();
+    }
+
+    /**
+     * 키우는 끄적이가 stage 단계(0 낙서 · 1 스케치 · 2 완성작)가 됐다: 그 단계까지 그리게 한다. 내리지는 않는다. 예전 끄적이(null)는 그대로.
+     * 다 그려 둔(READY) 것에 새로 그릴 것이 생기면 다시 그리는 중(PAINTING)으로 돌리고 true (부른 쪽이 그리기를 시작한다).
+     * 그리는 중이면 그리는 쪽이 끝낼 때 남은 것을 이어 그리고(OwnDoodleService.finished), 멈춘(FAILED) 것은 다시 그리기로 이어 그린다
+     */
+    public boolean grow(int stage) {
+        if (paintUpTo == null || stage <= paintUpTo) return false;
+        this.paintUpTo = Math.min(stage, STAGES.size() - 1);
+        if (!isReady() || missing().isEmpty()) return false;
+        this.status = PAINTING;
+        return true;
+    }
+
+    /** 다 그렸다. 지금까지 그릴 것이 하나라도 빠졌으면 다 그린 것이 아니다 */
     public void ready(LocalDateTime now) {
         if (!missing().isEmpty()) throw new IllegalStateException("아직 없는 그림이 있어요: " + missing());
         this.status = READY;

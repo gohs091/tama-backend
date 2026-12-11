@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 나만의 끄적이: 보관함 · 값을 내고 그리기 · 다시 그리기 · 알에 데려오기.
  * tamagotchi.own-doodle.enabled 가 켜져 있을 때만 만들어진다 (아니면 404).
- * 거절: NOT_ENOUGH_RED_INK(붉은 잉크가 모자라다) · OWN_DOODLE_NOT_READY(지금은 그릴 수 없다 · 아직 그리는 중) · OWN_DOODLE_NOT_FOUND · OWN_DOODLE_STUCK(계속 실패)
+ * 거절: NO_EGG · EGG_NOT_YET · ALREADY_HATCHED(알 깨우기) · NOT_ENOUGH_RED_INK(붉은 잉크가 모자라다) · OWN_DOODLE_NOT_READY(지금은 그릴 수 없다 · 아직 그리는 중) · OWN_DOODLE_NOT_FOUND · OWN_DOODLE_STUCK(계속 실패)
  */
 @RestController
 @RequestMapping("/api/own-doodles")
@@ -43,7 +43,7 @@ public class OwnDoodleController {
         return ResponseEntity.ok().build();
     }
 
-    /** 다 그린 끄적이의 세 단계 옆모습 (BABY · CHILD · ADULT → data URL). 앱이 데려올 때 기기에 넣는다 */
+    /** 그려 둔 단계의 옆모습 (BABY · CHILD · ADULT → data URL, 아직 그리지 않은 단계는 빠진다). 앱이 데려올 때 기기에 넣는다 */
     @GetMapping("/{tossUserId}/{id}/images")
     public ResponseEntity<?> images(@PathVariable String tossUserId, @PathVariable String id) {
         return ResponseEntity.ok(ownDoodleService.sides(userIdentity.resolve(tossUserId), id));
@@ -59,6 +59,15 @@ public class OwnDoodleController {
     @PostMapping("/buy")
     public ResponseEntity<?> buy(@RequestBody OwnDoodleRequest r) {
         return ResponseEntity.ok(ownDoodleService.buy(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getRequestId(), r.getFaction(), r.getKind()));
+    }
+
+    /**
+     * 첫날 그려 둔 알을 깨운다: 그 밑그림으로 첫 나만의 끄적이를 값 없이 만든다 (requestId · via: morning | ad | ios · faction · kind).
+     * 돌려주는 모양은 buy 와 같다. 거절: NO_EGG(알이 없다) · EGG_NOT_YET(morning 인데 오늘 그렸다) · ALREADY_HATCHED(이미 한 마리가 있다) · BAD_VIA
+     */
+    @PostMapping("/hatch")
+    public ResponseEntity<?> hatch(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(ownDoodleService.hatch(userIdentity.resolve(r.getTossUserId()), r.getRequestId(), r.getVia(), r.getFaction(), r.getKind()));
     }
 
     /** 그리다 멈춘 끄적이를 값 없이 다시 그린다 */

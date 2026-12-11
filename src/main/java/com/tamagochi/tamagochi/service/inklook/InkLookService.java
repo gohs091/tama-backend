@@ -81,24 +81,11 @@ public class InkLookService {
         this.price = price;
     }
 
-    /** 이야기 (1부 동안 스타팅의 잉크 진화를 잠근다). 없으면(테스트) 잠그지 않는다 */
-    private com.tamagochi.tamagochi.service.invasion.StoryProgress story;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void useStory(com.tamagochi.tamagochi.service.invasion.StoryProgress story) {
-        this.story = story;
-    }
-
-    private boolean locked(User user, Tamagotchi pet) {
-        return story != null && pet != null && pet.isStarter() && !story.opened(user.getId());
-    }
-
     /** 지금 끄적이가 잉크를 발라 자랄 수 있나 · 값 · 있던 모습 · 입고 있는 모습 */
     @Transactional(readOnly = true)
     public InkLookViews.Offer offer(User user) {
         Tamagotchi pet = pets.findActiveByUserId(user.getId()).orElse(null);
-        // 1부(사장을 이기기 전)의 스타팅에게는 바를 자리를 내지 않는다: 앱은 묻지 않고 그대로 자란다
-        String stage = locked(user, pet) ? null : nextStage(pet), ink = pet == null ? null : inkOf(pet);
+        String stage = nextStage(pet), ink = pet == null ? null : inkOf(pet);
         InkLook have = stage == null || ink == null ? null : looks.findByUserIdAndOwnerKeyAndStageAndInkId(user.getId(), ownerKey(pet), stage, ink).orElse(null);
         Map<String, InkLookViews.Look> wearing = new LinkedHashMap<>();
         if (pet != null) {
@@ -118,7 +105,6 @@ public class InkLookService {
     @Transactional
     public InkLookViews.Look buy(User user) {
         Tamagotchi pet = pets.findActiveByUserId(user.getId()).orElseThrow(() -> new CodedException("INK_LOOK_NOT_NOW", "지금은 잉크를 바를 수 없어요."));
-        if (locked(user, pet)) throw new CodedException("STORY_LOCKED", "사장을 이기면 잉크를 바를 수 있어요.");
         String stage = nextStage(pet);
         if (stage == null) throw new CodedException("INK_LOOK_NOT_NOW", "지금은 잉크를 바를 수 없어요.");
         String ink = inkOf(pet);
@@ -139,7 +125,8 @@ public class InkLookService {
             base = starterRef(pet.getStarterId(), prev);
             kind = StarterCatalog.find(pet.getStarterId()).map(StarterCatalog.Starter::kind).orElse(null);
         } else {
-            OwnDoodle d = doodles.findByPublicId(pet.getOwnDoodleId()).filter(x -> x.getUserId().equals(user.getId()) && x.isReady())
+            // 나만의 끄적이는 자랄 때 그 단계를 그린다: 바탕(앞 단계 옆모습)이 아직 없으면(그리는 중) 바를 수 없다
+            OwnDoodle d = doodles.findByPublicId(pet.getOwnDoodleId()).filter(x -> x.getUserId().equals(user.getId()) && x.key(prev) != null)
                     .orElseThrow(() -> new CodedException("INK_LOOK_NOT_NOW", "끄적이의 그림을 찾지 못했어요."));
             origin = d.getSketchKey() != null ? d.getSketchKey() : d.key("baby");
             base = d.key(prev);

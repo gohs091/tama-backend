@@ -31,7 +31,7 @@ class TamagotchiServiceResetTest {
         repository = mock(TamagotchiRepository.class);
         pointService = mock(PointService.class);
         service = new TamagotchiService(repository, pointService, mock(TrainingSessionService.class), mock(com.tamagochi.tamagochi.service.spar.SparDropService.class), mock(PromotionService.class), mock(com.tamagochi.tamagochi.service.membership.PainterMembershipService.class), mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(com.tamagochi.tamagochi.service.tower.ExpeditionGuard.class), mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), mock(com.tamagochi.tamagochi.service.usage.UsageRecorder.class), mock(PetFormRecorder.class), mock(PetGrowRecorder.class), java.time.Clock.systemDefaultZone(),
-                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy());
+                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy(), new EvolutionInk(pointService, mock(org.springframework.beans.factory.ObjectProvider.class)));
         user = mock(User.class);
         when(user.getId()).thenReturn(1L);
     }

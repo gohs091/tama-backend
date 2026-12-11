@@ -54,7 +54,7 @@ class FreeHatchTest {
                 mock(com.tamagochi.tamagochi.service.farm.FarmService.class), mock(com.tamagochi.tamagochi.service.tower.ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.quest.StarterQuestService.class), mock(com.tamagochi.tamagochi.service.usage.UsageRecorder.class),
                 mock(PetFormRecorder.class), mock(PetGrowRecorder.class), clock,
-                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy());
+                mock(com.tamagochi.tamagochi.service.economy.DailyPlayService.class), com.tamagochi.tamagochi.domain.economy.EconomyRules.legacy(), new EvolutionInk(pointService, mock(org.springframework.beans.factory.ObjectProvider.class)));
         redrawService = new RedrawService(repository, clock, mock(com.tamagochi.tamagochi.service.tower.ExpeditionGuard.class),
                 mock(com.tamagochi.tamagochi.service.usage.UsageRecorder.class));
         user = mock(User.class);
@@ -83,6 +83,23 @@ class FreeHatchTest {
 
         verify(pointService, times(1)).useRedInk(user, Tamagotchi.HATCH_RED_INK, "hatch-" + pet.getPublicId());
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
+    }
+
+    @Test
+    @DisplayName("나만의 끄적이를 데려온 알은 첫 알이 아니고 24시간이 안 지났어도 붉은 잉크 없이 깨운다 (스타팅을 키우다 바꿔 데려온 경우)")
+    void ownDoodleEgg_hatchesFree() {
+        doThrow(new IllegalStateException("붉은 잉크가 부족합니다.")).when(pointService).useRedInk(any(), anyInt(), any());
+        com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle d = com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle.bought(1L, "req-0001", null, 0, now());
+        d.keep("baby", "public/pets/x/baby.png");
+        d.ready(now());
+        pet.adoptOwnDoodle(d);
+        assertThat(pet.hatchFree(now())).isTrue();
+
+        service.hatch(user, "k", true);
+
+        verify(pointService, never()).useRedInk(any(), anyInt(), any());
+        assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
+        assertThat(pet.getBabyImageKey()).isEqualTo("public/pets/x/baby.png");
     }
 
     @Test

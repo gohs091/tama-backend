@@ -24,4 +24,6 @@ public class OwnDoodleRequest {
     private Boolean replace;
     /** 알 맡기기: 화면에 보일 밑그림 (도트 png data URL). sketch 는 서버에 보낼 jpeg data URL */
     private String show;
+    /** 알 깨우기: morning(그린 다음 날 아침부터) · ad(광고를 보고 바로) · ios(광고 없이 바로) */
+    private String via;
 }

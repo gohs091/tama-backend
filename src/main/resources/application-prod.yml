@@ -23,6 +23,9 @@ tamagotchi:
     poop-interval-minutes: 360      # 똥이 1개 늘어나는 간격 (6시간: 2026-12-11 주인 "똥 때문에 죽는 건 줄이자")
     max-poop: 9                     # 이 개수 이상이면 사망 (완성작 전에만. 완성작은 여기서 더 늘지 않을 뿐이다). 6시간 × 9 = 54시간
     max-tick-gap-minutes: 5         # 틱 간격이 이보다 길면 서버 중단으로 보고 그 시간은 반영하지 않음
+  evolve-ink:                       # 진화에 드는 검은 잉크 (2026-12-12 주인: 진화 그림 값을 광고 수익이 낸다). 모자라면 진화하지 않고, 구간 끝에서 레벨이 멈춘다
+    child: ${EVOLVE_INK_CHILD:1500}   # 낙서 → 스케치
+    adult: ${EVOLVE_INK_ADULT:2000}   # 스케치 → 완성작
   auth:
     enabled: true                   # 운영은 로그인 토큰 필수
     token-secret: ${AUTH_TOKEN_SECRET:}   # 비우면 서버가 켜질 때마다 임시 키를 만든다 (재시작 시 앱이 자동 재로그인)

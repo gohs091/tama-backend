@@ -45,6 +45,7 @@ public class TamagotchiService {
     private final java.time.Clock clock; // 알이 된 시각 · 무료로 깨우기 판정은 서버 시계로 본다 (기기 시계를 믿지 않는다)
     private final com.tamagochi.tamagochi.service.economy.DailyPlayService dailyPlayService; // 하루 칸: 오늘 몇 판째 · 먹인 수 (daily_play)
     private final com.tamagochi.tamagochi.domain.economy.EconomyRules economyRules; // 스파링 포만감 · 파워 (economy.spar.*)
+    private final EvolutionInk evolutionInk; // 진화의 검은 잉크 · 나만의 끄적이가 자라면 그 단계 그림 그리기
 
     /**
      * 한 판만큼 회복: 고기·알약을 각각 최대 4개(+12)까지 한꺼번에 먹이고, 실제로 먹인 만큼만 잉크를 받는다(최대 40).
@@ -132,13 +133,20 @@ public class TamagotchiService {
         log.info("부화 - tamagotchi: {}{}", tamagotchi.getName(), waitedFree ? " (알이 된 지 오래돼 붉은 잉크 없이)" : "");
     }
 
-    /** 게이지가 가득 차고 컨디션 조건을 만족했을 때만 다음 단계로 진화시킨다. 판정은 서버가 한다. */
+    /**
+     * 진화 가능 구간이면 다음 단계로 진화시킨다. 판정은 서버가 한다.
+     * 검은 잉크(스케치 tamagotchi.evolve-ink.child · 완성작 .adult)를 받는다: 모자라면 NOT_ENOUGH_INK 로 거절하고 진화하지 않는다.
+     * 구간이 아니면 예전처럼 값을 받지 않고 거절한다
+     */
     @Transactional
     public Tamagotchi evolve(User user) {
         Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(user.getId())
                 .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
         EvolutionStage from = tamagotchi.getEvolutionStage();
+        EvolutionStage next = com.tamagochi.tamagochi.domain.tamagotchi.EvolutionRules.next(from);
+        if (tamagotchi.isInEvolutionZone() && next != null) evolutionInk.pay(user, tamagotchi, next);
         tamagotchi.evolveIfReady();
+        evolutionInk.grown(tamagotchi);
         usageRecorder.stageChanged(user.getId(), tamagotchi, from);
         petFormRecorder.record(user.getId(), tamagotchi);
         log.info("진화! {} -> {}", from, tamagotchi.getEvolutionStage());
@@ -221,7 +229,8 @@ public class TamagotchiService {
         };
 
         EvolutionStage from = tamagotchi.getEvolutionStage();
-        tamagotchi.evolve(next);
+        tamagotchi.evolve(next);   // 개발용: 잉크는 받지 않는다
+        evolutionInk.grown(tamagotchi);
         usageRecorder.stageChanged(user.getId(), tamagotchi, from);
         petFormRecorder.record(user.getId(), tamagotchi);
         log.info("[TEST] 강제 진화: {} -> {}", tamagotchi.getEvolutionStage(), next);
@@ -366,8 +375,10 @@ public class TamagotchiService {
 
         // 경험치는 바로 받고(이기면 보너스), 광고를 보면 기본 경험치만큼 더 받는다. 위력·무게도 바로 바뀐다
         int mightBefore = tamagotchi.might();
+        evolutionInk.gate(user, tamagotchi); // 구간 끝을 넘겨 저절로 진화하면 검은 잉크를 받는다 (모자라면 레벨이 구간 끝에서 멈춘다)
         Tamagotchi.TrainingGain gain = tamagotchi.train(taps, win);
         if (painter) tamagotchi.claimExp(); // 화가 회원: 광고 없이 경험치 2배 (광고로 받던 몫을 바로 받는다)
+        evolutionInk.grown(tamagotchi);
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore); // 구간 끝을 넘겨 저절로 진화했으면 사건 기록에 남긴다
         petFormRecorder.record(user.getId(), tamagotchi);
         petGrowRecorder.trained(user.getId(), tamagotchi);
@@ -414,7 +425,8 @@ public class TamagotchiService {
         Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(user.getId())
                 .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
         EvolutionStage stageBefore = tamagotchi.getEvolutionStage();
-        tamagotchi.addExp(tamagotchi.expToNext() - tamagotchi.exp());
+        tamagotchi.addExp(tamagotchi.expToNext() - tamagotchi.exp());   // 개발용: 구간 끝을 넘겨도 잉크는 받지 않는다
+        evolutionInk.grown(tamagotchi);
         usageRecorder.stageChanged(user.getId(), tamagotchi, stageBefore);
         petFormRecorder.record(user.getId(), tamagotchi);
         log.info("[TEST] 레벨 업: Lv.{}", tamagotchi.level());
