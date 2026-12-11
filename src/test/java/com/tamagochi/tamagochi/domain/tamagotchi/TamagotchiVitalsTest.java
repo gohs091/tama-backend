@@ -238,6 +238,24 @@ class TamagotchiVitalsTest {
         assertThat(p.isDead()).isTrue();
     }
 
+    // 2026-12-11 운영 응가 규칙: 6시간에 하나, 9개면 떠난다 (배고픔 · 파워 타이머는 이 시험에서 빼고 본다)
+    private static final VitalsRule PROD_POOP = new VitalsRule(8, 16, Duration.ofDays(365), 360, 9, Duration.ofDays(365));
+
+    @Test
+    @DisplayName("운영 응가: 6시간에 하나씩, 8개까지는 살아 있고 9개(54시간)가 되면 떠난다")
+    void prod_poop_every_six_hours_nine_leaves() {
+        Tamagotchi p = child(0, 100);
+        p.applyTime(T0, PROD_POOP);
+        p.applyTime(after(359), PROD_POOP);
+        assertThat(p.getPoopCount()).isZero();
+        p.applyTime(after(8 * 360), PROD_POOP);
+        assertThat(p.getPoopCount()).isEqualTo(8);
+        assertThat(p.isDead()).isFalse();
+        p.applyTime(after(9 * 360), PROD_POOP);
+        assertThat(p.getPoopCount()).isEqualTo(9);
+        assertThat(p.isDead()).isTrue();
+    }
+
     @Test
     @DisplayName("완성작은 포만감이 0인 채 사흘이 지나도 떠나지 않고, 배고픔 디버프만 받는다")
     void adult_starving_neverDies_onlyHungryDebuff() {
