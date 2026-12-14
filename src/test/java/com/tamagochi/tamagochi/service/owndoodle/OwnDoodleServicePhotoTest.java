@@ -208,6 +208,29 @@ class OwnDoodleServicePhotoTest {
         assertThat(drawn.getSketchData()).isEqualTo(PHOTO_BASE64);
     }
 
+    @Test
+    @DisplayName("예전 앱(출처 없음)이 같은 사진 알을 다시 맡기면 사진 알 그대로, 다른 그림을 맡기면 그린 알이 된다. 깨우면 사진은 저장소에 올라가지 않는다")
+    void keepAgainWithoutSource() {
+        service.keepEgg(user, PHOTO, PHOTO, "photo");
+        service.keepEgg(user, PHOTO, PHOTO, null);   // 같은 사진 · 출처 없음
+        assertThat(eggRows).singleElement().satisfies(e -> assertThat(e.isPhoto()).isTrue());
+        service.keepEgg(user, PHOTO, PHOTO);          // 출처를 받지 않는 예전 길
+        assertThat(eggRows.get(0).isPhoto()).isTrue();
+
+        service.hatch(user, "req-photo-01", "ios", null, null);
+        assertThat(saved.get(0).isPhoto()).isTrue();
+        assertThat(store.puts).doesNotContain("sketch");
+
+        saved.clear();
+        service.keepEgg(user, PHOTO, PHOTO, "photo");
+        String other = PHOTO.replace("png", "jpeg");  // 다른 그림
+        service.keepEgg(user, other, PHOTO, null);
+        assertThat(eggRows).singleElement().satisfies(e -> {
+            assertThat(e.isPhoto()).isFalse();
+            assertThat(e.getSketch()).isEqualTo(other);
+        });
+    }
+
     /** 무엇을 올렸는지 적어 두는 저장소 */
     private static final class CountingStore implements PetImageStore {
         final List<String> puts = new ArrayList<>();
