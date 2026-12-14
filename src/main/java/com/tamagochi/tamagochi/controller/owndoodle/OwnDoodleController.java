@@ -39,7 +39,7 @@ public class OwnDoodleController {
     /** 첫날 그린 알 속 밑그림을 맡긴다 (sketch: jpeg data URL · show: 도트 png data URL). 그림은 만들지 않는다 */
     @PutMapping("/egg")
     public ResponseEntity<?> keepEgg(@RequestBody OwnDoodleRequest r) {
-        ownDoodleService.keepEgg(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getShow());
+        ownDoodleService.keepEgg(userIdentity.resolve(r.getTossUserId()), r.getSketch(), r.getShow(), r.getSource());
         return ResponseEntity.ok().build();
     }
 
@@ -53,6 +53,15 @@ public class OwnDoodleController {
     @PostMapping("/read")
     public ResponseEntity<?> read(@RequestBody OwnDoodleRequest r) {
         return ResponseEntity.ok(ownDoodleService.read(userIdentity.resolve(r.getTossUserId()), r.getSketch()));
+    }
+
+    /**
+     * 고른 사진으로 끄적이를 만들 수 있는지 미리 본다 (sketch: 사진 base64 또는 data URL). 그림은 만들지 않는다.
+     * 답: ok · reject(person | no_subject | many_subjects | unsafe) · kind(읽은 이름). 괜찮으면 앱이 그 사진으로 알을 만든다 (PUT /egg 의 source: "photo")
+     */
+    @PostMapping("/photo-check")
+    public ResponseEntity<?> photoCheck(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(ownDoodleService.checkPhoto(userIdentity.resolve(r.getTossUserId()), r.getSketch()));
     }
 
     /** 값을 내고 밑그림에 숨을 불어넣는다 (sketch: 밑그림 base64, requestId: 앱이 만든 요청 id, kind: 확인 · 고친 이름) */

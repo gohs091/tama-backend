@@ -38,6 +38,29 @@ public class DoodleSubjectService {
             If you cannot tell what it is, use subject "an abstract shape" and kind "abstract".
             """;
 
+    /**
+     * 사진 읽기 (2026-12-14 시험 v1 그대로 — 주인이 v1 결과를 골랐다. 고치려면 나란히 뽑아 보이고 정한다).
+     * 사진에서 끄적이로 만들 주인공 하나를 고르고, 사람 · 주인공 없음 · 부적절은 여기서 거른다.
+     */
+    private static final String PHOTO_PROMPT = """
+            Look at this photo a player picked. Find the ONE main subject they most likely want turned into a small pet character: a pet animal, a plush toy or figure, a character drawn on paper, a single object, or a plant. Ignore the background, the floor, furniture, scenery and any hand that is holding the subject.
+            Respond with JSON only, no markdown:
+            {"ok": <true or false>,
+             "reject": "<empty when ok is true; otherwise exactly one of: person | no_subject | many_subjects | unsafe>",
+             "subject": "<short English noun phrase for the main subject, e.g. 'a tabby cat', 'a brown teddy bear', 'a red toy car', 'a crayon drawing of a dinosaur'>",
+             "kind": "<animal | creature | toy | object | plant | drawing | person>",
+             "living": <true when it should be redesigned as a creature with a body and a face of its own (animals, plush animals, figures, drawn characters); false when the thing itself should come alive (a car, a cup, a plant, a tool)>,
+             "subjectKo": "<the single most fitting short Korean noun, e.g. '고양이', '곰 인형', '자동차', '공룡'>",
+             "look": "<ONE sentence of at most 55 words that briefs an illustrator who will REDESIGN this subject as a tiny cute character: what it is; its body plan and which ears, limbs, tail or wings it has; the main color of each part and where its markings are (patches, stripes, socks, mask, muzzle, belly); any collar, ribbon or accessory it wears; and the one or two things that make THIS individual itself rather than a generic one>"}
+            Rules:
+            - reject "person" when the main subject is a real human or a human face or body (a selfie, a child, a group of people). A person only in the background, or a hand holding the subject, does not count.
+            - reject "no_subject" when there is no clear single thing to turn into a character (a landscape, a room, a document, a screenshot of text).
+            - reject "many_subjects" only when several equally prominent subjects make it impossible to choose; otherwise pick the most prominent or most centered one and describe only that one.
+            - reject "unsafe" for nudity, gore or hateful symbols.
+            - When the photo shows a drawing on paper or a screen, the subject is the character in the drawing, not the paper.
+            - Describe colors as they are on the subject, not as tinted by the room light.
+            """;
+
     private static final String FACING_PROMPT = """
             This is a small pixel-art character sprite. Which way is the character looking or heading, from the viewer's point of view?
             Answer with exactly one word: left, right or front.
@@ -96,6 +119,45 @@ public class DoodleSubjectService {
             log.warn("손그림 대상 분석 실패, 일반 프롬프트 사용: {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    /** 사진에서 주인공을 읽는다 (PhotoSubject). 모델을 부르지 못했거나 답을 읽지 못하면 빈 값: 부른 쪽이 "지금은 못 읽는다"로 다룬다 (거절과 다르다) */
+    public Optional<PhotoSubject> describePhoto(byte[] imageBytes, String mimeType) {
+        try {
+            String mime = mimeType != null && mimeType.contains("png") ? "image/png" : "image/jpeg";
+            String dataUrl = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(imageBytes);
+            Map<String, Object> body = Map.of(
+                    "model", visionModel,
+                    "response_format", Map.of("type", "json_object"),
+                    "messages", List.of(Map.of(
+                            "role", "user",
+                            "content", List.of(
+                                    Map.of("type", "text", "text", PHOTO_PROMPT),
+                                    Map.of("type", "image_url", "image_url", Map.of("url", dataUrl))))));
+            String json = openAiClient.post()
+                    .uri("/v1/chat/completions")
+                    .header("Authorization", "Bearer " + openAiApiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(30))
+                    .block();
+            return parsePhoto(json);
+        } catch (Exception e) {
+            log.warn("사진 읽기 실패: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    Optional<PhotoSubject> parsePhoto(String chatCompletionJson) throws Exception {
+        JsonNode root = objectMapper.readTree(chatCompletionJson);
+        String text = root.path("choices").path(0).path("message").path("content").asText("").trim();
+        if (text.startsWith("```")) {
+            text = text.replaceAll("(?s)```[a-z]*\\s*", "").replace("```", "").trim();
+        }
+        if (text.isBlank()) return Optional.empty();
+        return Optional.ofNullable(objectMapper.readValue(text, PhotoSubject.class));
     }
 
     /** 만들어진 캐릭터가 바라보는 쪽: "left" | "right" | "front". 실패하면 빈 값 */
