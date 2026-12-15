@@ -84,6 +84,10 @@ public class OwnDoodle {
     @Column(name = "sketch_data", columnDefinition = "LONGTEXT")
     private String sketchData;
 
+    /** 어디서 왔나: null 그린 밑그림 / "photo" 고른 사진 */
+    @Column(name = "source", length = 10)
+    private String source;
+
     @Column(name = "baby_key", length = 200)
     private String babyKey;
     @Column(name = "child_key", length = 200)
@@ -143,6 +147,25 @@ public class OwnDoodle {
         d.createdAt = now;
         d.paintUpTo = 0;   // 처음에는 낙서 옆모습 한 장만 그린다
         return d;
+    }
+
+    /**
+     * 사진으로 만든 끄적이: 사진은 저장소(공개 주소)에 올리지 않고 여기(sketch_data)에만 둔다. 낙서를 그리고 나면 지운다 (forgetPhoto).
+     * 그 뒤의 단계는 앞 단계의 그림을 보고 그린다 (2026-12-14)
+     */
+    public void keepPhoto(String data) {
+        this.sketchKey = null;
+        this.sketchData = data;
+        this.source = "photo";
+    }
+
+    /** 낙서를 다 그렸다: 원본 사진을 지운다 */
+    public void forgetPhoto() {
+        if (isPhoto()) this.sketchData = null;
+    }
+
+    public boolean isPhoto() {
+        return "photo".equals(source);
     }
 
     /** 밑그림을 둔다: S3 키, 또는(저장소가 꺼져 있으면) 그림 자체 */

@@ -18,6 +18,8 @@ public class OwnDoodleRequest {
     private String faction;
     /** 사기: 그린 사람이 확인 · 고친 이름 (읽어 보기의 답을 보고 정한 것. 없어도 된다) */
     private String kind;
+    /** 알 맡기기: 어디서 온 알인가 (없음 · "draw" 그렸다 / "photo" 사진을 골랐다) */
+    private String source;
     /** 다시 그리기 · 데려오기: 끄적이 id */
     private String id;
     /** 데려오기: 지금 키우는 끄적이와 헤어지고 바로 데려온다 (알이 아니어도 된다) */

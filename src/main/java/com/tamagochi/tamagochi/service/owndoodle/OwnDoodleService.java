@@ -115,13 +115,22 @@ public class OwnDoodleService {
     /** 첫날 그린 알 속 밑그림을 맡아 둔다 (다시 그리면 바꾼다). 그림은 만들지 않는다 */
     @Transactional
     public void keepEgg(User user, String sketch, String show) {
+        keepEgg(user, sketch, show, null);
+    }
+
+    /** source: null · "draw" 그린 밑그림 / "photo" 고른 사진 (2026-12-14: 사진으로도 알을 만든다. 깨울 때 사진용 길로 그린다) */
+    @Transactional
+    public void keepEgg(User user, String sketch, String show, String source) {
+        if (source != null && !"draw".equals(source) && !EggSketch.PHOTO.equals(source)) throw new CodedException("BAD_SOURCE", "알을 만든 길이 이상해요.");
         if (sketch == null || !sketch.startsWith("data:image/") || show == null || !show.startsWith("data:image/")) throw new CodedException("NO_SKETCH", "밑그림이 없어요.");
         if (sketch.length() > SKETCH_MAX_CHARS || show.length() > SHOW_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "밑그림이 너무 커요.");
         if (eggs == null) return;
         LocalDateTime now = LocalDateTime.now(clock);
         EggSketch e = eggs.findByUserId(user.getId()).orElse(null);
-        if (e == null) eggs.save(EggSketch.of(user.getId(), sketch, show, now));
-        else e.keep(sketch, show, now);
+        // 예전 앱은 출처를 보내지 않는다: 같은 사진을 다시 맡긴 것이면 사진 알로 둔다 (출처가 지워지면 사진이 낙서 길로 그려지고 공개 저장소에 올라간다)
+        if (source == null && e != null && e.isPhoto() && sketch.equals(e.getSketch())) source = EggSketch.PHOTO;
+        if (e == null) eggs.save(EggSketch.of(user.getId(), sketch, show, source, now));
+        else e.keep(sketch, show, source, now);
     }
 
     /** 이 사람이 다음 한 마리에 내는 붉은 잉크: 첫 한 마리는 값이 없다 */
@@ -139,10 +148,33 @@ public class OwnDoodleService {
         if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 그릴 수 없어요. 잠시 뒤에 다시 해 주세요.");
         PetImage sketch;
         try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
-        String day = user.getId() + ":" + java.time.LocalDate.now(clock);
-        if (reads.merge(day, 1, Integer::sum) > READS_PER_DAY) throw new CodedException("OWN_DOODLE_READ_LIMIT", "오늘은 더 읽어 볼 수 없어요. 이름을 직접 적어 주세요.");
-        if (reads.size() > 50_000) reads.keySet().removeIf(k -> !k.endsWith(":" + java.time.LocalDate.now(clock)));
+        countRead(user, "오늘은 더 읽어 볼 수 없어요. 이름을 직접 적어 주세요.");
         return new OwnDoodleViews.Read(painter.read(sketch));
+    }
+
+    /** 읽어 보기 한 번을 센다 (밑그림 읽기 · 사진 확인이 하루 몫을 같이 쓴다) */
+    private void countRead(User user, String over) {
+        String day = user.getId() + ":" + java.time.LocalDate.now(clock);
+        if (reads.merge(day, 1, Integer::sum) > READS_PER_DAY) throw new CodedException("OWN_DOODLE_READ_LIMIT", over);
+        if (reads.size() > 50_000) reads.keySet().removeIf(k -> !k.endsWith(":" + java.time.LocalDate.now(clock)));
+    }
+
+    /**
+     * 고른 사진으로 끄적이를 만들 수 있는지 미리 본다 (2026-12-14). 알을 만들기 전에 앱이 부른다: 사람이 주인공이거나 주인공이 없으면 여기서 돌려보낸다.
+     * 그림은 만들지 않는다 (글 모델만). photo: base64 또는 data URL. 하루 READS_PER_DAY 번까지 (밑그림 읽기와 같은 몫)
+     */
+    public OwnDoodleViews.PhotoCheck checkPhoto(User user, String photo) {
+        if (photo == null || photo.isBlank()) throw new CodedException("NO_SKETCH", "사진이 없어요.");
+        if (photo.length() > SKETCH_MAX_CHARS) throw new CodedException("SKETCH_TOO_BIG", "사진이 너무 커요.");
+        if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 만들 수 없어요. 잠시 뒤에 다시 해 주세요.");
+        PetImage image;
+        try { image = PetImage.fromBase64(photo.startsWith("data:") ? photo.substring(photo.indexOf(',') + 1) : photo); }
+        catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "사진을 읽지 못했어요."); }
+        countRead(user, "오늘은 사진을 더 볼 수 없어요. 내일 다시 해 주세요.");
+        com.tamagochi.tamagochi.service.character.PhotoSubject p = painter.readPhoto(image);
+        if (p == null) throw new CodedException("PHOTO_UNREADABLE", "사진을 읽지 못했어요. 잠시 뒤에 다시 해 주세요.");
+        log.info("나만의 끄적이 - 사진 확인: user={}, {}", user.getId(), p.usable() ? "괜찮음 (" + p.species() + ")" : "거절 " + p.rejectReason());
+        return new OwnDoodleViews.PhotoCheck(p.usable(), p.rejectReason(), p.usable() ? p.species() : null);
     }
 
     /**
@@ -169,7 +201,7 @@ public class OwnDoodleService {
         PetImage sketch = sketchOf(sketchBase64);
         int cost = priceFor(user);
         if (cost > 0 && pointService.getWallet(user).getRedInk() < cost) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
-        return create(user, sketch, sketchBase64, requestId, faction, kind, cost, cost == 0 ? "첫 한 마리: 값 없음" : "값을 받음");
+        return create(user, sketch, sketchBase64, requestId, faction, kind, cost, cost == 0 ? "첫 한 마리: 값 없음" : "값을 받음", false);
     }
 
     /** 알을 깨우는 길 (via): 다음 날 아침 · 광고를 보고 바로 · iOS(광고 없이 바로) */
@@ -194,7 +226,7 @@ public class OwnDoodleService {
         String raw = egg.getSketch();
         String base64 = raw.startsWith("data:") ? raw.substring(raw.indexOf(',') + 1) : raw;
         PetImage sketch = sketchOf(base64);
-        return create(user, sketch, base64, requestId, faction, kind, 0, "알이 깨어남 (" + via + ")");
+        return create(user, sketch, base64, requestId, faction, kind, 0, "알이 깨어남 (" + via + (egg.isPhoto() ? " · 사진" : "") + ")", egg.isPhoto());
     }
 
     /** 그리다 실패한 끄적이를 다시 그린다 (값은 다시 받지 않는다) */
@@ -261,7 +293,7 @@ public class OwnDoodleService {
         if (d == null || !OwnDoodle.PAINTING.equals(d.getStatus())) return java.util.Optional.empty();
         java.util.Map<String, String> have = new java.util.LinkedHashMap<>();
         for (String slot : OwnDoodle.SLOTS) if (d.key(slot) != null) have.put(slot, d.key(slot));
-        return java.util.Optional.of(new OwnDoodleViews.Job(d.getPublicId(), d.getUserId(), d.getSketchKey(), d.getSketchData(), d.missing(), have, d.getKind(), d.getFaction()));
+        return java.util.Optional.of(new OwnDoodleViews.Job(d.getPublicId(), d.getUserId(), d.getSketchKey(), d.getSketchData(), d.missing(), have, d.getKind(), d.getFaction(), d.isPhoto()));
     }
 
     /**
@@ -317,9 +349,22 @@ public class OwnDoodleService {
         log.info("나만의 끄적이 - 다 그림: doodle={}, 시도 {}번", publicId, d.getAttempts());
     }
 
+    /** 사진으로 낙서를 다 그렸다: 원본 사진을 지운다 (그 뒤의 단계는 앞 단계의 그림을 보고 그린다) */
+    @Transactional
+    public void forgetPhoto(String publicId) {
+        doodles.findByPublicId(publicId).ifPresent(OwnDoodle::forgetPhoto);
+    }
+
     @Transactional
     public void failed(String publicId, String reason) {
         doodles.findByPublicId(publicId).ifPresent(d -> {
+            // 사진을 거절했다(사람이 주인공 · 주인공 없음 · 부적절): 다시 그려도 같은 답이라 끄적이를 남기지 않는다.
+            // 남기면 "첫 한 마리"로 세어져 다음 알을 값 없이 깨우지 못한다. 앱은 보관함에서 사라진 것을 보고 다른 사진 · 그림을 고르게 한다
+            if (d.isPhoto() && reason != null && reason.startsWith(com.tamagochi.tamagochi.service.character.PhotoRejectedException.PREFIX)) {
+                log.warn("나만의 끄적이 - 사진 거절, 치움: doodle={}, user={}, 까닭: {}", publicId, d.getUserId(), reason);
+                doodles.delete(d);
+                return;
+            }
             d.failed(reason);
             log.warn("나만의 끄적이 - 그리다 멈춤: doodle={}, 남은 그림 {}, 까닭: {}", publicId, d.missing(), reason);
         });
@@ -341,9 +386,11 @@ public class OwnDoodleService {
     }
 
     /** 끄적이를 만들고 밑그림을 올리고, 값을 받고(cost 가 0 이면 안 받는다), 알을 지우고, 커밋 뒤에 낙서 옆모습을 그린다 */
-    private OwnDoodleViews.Item create(User user, PetImage sketch, String sketchBase64, String requestId, String faction, String kind, int cost, String why) {
+    private OwnDoodleViews.Item create(User user, PetImage sketch, String sketchBase64, String requestId, String faction, String kind, int cost, String why, boolean photo) {
         OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, cost, LocalDateTime.now(clock));
-        d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
+        // 사진은 저장소(공개 주소)에 올리지 않는다: 낙서를 그릴 때까지만 여기 두고, 그리고 나면 지운다 (forgetPhoto)
+        if (photo) d.keepPhoto(sketchBase64);
+        else d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);
         doodles.save(d);
         // 값은 끄적이 하나에 한 번만 (point_transaction 의 고유 키)
         if (cost > 0) pointService.useRedInk(user, cost, "own-doodle-" + d.getPublicId());

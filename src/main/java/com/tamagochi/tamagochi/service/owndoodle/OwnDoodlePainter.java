@@ -16,4 +16,9 @@ public interface OwnDoodlePainter {
 
     /** 밑그림을 무엇으로 읽었나 (한글 이름. 모르면 null). 결제 전 확인용: 그림을 만들지 않는다 */
     String read(com.tamagochi.tamagochi.service.storage.PetImage sketch);
+
+    /** 사진에서 주인공을 읽는다 (만들 수 있는지 · 이름). 지금 읽지 못하면 null. 그림을 만들지 않는다 */
+    default com.tamagochi.tamagochi.service.character.PhotoSubject readPhoto(com.tamagochi.tamagochi.service.storage.PetImage photo) {
+        return null;
+    }
 }

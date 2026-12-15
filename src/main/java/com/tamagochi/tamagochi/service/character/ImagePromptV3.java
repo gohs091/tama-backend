@@ -152,6 +152,51 @@ final class ImagePromptV3 {
                 "Single character centered, the whole thing visible, filling about 70% of the frame, transparent background, no ground, no shadow, no text, no other characters.";
     }
 
+    /**
+     * 사진 → 낙서 (2026-12-14 시험 v1 그대로 — 주인이 v1 결과를 골랐다). babyV6 와 뼈대가 같고 전제만 다르다:
+     * 손그림은 "그린 것을 그 자리에 그대로", 사진은 "주인공만 골라 아기 끄적이로 다시 디자인하고 배경 · 손 · 질감은 뺀다".
+     * 종이에 그린 그림을 찍은 사진도 이 길로 온다 (낙서 길로 보내면 종이의 해 · 하늘 · 바위가 끄적이 안에 그려졌다).
+     */
+    static String photoBaby(PhotoSubject p) {
+        String head = ImageGenerationService.PIXEL_STYLE +
+                "You are given three images. Images 1 and 2 are STYLE REFERENCES only: copy their pixel size, outline thickness, flat color shading " +
+                "and cute tamagotchi face and proportions, but do NOT copy their characters. " +
+                "Image 3 is a photo a player picked: " + p.subject().trim() + ". ";
+        if (!p.isLiving()) {
+            return head +
+                    "That thing itself is their pet. Bring it to life as a newborn: its owner must look at it and say \"that's mine!\". " +
+                    "Do NOT trace, filter or pixelate the photo. Redesign the thing from scratch as a simple cute character in the style of the references, with a handful of flat colors. " +
+                    "Keep what makes this particular thing itself: its overall shape, its main colors where they are, and its one or two most recognizable parts. " +
+                    "What it looks like: " + p.look().trim() + " " +
+                    "Simplify everything else: no photographic lighting, no reflections, no small print or logos. " +
+                    "Leave out everything that is not the thing: the background, the table, hands, text. " +
+                    "Render it as charming and lovely, with clear colors. It comes alive through a small simple face at its FRONT end, where the thing is heading: " +
+                    "the face is turned toward the RIGHT like the rest of it and is seen from the same angle as the rest of it " +
+                    "(seen from the side it is a profile, with one eye and the mouth at the very front). " +
+                    "Never a face that looks straight out at the viewer, and never a face pasted on its side or its top. " +
+                    "It stays a thing: no arms, no legs, no animal body, and no part the thing does not have. " +
+                    "VIEW: its front points toward the RIGHT side of the image. Keep a clear side angle (from the side, or from above) and only point its front to the right; " +
+                    "do not redraw it from a different angle. " +
+                    "Single character centered, the whole thing visible, filling about 70% of the frame, transparent background, no ground, no shadow, no text, no other characters.";
+        }
+        return head +
+                "Turn the main subject of that photo into their newborn pet character: its owner must look at it and say \"that's mine!\". " +
+                "Do NOT trace, filter or pixelate the photo. Redesign the subject from scratch as a simple cute baby character in the style of the references: " +
+                "a big head, a small body, a handful of flat colors. " +
+                "Keep what makes this individual itself: its main colors where they are on its body, its markings, the shape of its ears and tail, and any collar or accessory it wears. " +
+                "What it looks like: " + p.look().trim() + " " +
+                "Simplify everything else: no fur texture, no photographic lighting, no reflections. " +
+                "Leave out everything that is not the subject: the background, the floor, furniture, hands, other animals, text. " +
+                "Render it as charming and lovely: clear colors with two-tone markings (such as a lighter belly or muzzle), with a cute, friendly expression. " +
+                "VIEW: a three-quarter side view. Its face and body are clearly turned toward the RIGHT side of the image, looking to the right, like the reference sprites, " +
+                "no matter how it is posed or cropped in the photo. " +
+                "Do NOT draw a front view; the pose must not be left-right symmetrical. " +
+                "The face is this creature's own face as it really looks from that angle: its eyes, and its own mouth, beak, snout or muzzle, each where that creature has them. " +
+                "Never paste a separate front-facing face (two eyes and a smile) onto the side of the head. " +
+                "Draw its whole body even when the photo shows only part of it: it has the limbs, ears and tail that this kind of creature has, and none it does not have. It rests calmly. " +
+                "Single character centered, full body, filling about 70% of the frame, transparent background, no ground, no shadow, no text, no other characters.";
+    }
+
     // ================= 스케치 v6 (image.ink-style=v6) =================
     // 아기 그림에 부위를 덧붙이지 않는다. 글 모델이 "무엇으로 자랐는지" 한 줄(후보 3개)을 쓰고, 그 한 줄을
     // 스파링 상대를 그리던 프롬프트 뼈대로 그린다: 잘 다듬어진 샘플 두 장은 화풍 참고, 아기 그림은 같은 아이 참고, 색(투톤·포인트)은 맡긴다.

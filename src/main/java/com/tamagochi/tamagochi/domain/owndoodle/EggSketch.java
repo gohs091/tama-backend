@@ -38,16 +38,36 @@ public class EggSketch {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    /** 사진으로 만든 알 (sketch 가 사진이다). 그린 알은 null */
+    public static final String PHOTO = "photo";
+
+    /** 어디서 온 알인가: null · "draw" 그렸다 / "photo" 사진을 골랐다 (2026-12-14) */
+    @Column(name = "source", length = 10)
+    private String source;
+
     public static EggSketch of(Long userId, String sketch, String showImage, LocalDateTime now) {
+        return of(userId, sketch, showImage, null, now);
+    }
+
+    public static EggSketch of(Long userId, String sketch, String showImage, String source, LocalDateTime now) {
         EggSketch e = new EggSketch();
         e.userId = userId;
-        e.keep(sketch, showImage, now);
+        e.keep(sketch, showImage, source, now);
         return e;
     }
 
     public void keep(String sketch, String showImage, LocalDateTime now) {
+        keep(sketch, showImage, null, now);
+    }
+
+    public void keep(String sketch, String showImage, String source, LocalDateTime now) {
         this.sketch = sketch;
         this.showImage = showImage;
+        this.source = PHOTO.equals(source) ? PHOTO : null;
         this.updatedAt = now;
+    }
+
+    public boolean isPhoto() {
+        return PHOTO.equals(source);
     }
 }

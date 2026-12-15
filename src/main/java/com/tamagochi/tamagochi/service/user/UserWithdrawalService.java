@@ -60,6 +60,14 @@ public class UserWithdrawalService {
     private final PetImageStore petImageStore;
     private final Clock clock;
 
+    /** 알 속 밑그림 보관 (나만의 끄적이가 켜져 있을 때만 쓰이지만 표는 늘 있다). 테스트는 끼우지 않아도 된다 */
+    private com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggSketchRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useEggSketches(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggSketchRepository) {
+        this.eggSketchRepository = eggSketchRepository;
+    }
+
     /** 탈퇴 결과: 그림을 지운 끄적이 수(나만의 끄적이 · 잉크 모습 포함)와 S3 에서 지울 그림 묶음 수 */
     public record Result(int pets, int imageSets) {
     }
@@ -98,6 +106,7 @@ public class UserWithdrawalService {
 
         // 닉네임 기록 · 광장에 남은 것
         nicknameHistoryRepository.deleteByUserId(userId);
+        if (eggSketchRepository != null) eggSketchRepository.deleteByUserId(userId);   // 첫날 그린(또는 사진으로 만든) 알 속 밑그림
         plazaBlockRepository.deleteByUserIdOrBlockedUserId(userId, userId);
         plazaVisitRepository.deleteByUserId(userId);
         awayStateRepository.deleteByUserId(userId);   // 하루 이야기 (만난 끄적이들의 이름 · 그림 주소가 적혀 있다)

@@ -1145,6 +1145,31 @@ public class ImageGenerationService {
         return new OwnImage(needImage(solidBytes(g), "낙서"), g.species());
     }
 
+    /** 사진에서 주인공을 읽는다 (그림은 만들지 않는다). 지금 읽지 못하면 null */
+    public PhotoSubject ownPhotoRead(byte[] photo, String mime) {
+        if (doodleSubjectService == null) return null;
+        PhotoSubject p = doodleSubjectService.describePhoto(photo, mime).orElse(null);
+        log.info("사진 읽기 - {}", p == null ? "(읽지 못함)" : p.usable() ? p.subject() + " (" + p.kind() + ")" : "거절: " + p.rejectReason());
+        return p;
+    }
+
+    /**
+     * 사진 → 낙서 (2026-12-14): 사진의 주인공을 읽고, 화풍 참고 두 장 + 사진으로 낙서 옆모습 한 장을 그린다 (babyV6 와 같은 모델 · 같은 뒤처리).
+     * 사람이 주인공이거나 주인공이 없으면 PhotoRejectedException (그리지 않는다).
+     */
+    public OwnImage ownPhotoBaby(byte[] photo, String mime) {
+        PhotoSubject p = ownPhotoRead(photo, mime);
+        if (p == null) throw new IllegalStateException("사진을 읽지 못했어요.");
+        if (!p.usable()) throw new PhotoRejectedException(p.rejectReason());
+        log.info("사진 낙서 - subject: {}, 한 줄: {}", p.subject(), p.look());
+        String photoMime = mime != null && mime.contains("png") ? "image/png" : "image/jpeg";
+        MultipartBodyBuilder builder = new MultipartBodyBuilder();
+        addImagePart(builder, "image[]", styleRef("baby-style", 1), "image/png", "image1.png");
+        addImagePart(builder, "image[]", styleRef("baby-style", 2), "image/png", "image2.png");
+        addImagePart(builder, "image[]", photo, photoMime, photoMime.contains("png") ? "photo.png" : "photo.jpg");
+        return new OwnImage(needImage(binarizeAlpha(postOpenAiEdit(builder, ImagePromptV3.photoBaby(p), v5Model, v5Quality)), "낙서"), p.species());
+    }
+
     /** 낙서 → 스케치: 무엇으로 자랄지 한 줄을 디자인해서 새로 그린다 (v6) */
     public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction) {
         return ownChild(sketch, mime, baby, givenFaction, null);

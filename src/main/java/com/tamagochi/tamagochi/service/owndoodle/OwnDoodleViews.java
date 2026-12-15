@@ -17,6 +17,9 @@ public final class OwnDoodleViews {
      */
     public record Item(String id, String status, String kind, String sketch, List<Look> looks, int painted, int total, boolean canRetry) {}
 
+    /** 고른 사진으로 끄적이를 만들 수 있나. ok 가 false 면 reject: person(사람이 주인공) · no_subject · many_subjects · unsafe. kind: 읽은 이름 (한글, 모르면 null) */
+    public record PhotoCheck(boolean ok, String reject, String kind) {}
+
     /** 밑그림을 무엇으로 읽었나 (한글 이름. 못 알아보면 null) */
     public record Read(String kind) {}
 
@@ -30,5 +33,9 @@ public final class OwnDoodleViews {
      * 그릴 일감: 밑그림(sketchKey, 저장소가 꺼져 있으면 sketchData)과 아직 없는 그림 자리(missing).
      * have: 이미 그린 그림의 키 (다음 단계는 앞 단계의 그림을 보고 그린다). kind: 알아본 이름 (아직이면 null)
      */
-    public record Job(String publicId, Long userId, String sketchKey, String sketchData, List<String> missing, Map<String, String> have, String kind, String faction) {}
+    public record Job(String publicId, Long userId, String sketchKey, String sketchData, List<String> missing, Map<String, String> have, String kind, String faction, boolean photo) {
+        public Job(String publicId, Long userId, String sketchKey, String sketchData, List<String> missing, Map<String, String> have, String kind, String faction) {
+            this(publicId, userId, sketchKey, sketchData, missing, have, kind, faction, false);
+        }
+    }
 }

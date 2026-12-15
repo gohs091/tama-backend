@@ -67,6 +67,11 @@ public class ImageOwnDoodlePainter implements OwnDoodlePainter {
         return images.ownRead(sketch.bytes(), sketch.contentType());
     }
 
+    @Override
+    public com.tamagochi.tamagochi.service.character.PhotoSubject readPhoto(PetImage photo) {
+        return images.ownPhotoRead(photo.bytes(), photo.contentType());
+    }
+
     @Async("imageExecutor")
     @Override
     public void paint(String doodlePublicId) {
@@ -88,7 +93,9 @@ public class ImageOwnDoodlePainter implements OwnDoodlePainter {
     void paintNow(String id) {
         OwnDoodleViews.Job job = service.job(id).orElse(null);
         if (job == null) return;
-        PetImage sketch = job.sketchKey() != null ? fetched(job.sketchKey(), "밑그림") : PetImage.fromBase64(job.sketchData());
+        // 사진으로 만든 끄적이: 사진은 낙서를 그릴 때만 쓰고(그리고 나면 지운다), 그 뒤 단계의 "밑그림" 자리에는 앞 단계의 그림을 넣는다
+        PetImage sketch = job.photo() ? (job.sketchData() == null ? null : PetImage.fromBase64(job.sketchData()))
+                : job.sketchKey() != null ? fetched(job.sketchKey(), "밑그림") : PetImage.fromBase64(job.sketchData());
         Map<String, byte[]> sides = new HashMap<>();
         List<CompletableFuture<Void>> waiting = new ArrayList<>();
         for (String stage : OwnDoodle.STAGES) {
@@ -99,14 +106,19 @@ public class ImageOwnDoodlePainter implements OwnDoodlePainter {
                 // job.kind(): 그린 사람이 결제 전에 확인 · 고친 이름. 그림 분석이 그 말을 믿는다 (강아지를 거북이로 읽지 않게)
                 side = images.withOwnHint(job.kind(), () -> switch (stage) {
                     case "baby" -> {
-                        ImageGenerationService.OwnImage baby = images.ownBaby(sketch.bytes(), sketch.contentType(), job.faction());
+                        if (job.photo() && sketch == null) throw new IllegalStateException("사진이 없어요.");
+                        ImageGenerationService.OwnImage baby = job.photo() ? images.ownPhotoBaby(sketch.bytes(), sketch.contentType())
+                                : images.ownBaby(sketch.bytes(), sketch.contentType(), job.faction());
                         if (job.kind() == null) service.named(id, baby.kind());
                         yield baby.png();
                     }
-                    case "child" -> images.ownChild(sketch.bytes(), sketch.contentType(), sides.get("baby"), job.faction());
-                    default -> images.ownAdult(sketch.bytes(), sketch.contentType(), sides.get("child"));
+                    case "child" -> job.photo() ? images.ownChild(sides.get("baby"), "image/png", sides.get("baby"), job.faction())
+                            : images.ownChild(sketch.bytes(), sketch.contentType(), sides.get("baby"), job.faction());
+                    default -> job.photo() ? images.ownAdult(sides.get("child"), "image/png", sides.get("child"))
+                            : images.ownAdult(sketch.bytes(), sketch.contentType(), sides.get("child"));
                 });
                 keep(id, stage, side, images.ownFacing(side));
+                if (job.photo() && "baby".equals(stage)) service.forgetPhoto(id);   // 낙서를 올렸다: 원본 사진은 이제 필요 없다
             } else if (back || thumb || nextNeedsIt) {
                 side = fetched(job.have().get(stage), stage).bytes();   // 이미 그린 옆모습: 다음 단계 · 뒷모습 · 큰 그림의 참고로만 쓴다
             } else {
