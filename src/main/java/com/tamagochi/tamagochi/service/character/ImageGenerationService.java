@@ -1163,6 +1163,8 @@ public class ImageGenerationService {
     public PhotoSubject ownPhotoRead(byte[] photo, String mime) {
         if (doodleSubjectService == null) return null;
         PhotoSubject p = doodleSubjectService.describePhoto(photo, mime).orElse(null);
+        // 한 번 못 읽으면 한 번 더 (2026-12-16 운영: 고를 때는 읽힌 사진이 그릴 때 한 번 안 읽혀 알이 멈췄고, 다시 그리니 됐다)
+        if (p == null) p = doodleSubjectService.describePhoto(photo, mime).orElse(null);
         log.info("사진 읽기 - {}", p == null ? "(읽지 못함)" : p.usable() ? p.subject() + " (" + p.kind() + ")" : "거절: " + p.rejectReason());
         return p;
     }
