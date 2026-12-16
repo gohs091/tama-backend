@@ -13,9 +13,10 @@ public final class OwnDoodleViews {
 
     /**
      * 그린 끄적이 한 마리. status: PAINTING(그리는 중) · READY(데려갈 수 있다) · FAILED(그리다 멈췄다).
-     * looks: 낙서 · 스케치 · 완성작 (아직 자라지 않은 단계는 비어 있다). painted / total: 지금까지 그릴 것 가운데 그린 수(그리는 중의 진행). canRetry: 값 없이 다시 그릴 수 있다
+     * looks: 낙서 · 스케치 · 완성작 (아직 자라지 않은 단계는 비어 있다). painted / total: 지금까지 그릴 것 가운데 그린 수(그리는 중의 진행). canRetry: 값 없이 다시 그릴 수 있다.
+     * why: 그리다 멈춘 까닭 (FAILED 일 때만, 앞 120자. 2026-12-16: 운영에서 사진 알이 멈췄는데 까닭을 볼 길이 없었다 — 앱이 화면에 찍는다)
      */
-    public record Item(String id, String status, String kind, String sketch, List<Look> looks, int painted, int total, boolean canRetry) {}
+    public record Item(String id, String status, String kind, String sketch, List<Look> looks, int painted, int total, boolean canRetry, String why) {}
 
     /** 고른 사진으로 끄적이를 만들 수 있나. ok 가 false 면 reject: person(사람이 주인공) · no_subject · many_subjects · unsafe. kind: 읽은 이름 (한글, 모르면 null) */
     public record PhotoCheck(boolean ok, String reject, String kind) {}

@@ -431,7 +431,8 @@ public class OwnDoodleService {
                 .map(st -> new OwnDoodleViews.Look(url(d.key(st)), url(d.key(st + "-back")), url(d.key(st + "-thumb")), d.facing(st))).toList();
         int total = d.needed().size();
         return new OwnDoodleViews.Item(d.getPublicId(), d.getStatus(), d.getKind(), url(d.getSketchKey()), looks,
-                total - d.missing().size(), total, OwnDoodle.FAILED.equals(d.getStatus()) && d.getAttempts() < MAX_ATTEMPTS && !rejected(d));
+                total - d.missing().size(), total, OwnDoodle.FAILED.equals(d.getStatus()) && d.getAttempts() < MAX_ATTEMPTS && !rejected(d),
+                OwnDoodle.FAILED.equals(d.getStatus()) && d.getFailReason() != null ? d.getFailReason().substring(0, Math.min(120, d.getFailReason().length())) : null);
     }
 
     /** 부적절해서 거절된 끄적이 (다시 그려도 같은 답이다) */
