@@ -27,12 +27,12 @@ public class EggSketch {
 
     /** 서버에 보낼 밑그림 (data URL, jpeg) */
     @Lob
-    @Column(name = "sketch", nullable = false)
+    @Column(name = "sketch", nullable = false, columnDefinition = "LONGTEXT")   // 길이 없는 @Lob 은 MySQL 에서 tinytext(255바이트)가 된다 (12/16: 알 맡기기가 모두 실패했다)
     private String sketch;
 
     /** 화면에 보일 밑그림 (data URL, 도트 png) */
     @Lob
-    @Column(name = "show_image", nullable = false)
+    @Column(name = "show_image", nullable = false, columnDefinition = "LONGTEXT")
     private String showImage;
 
     @Column(name = "updated_at", nullable = false)
