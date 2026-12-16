@@ -528,7 +528,7 @@ public class ImageGenerationService {
             DoodleSubject saved = doodleOriginService.find(tossUserId).orElse(null);
             if (saved != null) return saved;
         }
-        DoodleSubject described = describeDoodle(imageBytes, mimeType);
+        DoodleSubject described = describeGrownDoodle(imageBytes, mimeType);
         if (described != null && !described.isAbstract()) saveOrigin(tossUserId, described);
         return described;
     }
@@ -815,6 +815,20 @@ public class ImageGenerationService {
     /** 나만의 끄적이: 그린 사람이 알려 준 이름. own* 가 그리는 동안만(그 스레드에서만) 들어 있다 */
     private final ThreadLocal<String> ownHint = new ThreadLocal<>();
 
+    /**
+     * 이미 태어난 끄적이의 밑그림을 다시 읽는다 (진화 · 잉크 모습 · 저장해 둔 정체가 없을 때).
+     * 부적절한 그림은 처음 만들 때(describeDoodle) 막는다. 여기서는 막지 않는다: 값을 받고 단계가 오른 뒤라, 막으면 그림 없는 끄적이가 남는다 (2026-12-16)
+     */
+    private DoodleSubject describeGrownDoodle(byte[] imageBytes, String mimeType) {
+        try {
+            return describeDoodle(imageBytes, mimeType);
+        } catch (PhotoRejectedException e) {
+            log.warn("손그림 분석 - 부적절로 읽었지만 이미 태어난 끄적이라 막지 않는다");
+            return null;
+        }
+    }
+
+    /** 밑그림을 읽는다. 부적절한 그림이면 PhotoRejectedException (처음 만들 때 · 결제 전 읽기에서 막는다) */
     private DoodleSubject describeDoodle(byte[] imageBytes, String mimeType) {
         if (doodleSubjectService == null) return null;
         String hint = ownHint.get();   // 나만의 끄적이를 그리는 중일 때만 있다. 평소에는 지금까지와 같은 호출이다
@@ -1178,7 +1192,7 @@ public class ImageGenerationService {
     /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기: InkLook. 없으면 null = 원래 모습) */
     public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction, String inkTheme) {
         String faction = givenFaction == null ? "" : givenFaction;
-        DoodleSubject subject = describeDoodle(sketch, mime);
+        DoodleSubject subject = describeGrownDoodle(sketch, mime);
         byte[] flat = SpriteBackdrop.flatten(baby);
         SketchDesignService.Source source = new SketchDesignService.Source(flat != null ? flat : baby, sketch, mime, subject, faction, inkTheme);
         String line = sketchDesignService.designOne(source).map(c -> c.path("line").asText("")).filter(s -> !s.isBlank())
@@ -1195,7 +1209,7 @@ public class ImageGenerationService {
 
     /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기: InkLook. 없으면 null = 원래 모습) */
     public byte[] ownAdult(byte[] sketch, String mime, byte[] child, String inkTheme) {
-        DoodleSubject subject = describeDoodle(sketch, mime);
+        DoodleSubject subject = describeGrownDoodle(sketch, mime);
         var design = finalDesignService.designOne(child, sketch, mime, subject == null ? null : subject.subject(), inkTheme)
                 .orElseThrow(() -> new IllegalStateException("완성작 디자인 실패"));
         log.info("나만의 끄적이 완성작{} - 후보: {} ({})", inkTheme == null ? "" : " (잉크)", design.path("nameKo").asText(), design.path("body").asText());

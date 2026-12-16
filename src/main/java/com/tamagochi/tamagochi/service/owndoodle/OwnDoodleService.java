@@ -366,7 +366,8 @@ public class OwnDoodleService {
             // 사진을 거절했다(사람이 주인공 · 주인공 없음 · 부적절): 다시 그려도 같은 답이라 끄적이를 남기지 않는다.
             // 남기면 "첫 한 마리"로 세어져 다음 알을 값 없이 깨우지 못한다. 앱은 보관함에서 사라진 것을 보고 다른 사진 · 그림을 고르게 한다
             // 그린 그림이 부적절해서 거절된 것도 같다 (12/16). 값을 낸 끄적이는 지우지 않는다: 멈춘 채로 남겨 문의를 받는다 (값을 돌려주는 길이 아직 없다)
-            if (d.getPaidRedInk() == 0 && reason != null && reason.startsWith(com.tamagochi.tamagochi.service.character.PhotoRejectedException.PREFIX)) {
+            // 낙서를 이미 그린 끄적이(데려가 키우는 중일 수 있다)는 지우지 않는다
+            if (d.getPaidRedInk() == 0 && d.key("baby") == null && reason != null && reason.startsWith(com.tamagochi.tamagochi.service.character.PhotoRejectedException.PREFIX)) {
                 log.warn("나만의 끄적이 - 거절, 치움: doodle={}, user={}, 사진 {}, 까닭: {}", publicId, d.getUserId(), d.isPhoto(), reason);
                 doodles.delete(d);
                 return;
