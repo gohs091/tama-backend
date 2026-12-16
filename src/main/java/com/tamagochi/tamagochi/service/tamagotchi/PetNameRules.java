@@ -18,6 +18,8 @@ public final class PetNameRules {
         if (s.codePointCount(0, s.length()) > MAX_LENGTH) throw new IllegalArgumentException("이름은 " + MAX_LENGTH + "글자까지 지을 수 있어요.");
         if (s.codePoints().anyMatch(c -> Character.isISOControl(c) || c == '<' || c == '>' || c == '​'))
             throw new IllegalArgumentException("이름에 쓸 수 없는 글자가 있어요.");
+        // 광장 · 겨루기에서 남에게 보인다: 광장 채팅과 같은 금칙어로 거른다 (2026-12-16)
+        if (com.tamagochi.tamagochi.service.plaza.ChatRules.banned(s)) throw new IllegalArgumentException("이 이름은 쓸 수 없어요. 다른 이름을 지어 주세요.");
         return s;
     }
 }

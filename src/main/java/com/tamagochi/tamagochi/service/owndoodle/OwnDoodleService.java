@@ -149,7 +149,11 @@ public class OwnDoodleService {
         PetImage sketch;
         try { sketch = PetImage.fromBase64(sketchBase64); } catch (RuntimeException e) { throw new CodedException("NO_SKETCH", "밑그림을 읽지 못했어요."); }
         countRead(user, "오늘은 더 읽어 볼 수 없어요. 이름을 직접 적어 주세요.");
-        return new OwnDoodleViews.Read(painter.read(sketch));
+        try {
+            return new OwnDoodleViews.Read(painter.read(sketch));
+        } catch (com.tamagochi.tamagochi.service.character.PhotoRejectedException e) {
+            throw new CodedException("DOODLE_REJECTED", "이 그림으로는 끄적이를 만들 수 없어요. 다른 그림을 그려 주세요.");
+        }
     }
 
     /** 읽어 보기 한 번을 센다 (밑그림 읽기 · 사진 확인이 하루 몫을 같이 쓴다) */
@@ -235,6 +239,7 @@ public class OwnDoodleService {
         OwnDoodle d = mine(user, publicId);
         if (!OwnDoodle.FAILED.equals(d.getStatus())) return view(d);
         if (d.getAttempts() >= MAX_ATTEMPTS) throw new CodedException("OWN_DOODLE_STUCK", "계속 실패하고 있어요. 문의해 주시면 바로 도와 드릴게요.");
+        if (rejected(d)) throw new CodedException("DOODLE_REJECTED", "이 그림으로는 끄적이를 만들 수 없어요. 문의해 주시면 도와 드릴게요.");
         if (!painter.ready()) throw new CodedException("OWN_DOODLE_NOT_READY", "지금은 그릴 수 없어요. 잠시 뒤에 다시 해 주세요.");
         d.retry();
         paintAfterCommit(d.getPublicId());
@@ -360,8 +365,10 @@ public class OwnDoodleService {
         doodles.findByPublicId(publicId).ifPresent(d -> {
             // 사진을 거절했다(사람이 주인공 · 주인공 없음 · 부적절): 다시 그려도 같은 답이라 끄적이를 남기지 않는다.
             // 남기면 "첫 한 마리"로 세어져 다음 알을 값 없이 깨우지 못한다. 앱은 보관함에서 사라진 것을 보고 다른 사진 · 그림을 고르게 한다
-            if (d.isPhoto() && reason != null && reason.startsWith(com.tamagochi.tamagochi.service.character.PhotoRejectedException.PREFIX)) {
-                log.warn("나만의 끄적이 - 사진 거절, 치움: doodle={}, user={}, 까닭: {}", publicId, d.getUserId(), reason);
+            // 그린 그림이 부적절해서 거절된 것도 같다 (12/16). 값을 낸 끄적이는 지우지 않는다: 멈춘 채로 남겨 문의를 받는다 (값을 돌려주는 길이 아직 없다)
+            // 낙서를 이미 그린 끄적이(데려가 키우는 중일 수 있다)는 지우지 않는다
+            if (d.getPaidRedInk() == 0 && d.key("baby") == null && reason != null && reason.startsWith(com.tamagochi.tamagochi.service.character.PhotoRejectedException.PREFIX)) {
+                log.warn("나만의 끄적이 - 거절, 치움: doodle={}, user={}, 사진 {}, 까닭: {}", publicId, d.getUserId(), d.isPhoto(), reason);
                 doodles.delete(d);
                 return;
             }
@@ -374,6 +381,8 @@ public class OwnDoodleService {
 
     private static void checkRequest(String requestId, String kind) {
         if (kind != null && kind.trim().length() > 20) throw new CodedException("BAD_KIND", "이름이 너무 길어요.");
+        // 그린 사람이 적은 이름은 그림을 읽는 글에 들어가고 끄적이의 종족으로 남는다: 금칙어는 받지 않는다 (2026-12-16)
+        if (kind != null && com.tamagochi.tamagochi.service.plaza.ChatRules.banned(kind)) throw new CodedException("BAD_KIND", "이 이름은 쓸 수 없어요.");
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,40}")) throw new CodedException("BAD_REQUEST_ID", "요청 id 가 이상해요.");
     }
 
@@ -422,7 +431,12 @@ public class OwnDoodleService {
                 .map(st -> new OwnDoodleViews.Look(url(d.key(st)), url(d.key(st + "-back")), url(d.key(st + "-thumb")), d.facing(st))).toList();
         int total = d.needed().size();
         return new OwnDoodleViews.Item(d.getPublicId(), d.getStatus(), d.getKind(), url(d.getSketchKey()), looks,
-                total - d.missing().size(), total, OwnDoodle.FAILED.equals(d.getStatus()) && d.getAttempts() < MAX_ATTEMPTS);
+                total - d.missing().size(), total, OwnDoodle.FAILED.equals(d.getStatus()) && d.getAttempts() < MAX_ATTEMPTS && !rejected(d));
+    }
+
+    /** 부적절해서 거절된 끄적이 (다시 그려도 같은 답이다) */
+    private static boolean rejected(OwnDoodle d) {
+        return d.getFailReason() != null && d.getFailReason().startsWith(com.tamagochi.tamagochi.service.character.PhotoRejectedException.PREFIX);
     }
 
     private String url(String key) {

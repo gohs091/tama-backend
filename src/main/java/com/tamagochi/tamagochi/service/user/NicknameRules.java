@@ -82,6 +82,8 @@ public final class NicknameRules {
         String lower = s.toLowerCase(Locale.ROOT).replace(" ", "");
         if (RESERVED.stream().anyMatch(r -> lower.contains(r.toLowerCase(Locale.ROOT))))
             throw new IllegalArgumentException("운영자로 오해할 수 있는 이름은 쓸 수 없어요.");
+        // 광장 이름표 · 겨루기 · 리그에서 남에게 보인다: 광장 채팅과 같은 금칙어로 거른다 (2026-12-16)
+        if (com.tamagochi.tamagochi.service.plaza.ChatRules.banned(s)) throw new IllegalArgumentException("이 닉네임은 쓸 수 없어요. 다른 닉네임을 써 주세요.");
         return s;
     }
 }

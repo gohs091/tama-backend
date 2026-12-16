@@ -174,12 +174,13 @@ class OwnDoodleServicePhotoTest {
     }
 
     @Test
-    @DisplayName("(바) 사진이 아닌 끄적이 · 사진 거절이 아닌 까닭은 전처럼 FAILED 로 남는다 (다시 그릴 수 있다)")
+    @DisplayName("(바) 거절이 아닌 까닭(읽지 못함 등)은 전처럼 FAILED 로 남고 다시 그릴 수 있다 (12/16: 값 없는 끄적이의 거절은 그림이든 사진이든 치운다 — OwnDoodleServiceUnsafeTest)")
     void otherFailuresStay() {
         service.keepEgg(user, PHOTO, PHOTO);
         String drawn = service.hatch(user, "req-draw-001", "ios", null, null).id();
-        service.failed(drawn, PhotoRejectedException.PREFIX + "person");   // 그린 끄적이에 이 머리가 와도 치우지 않는다
+        service.failed(drawn, "OpenAI 응답 없음");
         assertThat(saved).singleElement().satisfies(d -> assertThat(d.getStatus()).isEqualTo(OwnDoodle.FAILED));
+        assertThat(service.shelf(user).doodles().get(0).canRetry()).isTrue();
 
         saved.clear();
         service.keepEgg(user, PHOTO, PHOTO, "photo");

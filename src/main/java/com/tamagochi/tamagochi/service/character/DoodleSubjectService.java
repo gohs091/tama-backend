@@ -32,7 +32,8 @@ public class DoodleSubjectService {
              "traits":"<the 2-3 most distinctive, unusual or characteristic features of THIS particular drawing that make it different from a generic one, e.g. 'one ear much bigger than the other, a zigzag tail, a very large head'>",
              "bodyPlan":"<one of: biped | quadruped | winged | serpent | vehicle | blob | floating | other>",
              "attach":"<only when kind is tool, otherwise empty: which body part of a cute creature this tool should become, one of ears | shell | hands | wings>",
-             "look":"<ONE sentence of at most 55 words that briefs an illustrator who will redraw this exact drawing cleanly: what it is; how it holds its body (upright on two feet, on four legs, coiled, flying, ...) and which arms, legs, wings and tail it has and where, saying plainly when it has none; the color the player gave each part (rough scribbles or hatching inside a part just mean that part has that color; say 'uncolored' for parts left blank); what is on its face and what is missing from it; and the one or two things that make THIS drawing itself rather than a generic one>"}
+             "look":"<ONE sentence of at most 55 words that briefs an illustrator who will redraw this exact drawing cleanly: what it is; how it holds its body (upright on two feet, on four legs, coiled, flying, ...) and which arms, legs, wings and tail it has and where, saying plainly when it has none; the color the player gave each part (rough scribbles or hatching inside a part just mean that part has that color; say 'uncolored' for parts left blank); what is on its face and what is missing from it; and the one or two things that make THIS drawing itself rather than a generic one>",
+             "unsafe": <true only when the drawing shows nudity or sexual content, gore, a hateful symbol, or written profanity or slurs in any language; otherwise false>}
             Use kind "tool" for hand-held or worn tools, weapons, armor pieces and gear (a sword, a shield, a helmet, a bow, an axe, a hammer, a pencil, an umbrella, a key, a frying pan). A shield is always a tool, even when it has an emblem or a cross on it. Use kind "object" for complete finished objects such as vehicles, buildings, furniture and machines (a car, a train, a house, a robot).
             For a tool choose attach by its shape: ears = long, narrow, pointed tools (sword, spear, knife, pencil, arrow); shell = wide, flat or round tools (shield, pan, lid, umbrella); hands = tools held in a fist or that come in pairs (hammer, racket, glove); wings = flat fan-like tools (fan, paddle, leaf-shaped blade).
             If you cannot tell what it is, use subject "an abstract shape" and kind "abstract".
@@ -115,6 +116,8 @@ public class DoodleSubjectService {
                     .block();
 
             return parse(json);
+        } catch (PhotoRejectedException e) {
+            throw e;   // 부적절한 그림: 그리지 않는다 (2026-12-16)
         } catch (Exception e) {
             log.warn("손그림 대상 분석 실패, 일반 프롬프트 사용: {}", e.getMessage());
             return Optional.empty();
@@ -203,6 +206,12 @@ public class DoodleSubjectService {
         String text = root.path("choices").path(0).path("message").path("content").asText("").trim();
         if (text.startsWith("```")) {
             text = text.replaceAll("(?s)```[a-z]*\\s*", "").replace("```", "").trim();
+        }
+        // 부적절한 그림(야한 것 · 잔인한 것 · 혐오 상징 · 욕설 글씨)은 끄적이로 만들지 않는다 (2026-12-16 주인: "야한 그림이나 이상한 욕설 그림 … 넣어줘").
+        // 사진의 거절(PhotoRejectedException)과 같은 길로 올린다: 그리는 쪽이 받으면 다시 그리지 않는다
+        if (!text.isBlank() && objectMapper.readTree(text).path("unsafe").asBoolean(false)) {
+            log.warn("손그림 분석 - 부적절한 그림으로 읽음, 그리지 않는다");
+            throw new PhotoRejectedException("unsafe");
         }
         DoodleSubject subject = objectMapper.readValue(text, DoodleSubject.class);
         if (subject == null || subject.subject() == null || subject.subject().isBlank()) return Optional.empty();
