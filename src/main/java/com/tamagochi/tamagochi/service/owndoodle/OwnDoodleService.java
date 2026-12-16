@@ -381,6 +381,8 @@ public class OwnDoodleService {
 
     private static void checkRequest(String requestId, String kind) {
         if (kind != null && kind.trim().length() > 20) throw new CodedException("BAD_KIND", "이름이 너무 길어요.");
+        // 그린 사람이 적은 이름은 그림을 읽는 글에 들어가고 끄적이의 종족으로 남는다: 금칙어는 받지 않는다 (2026-12-16)
+        if (kind != null && com.tamagochi.tamagochi.service.plaza.ChatRules.banned(kind)) throw new CodedException("BAD_KIND", "이 이름은 쓸 수 없어요.");
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{8,40}")) throw new CodedException("BAD_REQUEST_ID", "요청 id 가 이상해요.");
     }
 
