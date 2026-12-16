@@ -103,6 +103,23 @@ class OwnDoodleServiceUnsafeTest {
     }
 
     @Test
+    @DisplayName("값 없이 만든 끄적이라도 낙서를 이미 그렸으면(데려가 키우는 중일 수 있다) 거절 머리로 실패해도 행을 지우지 않는다")
+    void freeWithBabyStays() {
+        service.keepEgg(user, SKETCH, SKETCH);
+        String id = service.hatch(user, "req-hatch-03", "ios", null, null).id();
+        OwnDoodle d = saved.stream().filter(x -> x.getPublicId().equals(id)).findFirst().orElseThrow();
+        assertThat(d.getPaidRedInk()).isZero();
+        d.keep("baby", "own/" + id + "/baby.png");
+
+        service.failed(id, UNSAFE);
+
+        assertThat(saved).contains(d);
+        assertThat(d.getStatus()).isEqualTo(OwnDoodle.FAILED);
+        assertThat(d.key("baby")).isNotNull();
+        assertThat(service.shelf(user).doodles()).extracting(OwnDoodleViews.Item::id).contains(id);
+    }
+
+    @Test
     @DisplayName("값을 낸 끄적이는 거절돼도 지우지 않는다: FAILED 로 남고 canRetry 는 false, 다시 그리기는 DOODLE_REJECTED")
     void paidRejectedStaysWithoutRetry() {
         OwnDoodle d = paidOne();
