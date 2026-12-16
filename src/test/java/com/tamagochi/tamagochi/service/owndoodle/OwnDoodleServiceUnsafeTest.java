@@ -151,6 +151,24 @@ class OwnDoodleServiceUnsafeTest {
         assertThat(service.read(user, SKETCH_BASE64).kind()).isEqualTo("거북이");
     }
 
+    @Test
+    @DisplayName("그린 사람이 적은 이름(kind)에 금칙어가 있으면 buy · hatch 모두 BAD_KIND, 아무것도 만들지 않는다")
+    void bannedKind() {
+        saved.add(OwnDoodle.bought(7L, "req-old-0001", null, 0, NOW));
+        assertThatThrownBy(() -> service.buy(user, SKETCH_BASE64, "req-kind-001", null, "씨1발놈"))
+                .isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "BAD_KIND");
+        assertThat(saved).hasSize(1);
+        assertThat(service.buy(user, SKETCH_BASE64, "req-kind-002", null, "우리집 초코").status()).isEqualTo("PAINTING");
+
+        saved.clear();
+        service.keepEgg(user, SKETCH, SKETCH);
+        assertThatThrownBy(() -> service.hatch(user, "req-hatch-k1", "ios", null, "시 발"))
+                .isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "BAD_KIND");
+        assertThat(saved).isEmpty();
+        assertThat(eggRows).hasSize(1);
+        assertThat(service.hatch(user, "req-hatch-k2", "ios", null, "콩이").status()).isEqualTo("PAINTING");
+    }
+
     private static final class Painter implements OwnDoodlePainter {
         boolean reject;
         final List<String> asked = new ArrayList<>();
