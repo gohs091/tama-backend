@@ -123,7 +123,8 @@ public class TamagotchiService {
         LocalDateTime now = LocalDateTime.now(clock);
         tamagotchi.markLegacyEggIfMissing(now); // 알이 된 시각이 없는 알 = 배포 전부터 알이던 끄적이: 이미 기다린 것으로 보고 이번은 무료
         boolean waitedFree = tamagotchi.hatchFreeByWait(now);
-        if (paysRedInk && !tamagotchi.hatchFree(now)) {
+        // 스토어판(유료 앱) 사용자에게는 받지 않는다: 붉은 잉크가 없는 앱이다
+        if (paysRedInk && !com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user) && !tamagotchi.hatchFree(now)) {
             // 알마다 한 번: 끄적이 ID 는 새 알마다 새로 받는다. 모자라면 여기서 던져 깨우지 않는다
             pointService.useRedInk(user, Tamagotchi.HATCH_RED_INK, "hatch-" + tamagotchi.getPublicId());
         }

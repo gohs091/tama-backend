@@ -133,8 +133,9 @@ public class OwnDoodleService {
         else e.keep(sketch, show, source, now);
     }
 
-    /** 이 사람이 다음 한 마리에 내는 붉은 잉크: 첫 한 마리는 값이 없다 */
+    /** 이 사람이 다음 한 마리에 내는 붉은 잉크: 첫 한 마리는 값이 없다. 스토어판(유료 앱)은 늘 값이 없고 마릿수에 상한이 있다 (create) */
     private int priceFor(User user) {
+        if (com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user)) return 0;
         return doodles.countByUserId(user.getId()) == 0 ? 0 : price;
     }
 
@@ -419,6 +420,11 @@ public class OwnDoodleService {
 
     /** 끄적이를 만들고 밑그림을 올리고, 값을 받고(cost 가 0 이면 안 받는다), 알을 지우고, 커밋 뒤에 낙서 옆모습을 그린다 */
     private OwnDoodleViews.Item create(User user, PetImage sketch, String sketchBase64, String requestId, String faction, String kind, int cost, String why, boolean photo) {
+        // 스토어판: 앱 값 안에 들어 있는 마릿수까지만 (그림 값이 앱 값을 넘지 않게). 알을 깨우는 길 · 사는 길 모두 여기를 지난다
+        if (com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user)
+                && doodles.countByUserId(user.getId()) >= com.tamagochi.tamagochi.domain.auth.StoreUsers.DOODLE_CAP) {
+            throw new CodedException("OWN_DOODLE_LIMIT", "끄적이는 " + com.tamagochi.tamagochi.domain.auth.StoreUsers.DOODLE_CAP + "마리까지 만들 수 있어요.");
+        }
         OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, cost, LocalDateTime.now(clock));
         // 사진은 저장소(공개 주소)에 올리지 않는다: 낙서를 그릴 때까지만 여기 두고, 그리고 나면 지운다 (forgetPhoto)
         if (photo) d.keepPhoto(sketchBase64);
