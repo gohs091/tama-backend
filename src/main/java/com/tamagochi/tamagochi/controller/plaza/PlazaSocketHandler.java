@@ -65,6 +65,8 @@ public class PlazaSocketHandler extends TextWebSocketHandler {
         if (pet == null || pet.isDead()) { reject(peer, "끄적이를 먼저 그려 주세요"); return; }
         // 알도 광장에 들어올 수 있다 (초대받은 새 유저가 구경하게). 알은 구경만 한다: 밀어내기 참가·기술은 PlazaService가 막는다
         if (pet.isAdventuring()) { reject(peer, "끄적이가 모험 중이라 광장에 갈 수 없어요"); return; }
+        // 사람이 만든 끄적이의 낙서 단계는 광장에 나가지 않는다 (Tamagotchi.notYetShown). 앱도 입구에서 막지만 옛 앱 · 초대 주소로 오는 길을 여기서 닫는다
+        if (pet.notYetShown()) { reject(peer, NOT_YET_SHOWN); return; }
 
         // 광장에는 작게 줄인 그림을 보낸다. 원본 주소를 보내면 끄적이마다 1024px 원본(예전 그림은 1MB 안팎)을 받느라
         // 이름표만 먼저 뜨고 그림은 한참 뒤에 뜨거나 안 뜬다.
@@ -112,6 +114,8 @@ public class PlazaSocketHandler extends TextWebSocketHandler {
     public void handleTransportError(WebSocketSession session, Throwable exception) {
         log.debug("Plaza transport error: {}", exception.getMessage());
     }
+
+    static final String NOT_YET_SHOWN = "광장은 스케치로 자란 뒤에 갈 수 있어요";
 
     private void reject(Peer peer, String message) {
         peer.send("{\"t\":\"error\",\"message\":\"" + message + "\"}");

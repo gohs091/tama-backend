@@ -274,7 +274,7 @@ public class AwayService {
         for (Long id : ids) {
             if (blocked.contains(id)) continue;
             Tamagotchi p = pets.findActiveByUserId(id).orElse(null);
-            if (p == null || p.isDead() || p.getEvolutionStage() == null || p.getEvolutionStage() == EvolutionStage.EGG || p.getPublicId() == null) continue;
+            if (p == null || p.isDead() || p.getEvolutionStage() == null || p.getEvolutionStage() == EvolutionStage.EGG || p.getPublicId() == null || p.notYetShown()) continue;   // 낙서 단계의 사람 그림은 남의 화면에 나가지 않는다
             found.add(p);
         }
         found.sort(Comparator.comparingInt(p -> Math.abs(stageOf(p) - grown)));   // 같은 거리면 섞은 차례 그대로
