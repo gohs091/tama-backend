@@ -54,6 +54,7 @@ public class UserWithdrawalService {
     private final NicknameHistoryRepository nicknameHistoryRepository;
     private final PlazaBlockRepository plazaBlockRepository;
     private final com.tamagochi.tamagochi.repository.friend.FriendshipRepository friendshipRepository;
+    private final com.tamagochi.tamagochi.repository.friend.FriendTreatRepository friendTreatRepository;
     private final PlazaMuteRepository plazaMuteRepository;
     private final PlazaVisitRepository plazaVisitRepository;
     private final AwayStateRepository awayStateRepository;
@@ -110,6 +111,7 @@ public class UserWithdrawalService {
         if (eggSketchRepository != null) eggSketchRepository.deleteByUserId(userId);   // 첫날 그린(또는 사진으로 만든) 알 속 밑그림
         plazaBlockRepository.deleteByUserIdOrBlockedUserId(userId, userId);
         friendshipRepository.deleteByUserIdOrFriendUserId(userId, userId);   // 친구: 내가 든 줄과 나를 든 줄
+        friendTreatRepository.deleteByGiverIdOrReceiverId(userId, userId);   // 친구에게 덤으로 먹인 기록
         plazaVisitRepository.deleteByUserId(userId);
         awayStateRepository.deleteByUserId(userId);   // 하루 이야기 (만난 끄적이들의 이름 · 그림 주소가 적혀 있다)
         if (plazaMuteRepository.existsById(userId)) plazaMuteRepository.deleteById(userId);

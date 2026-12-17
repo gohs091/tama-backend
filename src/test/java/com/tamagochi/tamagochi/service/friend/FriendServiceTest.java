@@ -1,10 +1,12 @@
 package com.tamagochi.tamagochi.service.friend;
 
+import com.tamagochi.tamagochi.domain.friend.FriendTreat;
 import com.tamagochi.tamagochi.domain.friend.Friendship;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
+import com.tamagochi.tamagochi.repository.friend.FriendTreatRepository;
 import com.tamagochi.tamagochi.repository.friend.FriendshipRepository;
 import com.tamagochi.tamagochi.repository.plaza.PlazaBlockRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
@@ -14,6 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,7 +39,11 @@ class FriendServiceTest {
     private final TamagotchiRepository pets = mock(TamagotchiRepository.class);
     private final PlazaBlockRepository blocks = mock(PlazaBlockRepository.class);
     private final PetThumbs thumbs = mock(PetThumbs.class);
-    private final FriendService service = new FriendService(friendships, users, pets, blocks, thumbs);
+    private final FriendTreatRepository treats = mock(FriendTreatRepository.class);
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 17);
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-17T03:00:00Z"), KST);
+    private final FriendService service = new FriendService(friendships, users, pets, blocks, thumbs, treats, clock);
 
     private User user(long id, String code, String nickname) {
         User u = mock(User.class);
@@ -105,6 +115,62 @@ class FriendServiceTest {
         when(friendships.countByUserId(1L)).thenReturn((long) FriendService.MAX_FRIENDS);
         assertThatThrownBy(() -> service.accept(me, "K7Q29XMA")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "FRIEND_FULL");
         verify(friendships, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("덤: 친구의 끄적이가 같이 먹는다 — 포만감 · 파워만 오르고 깨우지 않는다. 하루 다섯 번까지, 친구가 아니면 안 된다")
+    void treat() {
+        User me = user(1, "AAAA2222", "나");
+        user(2, "K7Q29XMA", "지우");
+        Tamagotchi nabi = Tamagotchi.builder().name("나비").evolutionStage(EvolutionStage.BABY).hunger(50).strength(50).build();
+        pet(2, nabi);
+
+        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 0));   // 아직 친구가 아니다
+        when(friendships.existsByUserIdAndFriendUserId(1L, 2L)).thenReturn(true);
+
+        int fedBefore = nabi.getFeedCount();
+        assertThat(service.treat(me, "K7Q2-9XMA", "meat")).isEqualTo(new FriendService.Treated(true, 4));
+        assertThat(nabi.getHunger()).isEqualTo(50 - Tamagotchi.FEED_AMOUNT);
+        assertThat(nabi.getFeedCount()).isEqualTo(fedBefore);   // 주인이 먹인 횟수로 세지 않는다
+        org.mockito.ArgumentCaptor<FriendTreat> saved = org.mockito.ArgumentCaptor.forClass(FriendTreat.class);
+        verify(treats).save(saved.capture());
+        assertThat(saved.getValue().getMeats()).isEqualTo(1);
+        assertThat(saved.getValue().getDay()).isEqualTo(TODAY);
+
+        when(treats.findByGiverIdAndReceiverIdAndDay(1L, 2L, TODAY)).thenReturn(Optional.of(saved.getValue()));
+        assertThat(service.treat(me, "K7Q29XMA", "pill")).isEqualTo(new FriendService.Treated(true, 3));
+        assertThat(nabi.getStrength()).isEqualTo(50 + Tamagotchi.PILL_AMOUNT);
+        for (int i = 0; i < 3; i++) service.treat(me, "K7Q29XMA", "meat");
+        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 0));   // 오늘은 다 줬다
+        assertThat(nabi.getHunger()).isEqualTo(50 - Tamagotchi.FEED_AMOUNT * 4);
+    }
+
+    @Test
+    @DisplayName("덤: 친구가 받을 수 없으면(가득 · 알) 횟수를 쓰지 않는다. 받은 것은 볼 때까지 목록에 실려 온다")
+    void treatEdgesAndSeen() {
+        User me = user(1, "AAAA2222", "나");
+        user(2, "K7Q29XMA", "지우");
+        when(friendships.existsByUserIdAndFriendUserId(1L, 2L)).thenReturn(true);
+        pet(2, Tamagotchi.builder().name("나비").evolutionStage(EvolutionStage.BABY).hunger(0).strength(100).build());
+        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 5));
+        assertThat(service.treat(me, "K7Q29XMA", "pill")).isEqualTo(new FriendService.Treated(false, 5));
+        pet(2, Tamagotchi.builder().name("알").evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build());
+        assertThat(service.treat(me, "K7Q29XMA", "meat").ok()).isFalse();
+        verify(treats, never()).save(any());
+
+        FriendTreat got = new FriendTreat(2L, 1L, TODAY.minusDays(1));
+        got.add(true); got.add(true); got.add(false);
+        FriendTreat gave = new FriendTreat(1L, 2L, TODAY);
+        gave.add(true);
+        when(treats.findByReceiverIdAndSeenFalse(1L)).thenReturn(List.of(got));
+        when(treats.findByGiverIdAndDay(1L, TODAY)).thenReturn(List.of(gave));
+        when(friendships.findByUserIdOrderByIdDesc(1L)).thenReturn(List.of(new Friendship(1L, 2L)));
+        FriendService.Friend jiu = service.list(me).get(0);
+        assertThat(jiu.gave()).isEqualTo(new FriendService.Gave(2, 1));
+        assertThat(jiu.left()).isEqualTo(4);
+
+        service.seenTreats(me);
+        assertThat(got.isSeen()).isTrue();
     }
 
     @Test
