@@ -268,6 +268,63 @@ class InvasionServiceTest {
     }
 
     @Test
+    @DisplayName("되사 오기: 잡혀간 나만의 끄적이를 잉크로 사 오면 그 아이가 낙서(새 알)부터 다시 시작하고, 닿았던 단계까지 진화 값이 싸진다. 잉크가 모자라면 거절하고 값은 한 번만 받는다. 낙서 스타팅은 되사 올 것이 없다")
+    void buyBack() {
+        // 낙서 단계의 스타팅: 그냥 다시 고를 수 있으니 되사 오기가 없다
+        User npc = starter("buy-npc", EvolutionStage.BABY, "rabbit");
+        assertThat(service.buyBackPrice(npc)).isNull();   // 잡혀가지도 않았다
+        weak(npc);
+        assertThat(capture(npc).phase()).isEqualTo("captured");
+        assertThat(service.buyBackPrice(npc)).isNull();
+        assertThatThrownBy(() -> service.buyBack(npc, "red")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
+
+        // 스케치까지 키운 나만의 끄적이
+        User u = starter("buy", EvolutionStage.EGG, null);
+        OwnDoodle mine = readyDoodle(u);
+        Tamagotchi pet = pets.findActiveByUserId(u.getId()).orElseThrow();
+        pet.adoptOwnDoodle(mine);
+        pets.save(pet);
+        tamagotchiService.forceEvolve(u);   // 낙서
+        tamagotchiService.forceEvolve(u);   // 스케치
+        String key = "own:" + mine.getPublicId();
+        assertThat(service.home(u).stage()).isEqualTo(1);
+        weak(u);
+        assertThat(capture(u).phase()).isEqualTo("captured");   // 자란 아이는 몇 판 버티다 잡혀간다
+        String capturedPet = pets.findActiveByUserId(u.getId()).orElseThrow().getPublicId();
+
+        var price = service.buyBackPrice(u);
+        assertThat(price).isEqualTo(com.tamagochi.tamagochi.domain.invasion.BuyBackPrice.of(EvolutionStage.CHILD));
+
+        // 잉크가 모자라면 그대로 잡혀 있다
+        var wallet = wallets.findByUserId(u.getId()).orElseThrow();
+        wallet.use(wallet.getBalance());
+        wallets.save(wallet);
+        assertThatThrownBy(() -> service.buyBack(u, "black")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_ENOUGH_INK");
+        assertThatThrownBy(() -> service.buyBack(u, "red")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_ENOUGH_RED_INK");
+        assertThat(service.home(u).phase()).isEqualTo("captured");
+        assertThat(pets.findActiveByUserId(u.getId()).orElseThrow().getPublicId()).isEqualTo(capturedPet);
+
+        // 붉은 잉크로 사 온다: 같은 아이가 새 알로 돌아오고(낙서부터), 스케치 진화 값이 싸다. 완성작은 닿지 못했으니 제값
+        wallet = wallets.findByUserId(u.getId()).orElseThrow();
+        wallet.chargeRedInk(price.red() + 3);
+        wallets.save(wallet);
+        Home back = service.buyBack(u, "red");
+        assertThat(back.starter()).isEqualTo(key);
+        assertThat(back.wins()).isZero();
+        Tamagotchi egg = pets.findActiveByUserId(u.getId()).orElseThrow();
+        assertThat(egg.getPublicId()).isNotEqualTo(capturedPet);
+        assertThat(egg.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
+        assertThat(egg.getOwnDoodleId()).isEqualTo(mine.getPublicId());
+        int child = com.tamagochi.tamagochi.domain.tamagotchi.EvolutionRules.evolveInk(EvolutionStage.CHILD);
+        assertThat(egg.evolveInk(EvolutionStage.CHILD)).isEqualTo(child * Tamagotchi.CHEAP_EVOLVE_PERCENT / 100);
+        assertThat(egg.evolveInk(EvolutionStage.ADULT)).isEqualTo(com.tamagochi.tamagochi.domain.tamagotchi.EvolutionRules.evolveInk(EvolutionStage.ADULT));
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().redInkBalance()).isEqualTo(3);
+        // 이미 돌아왔으니 또 사 올 수 없다 (값도 다시 받지 않는다)
+        assertThatThrownBy(() -> service.buyBack(u, "red")).isInstanceOf(CodedException.class);
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().redInkBalance()).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("잡혀감 → 별 → 패시브 → 다시 시작: 끄적이는 고른 스타팅의 새 알이 되고, 카드 · 지켜 낸 횟수는 처음으로, 별 · 패시브는 남는다. 시계는 깨어난 뒤부터")
     void capturedAndRestart() {
         User u = starter("cap", EvolutionStage.BABY, "rabbit");

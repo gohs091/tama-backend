@@ -20,6 +20,8 @@ public class InvasionRequest {
     private String card;
     /** 다시 시작: 스타팅 끄적이 id */
     private String starter;
+    /** 되사 오기: 무엇으로 값을 내나 (red 붉은 잉크 · black 검은 잉크) */
+    private String pay;
     /** 배우기: 패시브 id */
     private String passive;
     /** 보상 받기: 퀘스트 id */

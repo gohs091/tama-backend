@@ -41,7 +41,7 @@ public class EvolutionInk {
 
     /** 직접 진화 전에 값을 받는다. 모자라면 NOT_ENOUGH_INK (아무것도 바꾸지 않는다) */
     public void pay(User user, Tamagotchi pet, EvolutionStage next) {
-        int price = EvolutionRules.evolveInk(next);
+        int price = pet.evolveInk(next);   // 되사 온 아이는 닿았던 단계까지 싸다
         if (price <= 0) return;
         if (pointService.getWallet(user).getBalance() < price) throw new CodedException("NOT_ENOUGH_INK", "진화하려면 잉크 " + price + "개가 필요해요.");
         pointService.usePoint(user, price, key(pet, next));
@@ -51,7 +51,7 @@ public class EvolutionInk {
     /** 경험치를 주기 전에 부른다: 구간 끝을 넘겨 저절로 진화할 때 잉크가 있으면 받고 진화, 모자라면 레벨을 멈춘다 */
     public void gate(User user, Tamagotchi pet) {
         pet.gateOverdueEvolution(next -> {
-            int price = EvolutionRules.evolveInk(next);
+            int price = pet.evolveInk(next);
             if (price <= 0) return true;
             if (pointService.getWallet(user).getBalance() < price) {
                 log.info("진화 잉크 모자람 - 저절로 진화하지 않고 레벨을 멈춤: user={}, pet={}, -> {}, 잉크 {}", user.getId(), pet.getPublicId(), next, price);

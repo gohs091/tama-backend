@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tamagochi.tamagochi.domain.battle.BattleSkill;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
+import com.tamagochi.tamagochi.domain.invasion.BuyBackPrice;
 import com.tamagochi.tamagochi.domain.invasion.InvasionState;
 import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
@@ -200,6 +201,55 @@ public class InvasionService {
                 else s.picked(card, rules.maxCards(), nextAfter(now), now);
             }
             return view(s, pet, now, 0);
+        });
+    }
+
+    /**
+     * 되사 올 수 있나: 나만의 끄적이는 어느 단계든 (그 아이를 되찾는 값), 스타팅은 스케치 · 완성작까지 키웠을 때만 (스타팅은 그냥 다시 고를 수 있으니 진화 할인이 있을 때만 값어치가 있다)
+     */
+    private static boolean buyable(Tamagotchi pet) {
+        if (pet.isOwnDoodle()) return true;
+        return pet.getEvolutionStage() == EvolutionStage.CHILD || pet.getEvolutionStage() == EvolutionStage.ADULT;
+    }
+
+    /** 잡혀간 끄적이를 되사 오는 값. 잡혀가지 않았거나 되사 올 것이 없으면 null */
+    public BuyBackPrice buyBackPrice(User user) {
+        return locked(user, (s, pet, now) -> InvasionState.CAPTURED.equals(s.getPhase()) && buyable(pet) ? BuyBackPrice.of(pet.getEvolutionStage()) : null);
+    }
+
+    /**
+     * 잡혀간 끄적이를 영업부에서 되사 온다 (2026-12-17): 붉은 잉크나 검은 잉크로 값을 내면 그 아이가 낙서부터 다시 시작하고(restart 와 같다: 새 알 · 응원카드 · 지켜 낸 횟수 처음부터),
+     * 잡혀갈 때 닿았던 단계까지의 진화 값이 싸진다 (Tamagotchi.cheapEvolveUpTo). pay: red | black.
+     * 거절: INVASION_NOT_CAPTURED · NOT_ENOUGH_RED_INK · NOT_ENOUGH_INK · OWN_DOODLE_NOT_FOUND
+     */
+    public Home buyBack(User user, String pay) {
+        boolean red = !"black".equals(pay);
+        return locked(user, (s, pet, now) -> {
+            if (!InvasionState.CAPTURED.equals(s.getPhase()) || !buyable(pet)) throw new CodedException("INVASION_NOT_CAPTURED", "잡혀간 끄적이가 없어요.");
+            EvolutionStage reached = pet.getEvolutionStage();
+            String key = keyOf(pet);
+            OwnDoodle own = null;
+            if (pet.isOwnDoodle()) {
+                own = ownDoodles.findByPublicId(pet.getOwnDoodleId()).filter(d -> d.getUserId().equals(user.getId()))
+                        .orElseThrow(() -> new CodedException("OWN_DOODLE_NOT_FOUND", "그 끄적이를 찾지 못했어요."));
+            }
+            BuyBackPrice price = BuyBackPrice.of(reached);
+            // 같은 잡혀감에 값을 두 번 받지 않게: 끄적이와 싸운 판 수로 요청 번호를 만든다
+            String payKey = "buyback-" + pet.getPublicId() + "-" + s.getFights();
+            if (red) {
+                if (points.getWallet(user).redInkBalance() < price.red()) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
+                points.useRedInk(user, price.red(), payKey);
+            } else {
+                if (points.getWallet(user).getBalance() < price.black()) throw new CodedException("NOT_ENOUGH_INK", "잉크가 모자라요.");
+                points.usePoint(user, price.black(), payKey);
+            }
+            Tamagotchi egg = tamagotchiService.reset(user);
+            if (own != null) egg.adoptOwnDoodle(own);
+            else egg.adoptStarter(key);
+            egg.cheapEvolveUpTo(reached);
+            s.startRun(egg.getPublicId(), key, rules.firstCards(s.passiveLevels()), null, now);
+            log.info("침공 되사 오기 - user={}, {} ({} 에서 잡혀감), {} {}", s.getUserId(), key, reached, red ? "붉은 잉크" : "검은 잉크", red ? price.red() : price.black());
+            return view(s, egg, now, 0);
         });
     }
 
