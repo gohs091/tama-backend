@@ -21,6 +21,9 @@ public final class OwnDoodleViews {
     /** 고른 사진으로 끄적이를 만들 수 있나. ok 가 false 면 reject: person(사람이 주인공) · no_subject · many_subjects · unsafe. kind: 읽은 이름 (한글, 모르면 null) */
     public record PhotoCheck(boolean ok, String reject, String kind) {}
 
+    /** 자랑하기 미리보기 그림의 주소 (공유 주소에 붙인다. 1200×630) */
+    public record ShareCard(String url) {}
+
     /** 밑그림을 무엇으로 읽었나 (한글 이름. 못 알아보면 null) */
     public record Read(String kind) {}
 
