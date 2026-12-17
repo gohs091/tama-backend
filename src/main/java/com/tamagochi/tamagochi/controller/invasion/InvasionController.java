@@ -63,13 +63,14 @@ public class InvasionController {
         return ResponseEntity.ok(invasionService.pick(userIdentity.resolve(r.getTossUserId()), r.getCard()));
     }
 
-    /** 잡혀간 끄적이를 되사 오는 값 {red, black} (잡혀가지 않았으면 400 INVASION_NOT_CAPTURED) */
+    /** 잡혀간 끄적이를 되사 오는 값 {red, black}. 잡혀가지 않았거나 되사 올 것이 없으면 본문 없이 204 */
     @GetMapping("/buy-back/{tossUserId}")
     public ResponseEntity<?> buyBackPrice(@PathVariable String tossUserId) {
-        return ResponseEntity.ok(invasionService.buyBackPrice(userIdentity.resolve(tossUserId)));
+        var price = invasionService.buyBackPrice(userIdentity.resolve(tossUserId));
+        return price == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(price);
     }
 
-    /** 잡혀간 끄적이를 되사 온다 (pay: red | black). 자란 그대로 돌아온다. 거절: INVASION_NOT_CAPTURED · NOT_ENOUGH_RED_INK · NOT_ENOUGH_INK */
+    /** 잡혀간 끄적이를 되사 온다 (pay: red | black). 낙서부터 다시 시작하고, 닿았던 단계까지 진화 값이 싸진다. 거절: INVASION_NOT_CAPTURED · NOT_ENOUGH_RED_INK · NOT_ENOUGH_INK */
     @PostMapping("/buy-back")
     public ResponseEntity<?> buyBack(@RequestBody InvasionRequest r) {
         return ResponseEntity.ok(invasionService.buyBack(userIdentity.resolve(r.getTossUserId()), r.getPay()));

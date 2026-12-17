@@ -159,6 +159,6 @@ public class TamagotchiResponse {
     private static Integer evolveInk(Tamagotchi t) {
         var next = EvolutionRules.next(t.getEvolutionStage());
         boolean grows = next == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.CHILD || next == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.ADULT;
-        return grows ? EvolutionRules.evolveInk(next) : null;
+        return grows ? t.evolveInk(next) : null;   // 되사 온 아이는 닿았던 단계까지 싸다
     }
 }

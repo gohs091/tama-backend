@@ -136,6 +136,10 @@ public class Tamagotchi {
     private LocalDateTime deadAt; // 사망 시각 (null이면 생존). 완성작(ADULT)은 새로 채워지지 않는다 (2026-11-17)
     private LocalDateTime lastVitalsTickAt; // 마지막으로 시간 경과를 반영한 시각 (서버 중단 감지용)
 
+    /** 영업부에서 되사 온 아이: 잡혀갈 때 닿았던 단계 (CHILD · ADULT). 그 단계까지의 진화 값이 싸다. 아니면 null */
+    @Column(name = "cheap_evolve_upto", length = 10)
+    private String cheapEvolveUpto;
+
     /** 삐져서 나간 끄적이를 달랜 날 수 (하루에 한 번 는다. 돌아오거나 새로 시작하면 비운다) */
     @Column(name = "soothe_count")
     private Integer sootheCount;
@@ -1460,6 +1464,23 @@ public class Tamagotchi {
         this.ownDoodleId = null;
     }
 
+    /** 되사 온 아이의 진화 값: 원래 값의 이만큼(%)만 받는다 (임시값) */
+    public static final int CHEAP_EVOLVE_PERCENT = 20;
+
+    /** 되사 온 아이로 표시한다: reached(잡혀갈 때의 단계)까지의 진화 값이 싸진다. 낙서에서 잡혀갔으면 아낄 것이 없다 */
+    public void cheapEvolveUpTo(EvolutionStage reached) {
+        this.cheapEvolveUpto = reached == EvolutionStage.CHILD || reached == EvolutionStage.ADULT ? reached.name() : null;
+    }
+
+    /** next 로 진화하는 데 드는 검은 잉크: 되사 온 아이는 닿았던 단계까지 싸다 */
+    public int evolveInk(EvolutionStage next) {
+        int price = EvolutionRules.evolveInk(next);
+        if (price <= 0 || this.cheapEvolveUpto == null || next == null) return price;
+        EvolutionStage upto;
+        try { upto = EvolutionStage.valueOf(this.cheapEvolveUpto); } catch (IllegalArgumentException e) { return price; }
+        return next.ordinal() <= upto.ordinal() ? Math.max(1, price * CHEAP_EVOLVE_PERCENT / 100) : price;
+    }
+
     /** 달래서 데려오는 데 드는 날 수 (하루 한 번씩. 광고를 보면 바로) */
     public static final int SOOTHE_DAYS = 3;
 
@@ -1545,6 +1566,7 @@ public class Tamagotchi {
         this.lastStrengthTickAt = null;
         this.lastVitalsTickAt = null;
         this.sootheCount = null;   // 달래던 것도 처음부터
+        this.cheapEvolveUpto = null;   // 되사 온 아이의 진화 할인도 새 끄적이에게는 없다
         this.soothedOn = null;
         this.deadAt = null;
         this.leftBecause = null;

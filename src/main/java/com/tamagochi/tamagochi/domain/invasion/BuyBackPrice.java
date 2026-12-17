@@ -3,23 +3,18 @@ package com.tamagochi.tamagochi.domain.invasion;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 
 /**
- * 잡혀간 끄적이를 영업부에서 되사 오는 값 (2026-12-17 주인: "레벨이 높고 진화 단계가 높을수록 다시 사 오는 비용이 비싸" ·
- * "붉은 잉크랑 검은 잉크로만 사 올 수 있게"). 둘 가운데 하나로 낸다.
- * 단계 값: 낙서 붉은 5 · 검은 1,500 / 스케치 8 · 2,500 / 완성작 12 · 4,000. 레벨 다섯마다 붉은 +1 · 검은 +300.
- * (값은 주인이 승인한 임시값이다. 하루에 버는 검은 잉크를 보고 다시 맞춘다)
+ * 잡혀간 끄적이를 영업부에서 되사 오는 값 (2026-12-17 주인: "붉은 잉크랑 검은 잉크로만 사 올 수 있게"). 둘 가운데 하나로 낸다.
+ * 되사 온 아이는 낙서부터 다시 키운다. 값으로 얻는 것은 그 아이(그림) 와, 잡혀갈 때 닿았던 단계까지의 진화 값 할인이다
+ * ("되사 오기는 그냥 진화 비용을 아끼는 용도인 거고, 무조건 낙서부터로 시작해야 돼" · "낙서도 있지 … 낙서 그리는 것도 비싼데").
+ * 낙서 붉은 5 · 검은 1,500 / 스케치 8 · 2,500 / 완성작 12 · 4,000. 레벨은 값에 넣지 않는다 (어차피 처음부터 다시 키운다).
  */
 public record BuyBackPrice(int red, int black) {
 
-    static final int LEVEL_STEP = 5, RED_PER_STEP = 1, BLACK_PER_STEP = 300;
-
-    public static BuyBackPrice of(EvolutionStage stage, int level) {
-        int steps = Math.max(0, level) / LEVEL_STEP;
-        int red, black;
-        switch (stage == null ? EvolutionStage.BABY : stage) {
-            case ADULT -> { red = 12; black = 4000; }
-            case CHILD -> { red = 8; black = 2500; }
-            default -> { red = 5; black = 1500; }
-        }
-        return new BuyBackPrice(red + steps * RED_PER_STEP, black + steps * BLACK_PER_STEP);
+    public static BuyBackPrice of(EvolutionStage stage) {
+        return switch (stage == null ? EvolutionStage.BABY : stage) {
+            case ADULT -> new BuyBackPrice(12, 4000);
+            case CHILD -> new BuyBackPrice(8, 2500);
+            default -> new BuyBackPrice(5, 1500);
+        };
     }
 }
