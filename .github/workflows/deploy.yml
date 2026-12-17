@@ -17,6 +17,8 @@ jobs:
         with:
           java-version: '17'
           distribution: 'corretto'
+          # 의존성을 캐시에서 꺼낸다: 배포 때마다 Maven Central 에서 새로 받다가 429(요청 너무 많음)로 배포가 실패했다 (12/15 · 12/16 · 12/17)
+          cache: gradle
 
       - name: Gradle 빌드
         run: |
