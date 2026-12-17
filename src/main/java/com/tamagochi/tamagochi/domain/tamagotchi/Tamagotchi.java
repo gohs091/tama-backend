@@ -448,6 +448,19 @@ public class Tamagotchi {
         return this.ownDoodleId != null;
     }
 
+    /**
+     * 아직 남에게 보이면 안 되는 그림인가 (2026-12-17 주인: "진화 전 낙서들은 표절 위험이 매우 높아서 광장에 못 나가게").
+     * 사람이 그리거나 사진으로 만든 끄적이의 낙서 단계는 원본을 가장 닮았다 → 스케치로 자란 뒤에만 광장 · 하루 이야기처럼 남의 화면에 나간다.
+     * 마을 끄적이(스타팅)는 우리 그림이라 낙서 단계에도 나간다. 알은 그림 대신 알 모양으로 구경만 하니 막지 않는다.
+     * 자랐는데 자란 그림이 아직 없는 나만의 끄적이도 막는다 (그 사이에는 낙서 그림이 대신 나간다).
+     */
+    public boolean notYetShown() {
+        if (isStarter() || this.evolutionStage == null || this.evolutionStage == EvolutionStage.EGG) return false;
+        if (this.evolutionStage == EvolutionStage.BABY) return true;
+        String key = getCurrentImageKey();
+        return isOwnDoodle() && (key == null || key.isBlank());
+    }
+
     /** 그림이 이미 다 있는 끄적이 (스타팅 · 값을 내고 그린 나만의 끄적이): 깨어나고 자랄 때 그림을 새로 만들지 않는다 */
     public boolean isReadyMade() {
         return isStarter() || isOwnDoodle();

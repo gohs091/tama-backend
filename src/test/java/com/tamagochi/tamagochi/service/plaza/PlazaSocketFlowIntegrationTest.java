@@ -94,8 +94,12 @@ class PlazaSocketFlowIntegrationTest {
     }
 
     private Tamagotchi newPet(String tag) {
+        return newPet(tag, EvolutionStage.CHILD);   // 사람이 만든 끄적이는 스케치부터 광장에 나간다
+    }
+
+    private Tamagotchi newPet(String tag, EvolutionStage stage) {
         User user = userService.createUser("toss_sock_" + tag + "_" + System.nanoTime(), "소켓" + tag);
-        return tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.BABY)
+        return tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(stage)
                 .hunger(40).strength(60).build());
     }
 
@@ -208,6 +212,16 @@ class PlazaSocketFlowIntegrationTest {
         } finally {
             org.mockito.Mockito.reset(moderationSpy);
             c.ws.sendClose(WebSocket.NORMAL_CLOSURE, "끝").join();
+        }
+    }
+
+    @Test
+    void 사람이_만든_낙서_단계_끄적이는_광장에_못_들어온다() throws Exception {
+        Client c = connect(token(newPet("baby", EvolutionStage.BABY)));
+        try {
+            assertThat(c.await("error", 5000).path("message").asText()).contains("스케치로 자란 뒤");
+        } finally {
+            c.ws.abort();
         }
     }
 
