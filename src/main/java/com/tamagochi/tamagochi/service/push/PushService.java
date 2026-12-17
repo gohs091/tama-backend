@@ -199,6 +199,16 @@ public class PushService {
      * 알림 동의 · 방금 접속 · 아침 8시 ~ 밤 10시는 상태 알림과 같다. 보냈으면 true
      */
     public boolean sendEvent(Tamagotchi pet, String kind, String episode, int dailyMax, LocalDateTime now) {
+        return sendEvent(pet, kind, episode, dailyMax, now, null);
+    }
+
+    /** 이 종류의 일 알림이 켜져 있나 (꺼져 있으면 보낼 사람을 찾는 일부터 하지 않게) */
+    public boolean eventOn(String kind) {
+        return enabled && eventEnabled(kind);
+    }
+
+    /** name: 알림 글의 {{petName}} 자리에 넣을 말. 비우면 끄적이의 이름(조사까지) */
+    public boolean sendEvent(Tamagotchi pet, String kind, String episode, int dailyMax, LocalDateTime now, String name) {
         if (!enabled || !eventEnabled(kind) || pet == null || pet.isDead()) return false;
         if (now.getHour() < 8 || now.getHour() >= 22) return false;
         User user = pet.getUser();
@@ -212,7 +222,8 @@ public class PushService {
         if (count >= dailyMax) return false;
         redis.opsForValue().set(epKey, "1", Duration.ofDays(2));   // 못 보냈어도 같은 일로 다시 해 보지 않는다 (곧 지나갈 일이다)
         String code = codeOf(kind);
-        String petName = inlineParticle.contains(kind) ? PushRules.calling(pet.getName()) : PushRules.withParticle(pet.getName(), PushKind.Particle.SUBJECT);
+        String petName = name != null && !name.isBlank() ? name
+                : inlineParticle.contains(kind) ? PushRules.calling(pet.getName()) : PushRules.withParticle(pet.getName(), PushKind.Particle.SUBJECT);
         try {
             JsonNode res = toss.post(SEND_PATH, Map.of("templateSetCode", code, "context", Map.of("petName", petName)), Map.of("x-anon-key", anonKey));
             if (!"SUCCESS".equals(res.path("resultType").asText())) {
