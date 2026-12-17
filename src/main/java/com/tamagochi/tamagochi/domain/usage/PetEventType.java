@@ -8,6 +8,8 @@ public enum PetEventType {
     EVOLVE,
     /** 떠났다 (굶주림 · 파워 0 · 응가). 까닭은 cause 에 */
     LEAVE,
+    /** 삐져서 나갔던 끄적이가 달래져 돌아왔다. cause: ad(광고를 보고 바로) · days(사흘 달래서) */
+    RETURN,
     /** 새 알로 다시 시작했다 (떠난 뒤든 아니든) */
     RESTART,
     /** 갓 태어난 낙서가 마음에 안 들어 다시 그렸다 (알로 되돌림) */

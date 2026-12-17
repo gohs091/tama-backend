@@ -172,6 +172,32 @@ public class TamagotchiService {
         return existing;
     }
 
+    /** 삐져서 나간 끄적이를 오늘 달랜다 (하루 한 번 는다). 다 달랬어도 돌아오는 것은 comeBack 으로 따로 부른다 */
+    @Transactional
+    public Tamagotchi soothe(User user) {
+        Tamagotchi pet = tamagotchiRepository.findActiveByUserId(user.getId())
+                .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
+        if (!pet.isDead()) throw new com.tamagochi.tamagochi.exception.CodedException("NOT_SULKING", "삐진 끄적이가 없어요.");
+        pet.soothe(java.time.LocalDate.now(clock));
+        return pet;
+    }
+
+    /**
+     * 삐진 끄적이를 데려온다. ad: 광고를 끝까지 보고 바로 (앱이 알린다: 알 깨우기의 광고와 같이 앱을 믿는다), 아니면 SOOTHE_DAYS 번 달랬어야 한다.
+     * 거절: NOT_SULKING(떠난 끄적이가 아니다) · NOT_SOOTHED(아직 덜 달랬다)
+     */
+    @Transactional
+    public Tamagotchi comeBack(User user, boolean ad) {
+        Tamagotchi pet = tamagotchiRepository.findActiveByUserId(user.getId())
+                .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
+        if (!pet.isDead()) throw new com.tamagochi.tamagochi.exception.CodedException("NOT_SULKING", "삐진 끄적이가 없어요.");
+        if (!ad && !pet.soothed()) throw new com.tamagochi.tamagochi.exception.CodedException("NOT_SOOTHED", "아직 덜 달랬어요.");
+        pet.comeBack(LocalDateTime.now(clock));
+        usageRecorder.petEvent(user.getId(), pet.getPublicId(), com.tamagochi.tamagochi.domain.usage.PetEventType.RETURN, pet.getEvolutionStage(), ad ? "ad" : "days");
+        log.info("삐진 끄적이가 돌아옴 - user={}, pet={}, {}", user.getId(), pet.getPublicId(), ad ? "광고" : "사흘");
+        return pet;
+    }
+
     /** 지금 키우는 끄적이 이름 짓기·바꾸기 */
     @Transactional
     public Tamagotchi rename(User user, String rawName) {

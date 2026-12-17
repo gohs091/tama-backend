@@ -135,6 +135,13 @@ public class Tamagotchi {
     private LocalDateTime lastStrengthTickAt; // 파워 감소 기준 시각
     private LocalDateTime deadAt; // 사망 시각 (null이면 생존). 완성작(ADULT)은 새로 채워지지 않는다 (2026-11-17)
     private LocalDateTime lastVitalsTickAt; // 마지막으로 시간 경과를 반영한 시각 (서버 중단 감지용)
+
+    /** 삐져서 나간 끄적이를 달랜 날 수 (하루에 한 번 는다. 돌아오거나 새로 시작하면 비운다) */
+    @Column(name = "soothe_count")
+    private Integer sootheCount;
+    /** 마지막으로 달랜 날 (한국 날짜) */
+    @Column(name = "soothed_on")
+    private java.time.LocalDate soothedOn;
     private LocalDateTime sleptAt; // 마지막으로 불을 끈(잠든) 시각
 
     @Column(nullable = false)
@@ -1453,6 +1460,52 @@ public class Tamagotchi {
         this.ownDoodleId = null;
     }
 
+    /** 달래서 데려오는 데 드는 날 수 (하루 한 번씩. 광고를 보면 바로) */
+    public static final int SOOTHE_DAYS = 3;
+
+    public int soothes() {
+        return this.sootheCount == null ? 0 : this.sootheCount;
+    }
+
+    /**
+     * 삐져서 나간 끄적이를 달랜다 (2026-12-17 주인: "밥을 안 줘서 끄적이가 삐져서 집을 떠났다 … 삐짐이 풀리면 다시 키울 수도 있으면").
+     * 떠난 끄적이는 사라지지 않고 마을에 있다: 하루에 한 번 달랠 수 있고, SOOTHE_DAYS 번 달래면 돌아온다 (같은 날 또 달래도 늘지 않는다).
+     */
+    public int soothe(java.time.LocalDate today) {
+        if (!isDead()) throw new IllegalStateException("삐진 끄적이가 없어요.");
+        if (!today.equals(this.soothedOn)) {
+            this.sootheCount = soothes() + 1;
+            this.soothedOn = today;
+        }
+        return soothes();
+    }
+
+    /** 다 달랬나 */
+    public boolean soothed() {
+        return soothes() >= SOOTHE_DAYS;
+    }
+
+    /**
+     * 삐진 끄적이가 돌아온다: 떠나기 전 그대로(이름 · 단계 · 레벨 · 그림)이고, 배 · 파워는 반쯤 채워지고 응가는 치워져 있다.
+     * 떠난 때의 굶은 시각 · 응가가 남아 있으면 돌아오자마자 또 떠나므로 시각들을 지금으로 다시 잡는다.
+     */
+    public void comeBack(LocalDateTime now) {
+        if (!isDead()) throw new IllegalStateException("삐진 끄적이가 없어요.");
+        this.deadAt = null;
+        this.hunger = INITIAL_HUNGER;
+        this.strength = INITIAL_STRENGTH;
+        this.poopCount = 0;
+        this.lastPoopAt = now;
+        this.hungryStartedAt = null;
+        this.strengthEmptySince = null;
+        this.lastHungerTickAt = now;
+        this.lastStrengthTickAt = now;
+        this.lastVitalsTickAt = now;
+        this.sleeping = false;
+        this.sootheCount = null;
+        this.soothedOn = null;
+    }
+
     public void reset() {
         reset(LocalDateTime.now());
     }
@@ -1491,6 +1544,8 @@ public class Tamagotchi {
         this.lastHungerTickAt = null;
         this.lastStrengthTickAt = null;
         this.lastVitalsTickAt = null;
+        this.sootheCount = null;   // 달래던 것도 처음부터
+        this.soothedOn = null;
         this.deadAt = null;
         this.leftBecause = null;
         this.sleeping = false;
