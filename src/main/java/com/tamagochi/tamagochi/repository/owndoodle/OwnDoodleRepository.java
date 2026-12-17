@@ -16,4 +16,7 @@ public interface OwnDoodleRepository extends JpaRepository<OwnDoodle, Long> {
     Optional<OwnDoodle> findByUserIdAndRequestId(Long userId, String requestId);
 
     Optional<OwnDoodle> findByPublicId(String publicId);
+
+    /** 그때 뒤로 맡긴 알 가운데 낙서 옆모습이 그려진(깨어난) 것들 */
+    List<OwnDoodle> findByCreatedAtAfterAndBabyKeyIsNotNull(java.time.LocalDateTime since);
 }
