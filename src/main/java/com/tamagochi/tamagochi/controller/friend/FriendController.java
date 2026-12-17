@@ -1,6 +1,7 @@
 package com.tamagochi.tamagochi.controller.friend;
 
 import com.tamagochi.tamagochi.service.auth.UserIdentity;
+import com.tamagochi.tamagochi.service.friend.FriendNoteService;
 import com.tamagochi.tamagochi.service.friend.FriendService;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,7 +14,7 @@ import java.util.Map;
 
 /**
  * 친구: 초대 주소로 맺기 · 내 친구들 · 끊기.
- * 거절: FRIEND_NOT_FOUND · FRIEND_SELF · FRIEND_FULL (400, {code, message})
+ * 거절: FRIEND_NOT_FOUND · FRIEND_SELF · FRIEND_FULL · NOTE_EMPTY · NOTE_BANNED · NOTE_MUTED (400, {code, message})
  */
 @RestController
 @RequestMapping("/api/friends")
@@ -21,6 +22,7 @@ import java.util.Map;
 public class FriendController {
 
     private final FriendService friendService;
+    private final FriendNoteService friendNoteService;
     private final UserIdentity userIdentity;
 
     @Getter
@@ -32,6 +34,8 @@ public class FriendController {
         private String code;
         /** 덤으로 먹이기: meat · pill */
         private String kind;
+        /** 한마디 남기기: 남길 말 */
+        private String text;
     }
 
     /** 내 친구들과 그 끄적이 */
@@ -56,6 +60,19 @@ public class FriendController {
     @PostMapping("/seen")
     public ResponseEntity<?> seen(@RequestBody Request r) {
         friendService.seenTreats(userIdentity.resolve(r.getTossUserId()));
+        return ResponseEntity.ok().build();
+    }
+
+    /** 친구(code)에게 한마디를 남긴다 (다시 남기면 덮어쓴다). 답: {text} — 다듬어져 남은 말 */
+    @PostMapping("/note")
+    public ResponseEntity<?> note(@RequestBody Request r) {
+        return ResponseEntity.ok(friendNoteService.leave(userIdentity.resolve(r.getTossUserId()), r.getCode(), r.getText()));
+    }
+
+    /** 친구(code)가 남긴 한마디를 봤다 */
+    @PostMapping("/note-seen")
+    public ResponseEntity<?> noteSeen(@RequestBody Request r) {
+        friendNoteService.seen(userIdentity.resolve(r.getTossUserId()), r.getCode());
         return ResponseEntity.ok().build();
     }
 

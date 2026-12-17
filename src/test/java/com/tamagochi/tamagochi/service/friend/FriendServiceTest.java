@@ -1,11 +1,13 @@
 package com.tamagochi.tamagochi.service.friend;
 
+import com.tamagochi.tamagochi.domain.friend.FriendNote;
 import com.tamagochi.tamagochi.domain.friend.FriendTreat;
 import com.tamagochi.tamagochi.domain.friend.Friendship;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
+import com.tamagochi.tamagochi.repository.friend.FriendNoteRepository;
 import com.tamagochi.tamagochi.repository.friend.FriendTreatRepository;
 import com.tamagochi.tamagochi.repository.friend.FriendshipRepository;
 import com.tamagochi.tamagochi.repository.plaza.PlazaBlockRepository;
@@ -43,7 +45,8 @@ class FriendServiceTest {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 17);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-17T03:00:00Z"), KST);
-    private final FriendService service = new FriendService(friendships, users, pets, blocks, thumbs, treats, clock);
+    private final FriendNoteRepository notes = mock(FriendNoteRepository.class);
+    private final FriendService service = new FriendService(friendships, users, pets, blocks, thumbs, treats, clock, notes);
 
     private User user(long id, String code, String nickname) {
         User u = mock(User.class);
@@ -168,6 +171,11 @@ class FriendServiceTest {
         FriendService.Friend jiu = service.list(me).get(0);
         assertThat(jiu.gave()).isEqualTo(new FriendService.Gave(2, 1));
         assertThat(jiu.left()).isEqualTo(4);
+        assertThat(jiu.note()).isNull();
+
+        // 친구가 남긴 한마디가 목록에 실려 온다 (아직 안 봤으면 fresh)
+        when(notes.findByToUserId(1L)).thenReturn(List.of(new FriendNote(2L, 1L, "뭐해?", Instant.parse("2026-12-17T02:00:00Z"))));
+        assertThat(service.list(me).get(0).note()).isEqualTo(new FriendService.Note("뭐해?", true));
 
         service.seenTreats(me);
         assertThat(got.isSeen()).isTrue();
@@ -181,6 +189,8 @@ class FriendServiceTest {
         service.remove(me, "K7Q2-9XMA");
         verify(friendships).deleteByUserIdAndFriendUserId(1L, 2L);
         verify(friendships).deleteByUserIdAndFriendUserId(2L, 1L);
+        verify(notes).deleteByFromUserIdAndToUserId(1L, 2L);   // 서로 남긴 한마디도 지운다
+        verify(notes).deleteByFromUserIdAndToUserId(2L, 1L);
         service.remove(me, "틀린코드");   // 조용히 지나간다
     }
 }
