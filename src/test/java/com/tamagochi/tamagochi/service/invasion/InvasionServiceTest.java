@@ -299,6 +299,7 @@ class InvasionServiceTest {
         Home back = service.buyBack(u, "red");
         assertThat(back.phase()).isEqualTo("wait");
         assertThat(back.nextAt()).isGreaterThan(0);
+        assertThat(back.wins()).isZero();   // 악당이 처음(인턴)부터 다시 온다: 자기를 잡아간 세기의 악당이 다음 날 또 오지 않는다
         Tamagotchi after = pets.findActiveByUserId(u.getId()).orElseThrow();
         assertThat(after.getPublicId()).isEqualTo(petId);
         assertThat(after.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);

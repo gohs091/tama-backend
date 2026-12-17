@@ -368,9 +368,13 @@ public class InvasionState {
         this.stars += gained;
     }
 
-    /** 잡혀간 끄적이를 되사 왔다: 응원카드 · 지켜 낸 횟수는 그대로이고, 다시 다음 침공을 기다린다 */
+    /**
+     * 잡혀간 끄적이를 되사 왔다: 응원카드는 그대로이고, 지켜 낸 횟수는 처음으로 돌아가 악당이 인턴부터 다시 온다.
+     * (2026-12-17 주인: "도로 사 오면 침공 카운터는 초기화되나? 안 그러면 하루밖에 시간이 없는 거 아니야?" — 횟수를 두면 다음 날 자기를 잡아간 그 세기의 악당이 또 온다)
+     */
     public void boughtBack(LocalDateTime nextAt, LocalDateTime now) {
         this.phase = WAIT;
+        this.wins = 0;
         this.offer = null;
         this.nextAt = nextAt;
         this.postponed = false;
