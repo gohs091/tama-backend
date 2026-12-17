@@ -34,6 +34,9 @@ public class TamagotchiResponse {
     private LocalDateTime freeHatchAt;   // 붉은 잉크가 드는 알이 무료가 되는 때 (서버 시각, KST). 첫 알 · 알이 아님 · 알이 된 시각을 모르면 null
     private Long freeHatchInSeconds;     // freeHatchAt 까지 남은 초 (서버가 잰다. 이미 지났으면 0). freeHatchAt 이 null 이면 null
     private int freeHatchAfterHours;     // 알이 된 뒤 이 시간이 지나면 붉은 잉크 없이 깨운다 (안내 문구용)
+    /** 삐져서 나간 끄적이를 달랜 날 수 (Tamagotchi.SOOTHE_DAYS 번이면 데려올 수 있다) · 마지막으로 달랜 날(yyyy-MM-dd, 없으면 null) */
+    private int sootheCount;
+    private String soothedOn;
     private boolean dead;           // 떠난 끄적이. 완성작 전(낙서·스케치)에만 새로 true가 된다. 완성작은 떠나지 않는다 (2026-11-17)
     private java.util.List<String> debuffs; // 지금 걸린 디버프 (모든 단계): HUNGRY(포만감 20 이하) | WEAK(파워 20 미만) | DIRTY(응가 5개 이상). 없거나 알·떠난 끄적이면 빈 목록
     private int feedCount;
@@ -114,6 +117,8 @@ public class TamagotchiResponse {
                 .freeHatchInSeconds(freeHatchAt == null ? null : secondsUntil(now, freeHatchAt))
                 .freeHatchAfterHours((int) Tamagotchi.freeHatchAfter().toHours())
                 .dead(tamagotchi.isDead())
+                .sootheCount(tamagotchi.soothes())
+                .soothedOn(tamagotchi.getSoothedOn() == null ? null : tamagotchi.getSoothedOn().toString())
                 .debuffs(tamagotchi.debuffs().stream().map(Enum::name).toList())
                 .feedCount(tamagotchi.getFeedCount())
                 .evoGauge(tamagotchi.legacyEvoGauge())

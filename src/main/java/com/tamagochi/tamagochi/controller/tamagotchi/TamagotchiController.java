@@ -43,6 +43,20 @@ public class TamagotchiController {
         }
     }
 
+    /** 삐져서 나간 끄적이를 오늘 달랜다 (하루 한 번). 답의 sootheCount · soothedOn 으로 얼마나 달랬는지 안다 */
+    @PostMapping("/soothe")
+    public ResponseEntity<?> soothe(@RequestBody CreateTamagotchiRequest request) {
+        User user = userIdentity.resolve(request.getTossUserId());
+        return ResponseEntity.ok(TamagotchiResponse.from(tamagotchiService.soothe(user)));
+    }
+
+    /** 삐진 끄적이를 데려온다 (via=ad: 광고를 보고 바로. 아니면 사흘 달랬어야 한다). 거절: NOT_SULKING · NOT_SOOTHED */
+    @PostMapping("/come-back")
+    public ResponseEntity<?> comeBack(@RequestBody CreateTamagotchiRequest request, @RequestParam(name = "via", required = false) String via) {
+        User user = userIdentity.resolve(request.getTossUserId());
+        return ResponseEntity.ok(TamagotchiResponse.from(tamagotchiService.comeBack(user, "ad".equals(via))));
+    }
+
     @PostMapping("/reset")
     public ResponseEntity<?> reset(@RequestBody CreateTamagotchiRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
