@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tamagochi.tamagochi.domain.battle.BattleSkill;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
+import com.tamagochi.tamagochi.domain.invasion.BuyBackPrice;
 import com.tamagochi.tamagochi.domain.invasion.InvasionState;
 import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
@@ -199,6 +200,39 @@ public class InvasionService {
                 if (s.isOfferBonus()) s.pickedBonus(card, rules.maxCards(), now);
                 else s.picked(card, rules.maxCards(), nextAfter(now), now);
             }
+            return view(s, pet, now, 0);
+        });
+    }
+
+    /** 잡혀간 끄적이를 되사 오는 값 (잡혀가지 않았으면 400 INVASION_NOT_CAPTURED) */
+    public BuyBackPrice buyBackPrice(User user) {
+        return locked(user, (s, pet, now) -> {
+            if (!InvasionState.CAPTURED.equals(s.getPhase())) throw new CodedException("INVASION_NOT_CAPTURED", "잡혀간 끄적이가 없어요.");
+            return BuyBackPrice.of(pet.getEvolutionStage(), pet.level());
+        });
+    }
+
+    /**
+     * 잡혀간 끄적이를 영업부에서 되사 온다 (2026-12-17): 붉은 잉크나 검은 잉크로 값을 내면 자란 그대로(단계 · 레벨 · 응원카드 · 지켜 낸 횟수) 돌아와 다음 침공을 기다린다.
+     * 끄적이 행은 잡혀갈 때 건드리지 않았으니 침공 기록만 되돌린다. pay: red | black.
+     * 거절: INVASION_NOT_CAPTURED · NOT_ENOUGH_RED_INK · NOT_ENOUGH_INK
+     */
+    public Home buyBack(User user, String pay) {
+        boolean red = !"black".equals(pay);
+        return locked(user, (s, pet, now) -> {
+            if (!InvasionState.CAPTURED.equals(s.getPhase())) throw new CodedException("INVASION_NOT_CAPTURED", "잡혀간 끄적이가 없어요.");
+            BuyBackPrice price = BuyBackPrice.of(pet.getEvolutionStage(), pet.level());
+            // 같은 잡혀감에 값을 두 번 받지 않게: 끄적이와 싸운 판 수로 요청 번호를 만든다
+            String key = "buyback-" + pet.getPublicId() + "-" + s.getFights();
+            if (red) {
+                if (points.getWallet(user).redInkBalance() < price.red()) throw new CodedException("NOT_ENOUGH_RED_INK", "붉은 잉크가 모자라요.");
+                points.useRedInk(user, price.red(), key);
+            } else {
+                if (points.getWallet(user).getBalance() < price.black()) throw new CodedException("NOT_ENOUGH_INK", "잉크가 모자라요.");
+                points.usePoint(user, price.black(), key);
+            }
+            s.boughtBack(nextAfter(now), now);
+            log.info("침공 되사 오기 - user={}, pet={}, {} {}", s.getUserId(), pet.getPublicId(), red ? "붉은 잉크" : "검은 잉크", red ? price.red() : price.black());
             return view(s, pet, now, 0);
         });
     }

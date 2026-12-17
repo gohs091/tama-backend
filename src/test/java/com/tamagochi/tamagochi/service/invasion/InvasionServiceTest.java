@@ -268,6 +268,47 @@ class InvasionServiceTest {
     }
 
     @Test
+    @DisplayName("되사 오기: 잡혀간 끄적이를 붉은 잉크나 검은 잉크로 사 오면 자란 그대로 돌아와 다음 침공을 기다린다. 잉크가 모자라면 거절하고, 값은 한 번만 받는다")
+    void buyBack() {
+        User u = starter("buy", EvolutionStage.BABY, "rabbit");
+        assertThatThrownBy(() -> service.buyBackPrice(u)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
+        assertThatThrownBy(() -> service.buyBack(u, "red")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
+
+        weak(u);
+        Home cap = bout(u, 0);
+        assertThat(cap.phase()).isEqualTo("captured");
+        Tamagotchi before = pets.findActiveByUserId(u.getId()).orElseThrow();
+        String petId = before.getPublicId();
+        int level = before.level();
+
+        var price = service.buyBackPrice(u);
+        assertThat(price).isEqualTo(com.tamagochi.tamagochi.domain.invasion.BuyBackPrice.of(EvolutionStage.BABY, level));
+
+        // 잉크가 모자라면 그대로 잡혀 있다
+        var wallet = wallets.findByUserId(u.getId()).orElseThrow();
+        wallet.use(wallet.getBalance());
+        wallets.save(wallet);
+        assertThatThrownBy(() -> service.buyBack(u, "black")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_ENOUGH_INK");
+        assertThatThrownBy(() -> service.buyBack(u, "red")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_ENOUGH_RED_INK");
+        assertThat(service.home(u).phase()).isEqualTo("captured");
+
+        // 붉은 잉크로 사 온다: 같은 끄적이 · 같은 단계로 돌아와 기다린다
+        wallet = wallets.findByUserId(u.getId()).orElseThrow();
+        wallet.chargeRedInk(price.red() + 3);
+        wallets.save(wallet);
+        Home back = service.buyBack(u, "red");
+        assertThat(back.phase()).isEqualTo("wait");
+        assertThat(back.nextAt()).isGreaterThan(0);
+        Tamagotchi after = pets.findActiveByUserId(u.getId()).orElseThrow();
+        assertThat(after.getPublicId()).isEqualTo(petId);
+        assertThat(after.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().redInkBalance()).isEqualTo(3);
+        // 이미 돌아왔으니 또 사 올 수 없다 (값도 다시 받지 않는다)
+        assertThatThrownBy(() -> service.buyBack(u, "red")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().redInkBalance()).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("잡혀감 → 별 → 패시브 → 다시 시작: 끄적이는 고른 스타팅의 새 알이 되고, 카드 · 지켜 낸 횟수는 처음으로, 별 · 패시브는 남는다. 시계는 깨어난 뒤부터")
     void capturedAndRestart() {
         User u = starter("cap", EvolutionStage.BABY, "rabbit");

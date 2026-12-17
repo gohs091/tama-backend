@@ -368,6 +368,15 @@ public class InvasionState {
         this.stars += gained;
     }
 
+    /** 잡혀간 끄적이를 되사 왔다: 응원카드 · 지켜 낸 횟수는 그대로이고, 다시 다음 침공을 기다린다 */
+    public void boughtBack(LocalDateTime nextAt, LocalDateTime now) {
+        this.phase = WAIT;
+        this.offer = null;
+        this.nextAt = nextAt;
+        this.postponed = false;
+        this.updatedAt = now;
+    }
+
     private void closeFight(LocalDateTime now) {
         this.fightJson = null;
         this.fightStartedAt = null;
