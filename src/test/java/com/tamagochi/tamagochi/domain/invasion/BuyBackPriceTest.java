@@ -13,10 +13,10 @@ class BuyBackPriceTest {
     @Test
     @DisplayName("되사 오는 값: 잡혀갈 때의 단계로 정해진다 (레벨은 넣지 않는다)")
     void price() {
-        assertThat(BuyBackPrice.of(EvolutionStage.BABY)).isEqualTo(new BuyBackPrice(5, 1500));
-        assertThat(BuyBackPrice.of(EvolutionStage.CHILD)).isEqualTo(new BuyBackPrice(8, 2500));
-        assertThat(BuyBackPrice.of(EvolutionStage.ADULT)).isEqualTo(new BuyBackPrice(12, 4000));
-        assertThat(BuyBackPrice.of(null)).isEqualTo(new BuyBackPrice(5, 1500));
+        assertThat(BuyBackPrice.of(EvolutionStage.BABY)).isEqualTo(new BuyBackPrice(2, 500));
+        assertThat(BuyBackPrice.of(EvolutionStage.CHILD)).isEqualTo(new BuyBackPrice(5, 1200));
+        assertThat(BuyBackPrice.of(EvolutionStage.ADULT)).isEqualTo(new BuyBackPrice(8, 2000));
+        assertThat(BuyBackPrice.of(null)).isEqualTo(new BuyBackPrice(2, 500));
     }
 
     @Test
