@@ -79,6 +79,12 @@ public class OwnDoodleController {
         return ResponseEntity.ok(ownDoodleService.hatch(userIdentity.resolve(r.getTossUserId()), r.getRequestId(), r.getVia(), r.getFaction(), r.getKind()));
     }
 
+    /** 자랑하기 미리보기 그림의 주소 (id: 끄적이). 공유 주소에 붙일 1200×630 카드를 만들어 돌려준다 (그림 모델을 부르지 않는다) */
+    @PostMapping("/share-card")
+    public ResponseEntity<?> shareCard(@RequestBody OwnDoodleRequest r) {
+        return ResponseEntity.ok(ownDoodleService.shareCard(userIdentity.resolve(r.getTossUserId()), r.getId()));
+    }
+
     /** 그리다 멈춘 끄적이를 값 없이 다시 그린다 */
     @PostMapping("/retry")
     public ResponseEntity<?> retry(@RequestBody OwnDoodleRequest r) {

@@ -289,6 +289,29 @@ public class OwnDoodleService {
         return out;
     }
 
+    /**
+     * 자랑하기 미리보기 그림 (2026-12-17): 가장 자란 단계의 옆모습으로 카드(1200×630)를 만들어 저장소에 올리고 그 주소를 준다.
+     * 저장소가 내용으로 키를 만드니, 같은 모습이면 다시 불러도 덮어쓰기만 된다 (자라면 새 카드가 생긴다). 그림 모델을 부르지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public OwnDoodleViews.ShareCard shareCard(User user, String publicId) {
+        OwnDoodle d = mine(user, publicId);
+        String key = null;
+        for (int i = OwnDoodle.STAGES.size() - 1; i >= 0 && key == null; i--) key = d.key(OwnDoodle.STAGES.get(i));
+        if (key == null) throw new CodedException("OWN_DOODLE_NOT_READY", "아직 그리는 중이에요.");
+        byte[] side = fetcher.apply(key);
+        if (side == null || side.length == 0) throw new CodedException("OWN_DOODLE_IMAGE_MISSING", "그림을 받아 오지 못했어요. 잠시 뒤에 다시 해 주세요.");
+        byte[] card;
+        try {
+            card = ShareCardImage.compose(side);
+        } catch (RuntimeException e) {
+            throw new CodedException("OWN_DOODLE_IMAGE_MISSING", "그림을 받아 오지 못했어요. 잠시 뒤에 다시 해 주세요.");
+        }
+        String url = url(store.put(d.getPublicId(), "share", new com.tamagochi.tamagochi.service.storage.PetImage(card, "image/png", "png")));
+        if (url == null) throw new CodedException("OWN_DOODLE_IMAGE_MISSING", "그림 주소를 만들지 못했어요.");
+        return new OwnDoodleViews.ShareCard(url);
+    }
+
     // ── 그리는 쪽(OwnDoodlePainter)이 부른다 ──
 
     /** 그릴 것: 밑그림과 아직 없는 그림 자리. 그릴 것이 없으면(다 그렸다 · 그리는 중이 아니다) 빈 값 */
