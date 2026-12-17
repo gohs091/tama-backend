@@ -1,11 +1,13 @@
 package com.tamagochi.tamagochi.service.friend;
 
+import com.tamagochi.tamagochi.domain.friend.FriendNote;
 import com.tamagochi.tamagochi.domain.friend.FriendTreat;
 import com.tamagochi.tamagochi.domain.friend.Friendship;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
+import com.tamagochi.tamagochi.repository.friend.FriendNoteRepository;
 import com.tamagochi.tamagochi.repository.friend.FriendTreatRepository;
 import com.tamagochi.tamagochi.repository.friend.FriendshipRepository;
 import com.tamagochi.tamagochi.repository.plaza.PlazaBlockRepository;
@@ -50,6 +52,7 @@ public class FriendService {
     private final PetThumbs thumbs;
     private final FriendTreatRepository treats;
     private final Clock clock;
+    private final FriendNoteRepository notes;
 
     /** 친구의 끄적이 (없거나 떠났으면 Friend.pet 이 null). starter: 스타팅이면 그 id (그림은 앱이 가진 것을 쓴다), image: 작은 그림(data URL) 또는 주소 */
     public record Pet(String name, String stage, String starter, String image, String facing) {}
@@ -57,8 +60,11 @@ public class FriendService {
     /** 친구가 내 끄적이에게 덤으로 먹였는데 내가 아직 못 본 것 */
     public record Gave(int meat, int pill) {}
 
-    /** code: 화면용 유저 코드(K7Q2-9XMA). 친구를 가리키는 값으로 쓴다. gave: 이 친구가 준 것(못 본 것만), left: 오늘 이 친구에게 더 줄 수 있는 수 */
-    public record Friend(String code, String nickname, Pet pet, Gave gave, int left) {}
+    /** 친구가 나에게 남긴 한마디. fresh: 아직 안 봤다 */
+    public record Note(String text, boolean fresh) {}
+
+    /** code: 화면용 유저 코드(K7Q2-9XMA). 친구를 가리키는 값으로 쓴다. gave: 이 친구가 준 것(못 본 것만), left: 오늘 이 친구에게 더 줄 수 있는 수, note: 이 친구가 남긴 한마디(없으면 null) */
+    public record Friend(String code, String nickname, Pet pet, Gave gave, int left, Note note) {}
 
     /** ok: 친구가 먹었다. left: 오늘 이 친구에게 더 줄 수 있는 수 */
     public record Treated(boolean ok, int left) {}
@@ -106,12 +112,14 @@ public class FriendService {
             sum[0] += t.getMeats();
             sum[1] += t.getPills();
         }
+        Map<Long, Note> said = new HashMap<>();
+        for (FriendNote n : notes.findByToUserId(me.getId())) said.put(n.getFromUserId(), new Note(n.getText(), !n.isSeen()));
         List<Friend> out = new ArrayList<>();
         for (Friendship f : friendships.findByUserIdOrderByIdDesc(me.getId())) {
             Long id = f.getFriendUserId();
             if (blocks.existsByUserIdAndBlockedUserId(me.getId(), id)) continue;
             int[] got = unseen.getOrDefault(id, new int[2]);
-            users.findById(id).ifPresent(u -> out.add(view(u, new Gave(got[0], got[1]), Math.max(0, DAILY_TREATS - givenToday.getOrDefault(id, 0)))));
+            users.findById(id).ifPresent(u -> out.add(view(u, new Gave(got[0], got[1]), Math.max(0, DAILY_TREATS - givenToday.getOrDefault(id, 0)), said.get(id))));
         }
         return out;
     }
@@ -149,18 +157,22 @@ public class FriendService {
         if (other == null) return;
         friendships.deleteByUserIdAndFriendUserId(me.getId(), other.getId());
         friendships.deleteByUserIdAndFriendUserId(other.getId(), me.getId());
+        // 서로 남긴 한마디도 지운다 (끊은 사람의 말이 남아 있지 않게)
+        notes.deleteByFromUserIdAndToUserId(me.getId(), other.getId());
+        notes.deleteByFromUserIdAndToUserId(other.getId(), me.getId());
     }
 
     /** 방금 맺은(또는 다시 누른) 친구: 준 것 · 남은 횟수는 지금 읽는다 */
     private Friend view(User me, User u) {
         LocalDate today = LocalDate.now(clock);
         int given = treats.findByGiverIdAndReceiverIdAndDay(me.getId(), u.getId(), today).map(FriendTreat::total).orElse(0);
-        return view(u, new Gave(0, 0), Math.max(0, DAILY_TREATS - given));
+        Note note = notes.findByFromUserIdAndToUserId(u.getId(), me.getId()).map(n -> new Note(n.getText(), !n.isSeen())).orElse(null);
+        return view(u, new Gave(0, 0), Math.max(0, DAILY_TREATS - given), note);
     }
 
-    private Friend view(User u, Gave gave, int left) {
+    private Friend view(User u, Gave gave, int left, Note note) {
         Tamagotchi p = pets.findActiveByUserId(u.getId()).orElse(null);
-        return new Friend(NicknameRules.formatCode(u.getUserCode()), u.getNickname(), p == null || p.isDead() ? null : petOf(p), gave, left);
+        return new Friend(NicknameRules.formatCode(u.getUserCode()), u.getNickname(), p == null || p.isDead() ? null : petOf(p), gave, left, note);
     }
 
     private Pet petOf(Tamagotchi p) {
