@@ -769,6 +769,23 @@ public class Tamagotchi {
         this.hungryStartedAt = null; // 굶주림 해소
     }
 
+    /**
+     * 친구가 덤으로 준 고기 · 알약 (2026-12-17): 포만감 · 파워만 오른다. 주인이 먹인 것이 아니라서 깨우지 않고, 살 · 피로 · 먹은 횟수는 그대로다.
+     * 받을 수 없으면(알 · 떠남 · 모험 중 · 이미 가득) false
+     */
+    public boolean receiveTreat(boolean meat) {
+        if (isDead() || isAdventuring() || this.evolutionStage == null || this.evolutionStage == EvolutionStage.EGG) return false;
+        if (meat) {
+            if (this.hunger <= 0) return false;
+            this.hunger = Math.max(0, this.hunger - FEED_AMOUNT);
+            this.hungryStartedAt = null; // 굶주림 해소
+            return true;
+        }
+        if (this.strength >= 100) return false;
+        addStrength(PILL_AMOUNT);
+        return true;
+    }
+
     /** 포만감 (0~100). hunger와 같은 값을 뒤집어 본 것이다 */
     public int satiety() {
         return 100 - this.hunger;
