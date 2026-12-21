@@ -848,4 +848,118 @@ class InvasionServiceTest {
         User other = starter("api2", EvolutionStage.CHILD, "rabbit");
         mvc.perform(get("/api/invasion/" + other.getTossUserId()).header("Authorization", bearer)).andExpect(status().is4xxClientError());
     }
+
+    // ── 기술 싸움 (2026-12-22: 침공의 싸움을 기술을 고르는 싸움으로 바꿨다. 판은 앱이 굴리고 서버는 결과와 판을 받는다) ──
+
+    private static final String RUN = "{\"night\":0,\"hp\":31,\"sp\":7,\"skills\":[]}";
+
+    /** 기술 싸움 한 판: 침공 시각으로 가서 맞서고, 앱이 알린 대로 끝낸다 */
+    private Home skillBout(User u, boolean won, String run) {
+        Home h = service.home(u);
+        if (ms(now()) < h.nextAt()) clock.now = java.time.Instant.ofEpochMilli(h.nextAt());
+        service.fight(u, false, true);
+        clock.plusSeconds(200);   // 연타 응원의 2분을 넘겨도 기술 싸움은 이어진다
+        return service.night(u, won, run);
+    }
+
+    @Test
+    @DisplayName("기술 싸움: 이기면 보상을 고를 차례(판이 적힌다) → 보상이 든 판을 알리면 지켜 낸 횟수가 오르고 다시 기다린다. 지면 잡혀가고, 다시 시작하면 판이 비워진다")
+    void skillBattle() {
+        User u = starter("skill", EvolutionStage.BABY, "rabbit");
+        assertThat(service.home(u).skillRun()).isNull();
+        Home won = skillBout(u, true, RUN);
+        assertThat(won).extracting(Home::phase, Home::wins, Home::fighting).containsExactly("pick", 0, false);
+        assertThat(won.result()).extracting(InvasionViews.ResultView::kind, InvasionViews.ResultView::won).containsExactly("daily", true);
+        assertThat(won.skillRun()).contains("\"hp\":31");
+        assertThat(service.night(u, false, RUN).phase()).isEqualTo("pick");   // 열린 판이 없다: 같은 끝이 또 와도 그대로
+        Home next = service.reward(u, RUN.replace("\"hp\":31", "\"hp\":40"));
+        assertThat(next).extracting(Home::phase, Home::wins).containsExactly("wait", 1);
+        assertThat(next.skillRun()).contains("\"hp\":40");
+        assertThat(next.nextAt()).isGreaterThan(ms(now()));
+        assertThat(service.reward(u, RUN).wins()).isEqualTo(1);               // 고를 차례가 아니다: 그대로
+        assertThat(service.home(u).skillRun()).contains("\"hp\":40");
+        // 돌봐서 돌아온 것 · 고른 갈래를 적어 둔다
+        assertThat(service.saveRun(u, RUN.replace("\"sp\":7", "\"sp\":12")).skillRun()).contains("\"sp\":12");
+        // 지면 잡혀가고(별을 받는다), 다시 시작하면 판이 비워진다
+        Home lost = skillBout(u, false, RUN);
+        assertThat(lost.phase()).isEqualTo("captured");
+        assertThat(lost.gained()).isGreaterThan(0);
+        assertThat(service.saveRun(u, RUN).phase()).isEqualTo("captured");
+        assertThat(service.restart(u, "rabbit").skillRun()).isNull();
+    }
+
+    @Test
+    @DisplayName("기술 싸움을 두고 나갔다: 30분 안에는 같은 판이 이어지고, 넘기면 진 것으로 결판난다(알림 left_lost). 판이 아닌 글 · 너무 큰 판은 거절하고 판을 끝내지 않는다")
+    void skillBattleLeft() {
+        User u = starter("skleft", EvolutionStage.BABY, "rabbit");
+        clock.now = java.time.Instant.ofEpochMilli(service.home(u).nextAt());
+        Fight f = service.fight(u, false, true);
+        clock.plusSeconds(rules.manualGraceSeconds() - 60);
+        assertThat(service.home(u).fighting()).isTrue();
+        assertThat(service.fight(u, false, true)).isEqualTo(f);
+        assertThatThrownBy(() -> service.night(u, true, "[1,2]")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.night(u, true, "x".repeat(InvasionService.MAX_RUN + 1))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(service.home(u).fighting()).isTrue();
+        clock.plusSeconds(61);
+        assertThat(service.home(u)).extracting(Home::phase, Home::notice).containsExactly("captured", "left_lost");
+    }
+
+    @Test
+    @DisplayName("기술 싸움 · 덤 침공: 이기면 잉크를 받고 판이 적힌다. 져도 잡혀가지 않는다. 지켜 낸 횟수는 그대로다")
+    void skillBattleBonus() {
+        User u = starter("skbonus", EvolutionStage.BABY, "rabbit");
+        service.home(u);
+        service.rush(u, true);
+        service.fight(u, true, true);
+        Home won = service.night(u, true, RUN);
+        assertThat(won).extracting(Home::phase, Home::wins).containsExactly("wait", 0);
+        assertThat(won.result()).extracting(InvasionViews.ResultView::kind, InvasionViews.ResultView::won, InvasionViews.ResultView::ink).containsExactly("bonus", true, rules.bonusInk());
+        assertThat(won.skillRun()).contains("\"hp\":31");
+        clock.plusSeconds(86400);
+        service.home(u);
+        service.rush(u, true);
+        service.fight(u, true, true);
+        Home lost = service.night(u, false, RUN);
+        assertThat(lost).extracting(Home::phase, Home::wins).containsExactly("wait", 0);
+        assertThat(lost.result()).extracting(InvasionViews.ResultView::won, InvasionViews.ResultView::ink).containsExactly(false, 0);
+    }
+
+    @Test
+    @DisplayName("기술 싸움 · 사장: 부서마다 인턴부터 이사까지 다 지켜 낸 스타팅이 사장을 이기면 쓰러지고 알이 남는다")
+    void skillBattleBoss() {
+        User u = starter("skboss", EvolutionStage.ADULT, "rabbit");
+        for (int i = 0; i < rules.bossAt(); i++) {
+            assertThat(skillBout(u, true, RUN).phase()).isEqualTo("pick");
+            service.reward(u, RUN);
+        }
+        assertThat(service.home(u)).extracting(Home::rank, Home::wins).containsExactly("사장", rules.bossAt());
+        Home end = skillBout(u, true, RUN);
+        assertThat(end.phase()).isEqualTo("fallen");
+        assertThat(end.result().kind()).isEqualTo("boss");
+        assertThat(end.bossBeaten()).isTrue();
+    }
+
+    @Test
+    @DisplayName("API · 기술 싸움: 맞서기(manual) → night → reward → run 이 앱이 쓰는 모양으로 오간다")
+    void skillBattleApi() throws Exception {
+        User u = starter("skapi", EvolutionStage.CHILD, "tiger");
+        String id = u.getTossUserId(), bearer = "Bearer " + tokens.issue(id), me = "{\"tossUserId\":\"" + id + "\"";
+        String run = ",\"run\":\"{\\\"night\\\":0,\\\"hp\\\":31}\"";
+        service.home(u);
+        service.rush(u);
+        mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"manual\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.foe.deptId").value("pickup"));
+        mvc.perform(post("/api/invasion/night").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"won\":true" + run + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("pick"))
+                .andExpect(jsonPath("$.result.won").value(true))
+                .andExpect(jsonPath("$.skillRun").value("{\"night\":0,\"hp\":31}"));
+        mvc.perform(post("/api/invasion/reward").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + run + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("wait"))
+                .andExpect(jsonPath("$.wins").value(1));
+        mvc.perform(post("/api/invasion/run").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(me + ",\"run\":\"{\\\"hp\\\":50}\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skillRun").value("{\"hp\":50}"));
+    }
 }

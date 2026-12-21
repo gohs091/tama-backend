@@ -116,6 +116,17 @@ public class InvasionState {
     @Column(name = "fight_kind", length = 8)
     private String fightKind;
 
+    /** 열린 판이 기술 싸움이다 (앱에서 차례마다 기술을 고른다: 끝내지 않은 판을 더 오래 기다려 준다) */
+    @Column(name = "fight_manual")
+    private Boolean fightManual;
+
+    /**
+     * 기술 싸움의 판 (2026-12-22 주인: 침공의 싸움을 기술을 고르는 싸움으로 전면 교체): 체력 · SP · 기술 · 부적 · 갈래.
+     * 앱의 src/galrim/model.ts 의 Run 을 JSON 그대로 둔다 (판은 앱이 굴린다). 끄적이가 바뀌면 비운다
+     */
+    @Column(name = "skill_run", columnDefinition = "TEXT")
+    private String skillRun;
+
     // ── 덤 침공 (가끔 오는 두 번째 침공: 져도 잡혀가지 않는다) ──
 
     /** 덤 침공을 굴린 날 (하루에 한 번 굴린다) */
@@ -231,6 +242,7 @@ public class InvasionState {
     public boolean isFighting() { return fightJson != null; }
     public boolean isBonusFight() { return fightJson != null && BONUS.equals(fightKind); }
     public boolean isOfferBonus() { return Boolean.TRUE.equals(offerBonus); }
+    public boolean isManualFight() { return fightJson != null && Boolean.TRUE.equals(fightManual); }
 
     public Map<String, Integer> passiveLevels() {
         Map<String, Integer> out = new LinkedHashMap<>();
@@ -258,6 +270,8 @@ public class InvasionState {
         this.fightJson = null;
         this.fightStartedAt = null;
         this.fightKind = null;
+        this.fightManual = null;
+        this.skillRun = null;
         this.bonusAt = null;
         this.bonusDay = now.toLocalDate();   // 시작한 날에는 덤 침공이 오지 않는다 (막 깨어난 끄적이에게 기습하지 않는다)
         this.offerBonus = false;
@@ -280,6 +294,34 @@ public class InvasionState {
         this.fightJson = fightJson;
         this.fightStartedAt = now;
         this.fightKind = kind;
+        this.updatedAt = now;
+    }
+
+    /** 열린 판을 기술 싸움으로 표시한다 */
+    public void manualFight() {
+        if (this.fightJson != null) this.fightManual = true;
+    }
+
+    /** 기술 싸움의 판을 적어 둔다 */
+    public void saveSkillRun(String json, LocalDateTime now) {
+        this.skillRun = json;
+        this.updatedAt = now;
+    }
+
+    /**
+     * 기술 싸움에서 지켜 낸 뒤 보상을 골랐다 (보상은 앱의 판에 들어 있다): 다시 기다린다. 악당의 직급이 오른다.
+     * 덤 침공의 보상을 고르던 중이었으면 지켜 낸 횟수 · 다음 침공 시각은 그대로다
+     */
+    public void rewarded(LocalDateTime nextAt, LocalDateTime now) {
+        boolean bonus = isOfferBonus();
+        this.phase = WAIT;
+        this.offer = null;
+        this.offerBonus = false;
+        if (!bonus) {
+            this.wins++;
+            this.nextAt = nextAt;
+            this.postponed = false;
+        }
         this.updatedAt = now;
     }
 
@@ -372,6 +414,7 @@ public class InvasionState {
         this.fightJson = null;
         this.fightStartedAt = null;
         this.fightKind = null;
+        this.fightManual = null;
         this.fights++;
         this.updatedAt = now;
     }
