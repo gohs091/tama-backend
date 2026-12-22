@@ -1117,6 +1117,65 @@ class InvasionServiceTest {
         assertThat(service.home(u).cornerItemsBought()).isEqualTo(3);
     }
 
+    private Home leaveFight(User u, boolean corner) {
+        service.home(u);
+        service.fight(u, false, true, true, corner);
+        clock.plusSeconds(rules.manualGraceSeconds() + 1);
+        return service.home(u);
+    }
+
+    @Test
+    @DisplayName("몰림 · 두고 나간 판: corner 로 연 판을 30분 넘게 두고 나가면 처음에는 몰리고, 몰린 채면 잡혀간다. 늦게 온 끝내기는 다시 빼앗지 않는다")
+    void cornerLeft() {
+        User u = starter("cnleft", EvolutionStage.BABY, "rabbit");
+        service.home(u);
+        setInk(u, 1000);
+        Home left = leaveFight(u, true);
+        assertThat(left).extracting(Home::phase, Home::fighting, Home::cornered, Home::notice, Home::wins).containsExactly("wait", false, true, "left_lost", 0);
+        assertThat(left.nextAt()).isGreaterThan(ms(now()));
+        assertThat(ink(u)).isEqualTo(700);
+        assertThat(service.night(u, false, RUN, true)).extracting(Home::phase, Home::cornered, Home::stolen).containsExactly("wait", true, null);
+        assertThat(ink(u)).isEqualTo(700);
+        assertThat(leaveFight(u, true)).extracting(Home::phase, Home::cornered, Home::notice).containsExactly("captured", false, "left_lost");
+        assertThat(ink(u)).isEqualTo(700);
+    }
+
+    @Test
+    @DisplayName("몰림 · 두고 나간 판: corner 없이 연 판은 예전처럼 바로 잡혀간다. 앞 판의 corner 는 다음 판으로 넘어가지 않는다")
+    void cornerLeftOff() {
+        User old = starter("cnleftold", EvolutionStage.BABY, "rabbit");
+        service.home(old);
+        setInk(old, 1000);
+        assertThat(leaveFight(old, false)).extracting(Home::phase, Home::cornered).containsExactly("captured", false);
+        assertThat(ink(old)).isEqualTo(1000);
+
+        User u = starter("cnleftnext", EvolutionStage.BABY, "rabbit");
+        service.home(u);
+        setInk(u, 1000);
+        service.fight(u, false, true, true, true);
+        service.night(u, true, RUN, true);
+        service.reward(u, RUN);
+        int before = ink(u);
+        assertThat(leaveFight(u, false)).extracting(Home::phase, Home::cornered).containsExactly("captured", false);
+        assertThat(ink(u)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("API · 몰림: fight 가 받은 corner 가 두고 나간 판의 결판에 쓰인다")
+    void cornerLeftApi() throws Exception {
+        User u = starter("cnleftapi", EvolutionStage.BABY, "tiger");
+        String id = u.getTossUserId(), bearer = "Bearer " + tokens.issue(id);
+        service.home(u);
+        mvc.perform(post("/api/invasion/fight").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tossUserId\":\"" + id + "\",\"manual\":true,\"early\":true,\"corner\":true}")).andExpect(status().isOk());
+        clock.plusSeconds(rules.manualGraceSeconds() + 1);
+        mvc.perform(get("/api/invasion/" + id).header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("wait"))
+                .andExpect(jsonPath("$.cornered").value(true))
+                .andExpect(jsonPath("$.notice").value("left_lost"));
+    }
+
     @Test
     @DisplayName("API · 몰림: night(corner) 에만 stolen 이 실리고, corner-item 은 홈을 돌려준다")
     void cornerApi() throws Exception {

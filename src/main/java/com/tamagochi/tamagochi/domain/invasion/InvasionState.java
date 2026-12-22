@@ -91,6 +91,9 @@ public class InvasionState {
     @Column(name = "fight_manual")
     private Boolean fightManual;
 
+    @Column(name = "fight_corner")
+    private Boolean fightCorner;
+
     @Column(name = "skill_run", columnDefinition = "TEXT")
     private String skillRun;
 
@@ -191,6 +194,7 @@ public class InvasionState {
     public boolean isOfferBonus() { return Boolean.TRUE.equals(offerBonus); }
     public boolean isManualFight() { return fightJson != null && Boolean.TRUE.equals(fightManual); }
 
+    public boolean isCornerFight() { return fightJson != null && Boolean.TRUE.equals(fightCorner); }
     public boolean isCornered() { return Boolean.TRUE.equals(cornered); }
     public int cornerItemsBought() { return cornerItems == null ? 0 : cornerItems; }
 
@@ -220,6 +224,7 @@ public class InvasionState {
         this.fightStartedAt = null;
         this.fightKind = null;
         this.fightManual = null;
+        this.fightCorner = null;
         this.skillRun = null;
         clearCorner();
         this.bonusAt = null;
@@ -249,6 +254,10 @@ public class InvasionState {
 
     public void manualFight() {
         if (this.fightJson != null) this.fightManual = true;
+    }
+
+    public void cornerFight() {
+        if (this.fightJson != null) this.fightCorner = true;
     }
 
     public void saveSkillRun(String json, LocalDateTime now) {
@@ -369,6 +378,7 @@ public class InvasionState {
         this.fightStartedAt = null;
         this.fightKind = null;
         this.fightManual = null;
+        this.fightCorner = null;
         this.fights++;
         this.updatedAt = now;
     }
