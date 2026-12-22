@@ -144,18 +144,29 @@ public class InvasionService {
 
     /** manual: 기술 싸움으로 맞선다 (앱이 차례마다 고르고 night 로 끝을 알린다. 끝내지 않은 판을 더 오래 기다려 준다) */
     public Fight fight(User user, boolean bonus, boolean manual) {
+        return fight(user, bonus, manual, false);
+    }
+
+    /**
+     * early: 먼저 맞서기 (2026-12-22 주인). 침공 시각을 기다리지 않고 다음 악당을 지금 불러 싸운다 (기술 싸움만).
+     * 지면 여느 침공처럼 잡혀가고, 지켜 내면 직급이 오른다. 그날 저녁의 침공은 그대로 온다 (보상을 고른 뒤 다음 시각이 다시 잡힌다).
+     * 콘솔 기록으로 14일 동안 침공에 맞선 것이 네 번뿐이었다: 첫날 들어온 사람도 바로 한 판을 할 수 있게 한다. 체력 · SP 가 이어지니 몇 판을 이어 갈지는 맞서는 사람이 정한다
+     */
+    public Fight fight(User user, boolean bonus, boolean manual, boolean early) {
         return locked(user, (s, pet, now) -> {
             if (!InvasionState.WAIT.equals(s.getPhase())) throw new CodedException("INVASION_NOT_DUE", "지금은 맞설 침공이 없어요.");
             if (s.isFighting()) {
                 if (manual) s.manualFight();
                 return fightView(s, pet, read(s.getFightJson()));
             }
-            if (bonus ? !bonusDue(s, now) : now.isBefore(s.getNextAt())) throw new CodedException("INVASION_NOT_DUE", "아직 침공이 오지 않았어요.");
+            boolean called = early && manual && !bonus;
+            if (bonus ? !bonusDue(s, now) : !called && now.isBefore(s.getNextAt())) throw new CodedException("INVASION_NOT_DUE", "아직 침공이 오지 않았어요.");
             InvasionRules.Dept dept = bonus ? rules.bonusDept(s.getUserId(), now.toLocalDate()) : rules.dept(s.getUserId(), s.getRuns(), s.getWins());
             InvasionRules.Fight f = rules.fight(dept, stageOf(pet), s.getWins(), s.cardList(), s.passiveLevels(),
                     pet.digested(), pet.sick(now).ill());
             s.openFight(write(f), bonus ? InvasionState.BONUS : InvasionState.DAILY, now);
             if (manual) s.manualFight();
+            if (called && now.isBefore(s.getNextAt())) log.info("침공 먼저 맞서기 - user={}, 원래 시각 {}", s.getUserId(), s.getNextAt());
             log.info("침공 맞서기 - user={}, {} {} · 내 {}{} 대 악당 {} · 카드 {}장", s.getUserId(), f.deptId(), rules.rank(s.getWins()), f.myBase(), f.sick() ? "(아픔, 원래 " + f.fullBase() + ")" : "", f.foeBase(), f.cards().size());
             return fightView(s, pet, f);
         });

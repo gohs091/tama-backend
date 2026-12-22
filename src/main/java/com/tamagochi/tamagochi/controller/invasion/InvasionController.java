@@ -31,7 +31,7 @@ public class InvasionController {
     /** 침공이 와서 맞서기를 눌렀다 (bonus: true 면 덤 침공에). 아직 시각이 안 됐으면 400 INVASION_NOT_DUE */
     @PostMapping("/fight")
     public ResponseEntity<?> fight(@RequestBody InvasionRequest r) {
-        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus()), Boolean.TRUE.equals(r.getManual())));
+        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus()), Boolean.TRUE.equals(r.getManual()), Boolean.TRUE.equals(r.getEarly())));
     }
 
     /** 응원 시간이 끝났다: 두드린 수(taps)와 카드가 터진 때(burstAt, ms)를 알린다. 세 합으로 나눈 판을 본 앱은 합마다 두드린 수(tapsByAct)를 알린다 */

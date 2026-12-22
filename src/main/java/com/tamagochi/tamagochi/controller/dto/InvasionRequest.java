@@ -30,6 +30,8 @@ public class InvasionRequest {
     private Boolean bonus;
     /** 맞서기: 기술 싸움으로 맞선다 (앱이 차례마다 고른다: 끝내지 않은 판을 더 오래 기다려 준다) */
     private Boolean manual;
+    /** 맞서기: 먼저 맞서기 (침공 시각을 기다리지 않고 다음 악당을 지금 부른다. 기술 싸움만) */
+    private Boolean early;
     /** 기술 싸움 끝 (night): 이겼나 */
     private Boolean won;
     /** 기술 싸움의 판 (night · reward · run): 앱의 Run 을 JSON 글로 */
