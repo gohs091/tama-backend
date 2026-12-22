@@ -95,6 +95,9 @@ public final class InvasionRules {
     private final int soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds, manualGraceSeconds;
     private final double foeAccel, bonusChance, bonusChancePerLate, bonusCardChance;
     private final int bonusFromHour, bonusToHour, bonusInk;
+    /** 기술 싸움으로 지켜 냈을 때의 잉크: 직급마다 · 사장 */
+    private final int[] winInkByRank;
+    private final int winInkBoss;
     private final List<StickerTier> bonusTiers;
     private final int windowMs, tapsBase, maxTapsPerSec;
     private final double tapsPerWeight;
@@ -180,6 +183,10 @@ public final class InvasionRules {
         bonusFromHour = bn.path("fromHour").asInt(-1);
         bonusToHour = bn.path("toHour").asInt(-1);
         bonusInk = bn.path("ink").asInt(-1);
+        JsonNode wi = root.path("winInk");
+        winInkByRank = ints(wi.path("byRank"));
+        winInkBoss = wi.path("boss").asInt(-1);
+        if (winInkBoss < 0 || winInkByRank.length == 0 || java.util.Arrays.stream(winInkByRank).anyMatch(v -> v < 0)) throw bad("winInk 가 이상해요");
         bonusCardChance = bn.path("cardChance").asDouble(-1);
         bonusTiers = new ArrayList<>();
         for (JsonNode t : bn.path("cardTiers")) bonusTiers.add(StickerTier.valueOf(t.asText()));
@@ -331,6 +338,12 @@ public final class InvasionRules {
     }
 
     public int bonusInk() { return bonusInk; }
+
+    /** 기술 싸움으로 이번 침공을 지켜 내면 받는 검은 잉크 (지켜 낸 횟수로 직급을 본다. 표보다 직급이 많으면 마지막 값) */
+    public int winInk(int wins) {
+        if (isBoss(wins)) return winInkBoss;
+        return winInkByRank[Math.min(winInkByRank.length - 1, rankAt(wins))];
+    }
 
     /**
      * 덤 침공을 이겼을 때 고를 높은 등급 카드 (없으면 빈 목록: 이번에는 잉크만). cardChance 로 열리고, 높은 등급에서만 뽑는다. 몸에 맞고 안 가진 것만
