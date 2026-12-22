@@ -183,4 +183,16 @@ class EvolutionInkTest {
         assertThat(TamagotchiResponse.from(Tamagotchi.builder().evolutionStage(EvolutionStage.ADULT).build()).getEvolveInk()).isNull();
         assertThat(TamagotchiResponse.from(Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).build()).getEvolveInk()).isNull();
     }
+
+    @Test
+    @DisplayName("마을 끄적이는 진화에 검은 잉크를 받지 않는다: 값이 0 이고, 잉크가 없어도 진화하며 지갑에서 빠지지 않는다")
+    void villageDoodleEvolvesFree() {
+        Tamagotchi village = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).starterId("rabbit").build();
+        assertThat(village.evolveInk(EvolutionStage.CHILD)).isZero();
+        assertThat(village.evolveInk(EvolutionStage.ADULT)).isZero();
+        assertThat(TamagotchiResponse.from(village).getEvolveInk()).isZero();
+        balance = 0;
+        new EvolutionInk(pointService, mock(ObjectProvider.class)).pay(user, village, EvolutionStage.CHILD);
+        org.mockito.Mockito.verify(pointService, org.mockito.Mockito.never()).usePoint(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyString());
+    }
 }
