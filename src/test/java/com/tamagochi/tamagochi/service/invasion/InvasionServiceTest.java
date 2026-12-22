@@ -922,6 +922,14 @@ class InvasionServiceTest {
         Home lost = service.night(u, false, RUN);
         assertThat(lost).extracting(Home::phase, Home::wins).containsExactly("wait", 0);
         assertThat(lost.result()).extracting(InvasionViews.ResultView::won, InvasionViews.ResultView::ink).containsExactly(false, 0);
+        // 같은 날 또 이겨도 결판난다 (지급 키를 날짜로 묶었을 때는 두 번째 지급이 거절돼 판이 열린 채 남았다)
+        for (int i = 0; i < 2; i++) {
+            service.rush(u, true);
+            service.fight(u, true, true);
+            Home again = service.night(u, true, RUN);
+            assertThat(again).extracting(Home::phase, Home::fighting).containsExactly("wait", false);
+            assertThat(again.result().ink()).isEqualTo(rules.bonusInk());
+        }
     }
 
     @Test

@@ -520,10 +520,11 @@ public class InvasionService {
         int stage = stageOf(pet);
         if (s.isBonusFight()) {
             int ink = won ? rules.bonusInk() : 0;
-            LocalDate day = s.getBonusDay();
+            // 지급 키는 판마다 다르게 (끄적이 · 그 끄적이로 치른 판 수): 날짜로 묶으면 같은 날 두 번째 판의 지급이 거절되고, 그 예외가 결판까지 되돌려 판이 열린 채 남는다
+            String payKey = "invasion-bonus-" + s.getUserId() + "-" + s.getPetPublicId() + "-" + s.getFights();
             s.bonusDone(List.of(), now);
             if (run != null) s.saveSkillRun(run, now);
-            if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, "invasion-bonus-" + s.getUserId() + "-" + day);
+            if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, payKey);
             log.info("덤 침공 결과(기술 싸움) - user={}, {}", s.getUserId(), won ? "이김 · 잉크 " + ink : "짐");
             return new ResultView("bonus", won, ink, false);
         }
