@@ -889,6 +889,25 @@ class InvasionServiceTest {
     }
 
     @Test
+    @DisplayName("먼저 맞서기: 침공 시각 전에도 기술 싸움으로 다음 악당을 부른다. 지켜 내면 직급이 오르고 그날의 침공 시각은 다시 잡힌다. 이어서 또 부를 수 있고, 지면 잡혀간다. 연타 응원 · 덤 침공으로는 못 부른다")
+    void fightEarly() {
+        User u = starter("early", EvolutionStage.BABY, "rabbit");
+        Home h = service.home(u);
+        assertThat(h.nextAt()).isGreaterThan(ms(now()));
+        assertThatThrownBy(() -> service.fight(u, false, true)).isInstanceOf(CodedException.class);          // 시각 전: 부르지 않으면 못 맞선다
+        assertThatThrownBy(() -> service.fight(u, false, false, true)).isInstanceOf(CodedException.class);   // 연타 응원으로는 못 부른다
+        assertThatThrownBy(() -> service.fight(u, true, true, true)).isInstanceOf(CodedException.class);     // 덤 침공은 와 있을 때만
+        service.fight(u, false, true, true);
+        assertThat(service.home(u).fighting()).isTrue();
+        assertThat(service.night(u, true, RUN).phase()).isEqualTo("pick");
+        Home next = service.reward(u, RUN);
+        assertThat(next).extracting(Home::phase, Home::wins).containsExactly("wait", 1);
+        assertThat(next.nextAt()).isGreaterThan(ms(now()));
+        service.fight(u, false, true, true);                                                                 // 이어서 또 부른다
+        assertThat(service.night(u, false, RUN).phase()).isEqualTo("captured");
+    }
+
+    @Test
     @DisplayName("기술 싸움을 두고 나갔다: 30분 안에는 같은 판이 이어지고, 넘기면 진 것으로 결판난다(알림 left_lost). 판이 아닌 글 · 너무 큰 판은 거절하고 판을 끝내지 않는다")
     void skillBattleLeft() {
         User u = starter("skleft", EvolutionStage.BABY, "rabbit");
