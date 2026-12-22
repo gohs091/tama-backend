@@ -16,10 +16,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 직접 두는 판 (DuelManual): 한 수씩 받아 처음부터 다시 돌리는 판이, 같은 수를 두는 Ctl 로 한 번에 통째로 계산한 판과 같은가.
- * 수는 판 번호 · 턴 · 그 턴의 몇 번째 결정으로 정한 운(정해진 값)으로 고른다: 진화를 몇 번 누를지 · 어느 계책을 켤지 · 넘길지.
- */
 class DuelManualTest {
 
     static final ObjectMapper JSON = new ObjectMapper();
@@ -28,7 +24,6 @@ class DuelManualTest {
 
     @BeforeAll
     static void load() throws Exception {
-        // 기대값 파일은 크다: 정적 칸(DuelReferenceTest.ref)에 다시 싣지 않고, 쓸 두 쪽만 뽑고 버린다
         JsonNode ref = DuelReferenceTest.readGz("/duel/engine/reference-duels-40.json.gz");
         for (JsonNode c : ref.get("cases")) {
             if (c.get("ctl") != null) continue;
@@ -37,17 +32,14 @@ class DuelManualTest {
         }
     }
 
-    /** 정해진 운: 진화를 더 누를까 (2/3) */
     static boolean evolveMore(int seed, int t, int done) {
         return DuelRandom.roll(seed, t, done, 7, 3) != 0;
     }
 
-    /** 정해진 운: 켤 수 있는 n 장 가운데 몇 번째 (n 이면 넘김) */
     static int choice(int seed, int t, int k, int n) {
         return DuelRandom.roll(seed, t, 100 + k, 8, n + 1);
     }
 
-    /** 같은 운으로 두는 Ctl (통째 계산용) */
     static final class Scripted implements Ctl {
         final int seed;
         final Map<Integer, Integer> decided = new HashMap<>();
@@ -80,7 +72,6 @@ class DuelManualTest {
 
     record Played(DuelManual.State end, List<DuelManual.Move> moves, int pauses, long worstNanos) {}
 
-    /** 한 수씩: 멈춘 곳(now)만 보고 같은 운으로 고른다 */
     static Played stepByStep(JudgePlayer a, JudgePlayer b, int seed) {
         List<DuelManual.Move> moves = new ArrayList<>();
         Map<Integer, Integer> evolved = new HashMap<>(), decided = new HashMap<>();
@@ -98,18 +89,18 @@ class DuelManualTest {
             for (DuelManual.Hand h : now.hand()) if (h.can()) can.add(h.card());
             if (now.form()) {
                 int done = evolved.getOrDefault(t, 0);
-                assertThat(now.evo().can()).isTrue();   // 진화할 수 없으면 묻지 않는다
+                assertThat(now.evo().can()).isTrue();
                 if (evolveMore(seed, t, done)) {
                     ask = "EVOLVE";
                     evolved.put(t, done + 1);
                 } else if (now.canArm() && !can.isEmpty()) {
                     int k = decided.merge(t, 1, Integer::sum) - 1, c = choice(seed, t, k, can.size());
-                    ask = c == can.size() ? "PASS" : can.get(c);   // 계책 · 넘김을 바로 둔다 (그 모습으로 정해진다)
+                    ask = c == can.size() ? "PASS" : can.get(c);
                 } else {
                     ask = "STAY";
                 }
             } else {
-                assertThat(can).isNotEmpty();                    // 켤 게 없으면 묻지 않는다
+                assertThat(can).isNotEmpty();
                 int k = decided.merge(t, 1, Integer::sum) - 1, c = choice(seed, t, k, can.size());
                 ask = c == can.size() ? "PASS" : can.get(c);
             }
@@ -135,7 +126,6 @@ class DuelManualTest {
                 DuelMatchView.Match whole = DuelJudge.judgeDuel("m", a, b, FACE, FACE, seed, new Scripted(seed), DuelBrain.BRAIN);
                 assertThat(JSON.writeValueAsString(p.end().match())).isEqualTo(JSON.writeValueAsString(whole));
                 assertThat(p.end().used()).isEqualTo(p.moves().size());
-                // 같은 수 목록이면 몇 번을 다시 돌려도 같은 판 (이어 하기)
                 DuelManual.State again = DuelManual.play("m", a, b, FACE, FACE, seed, p.moves());
                 assertThat(JSON.writeValueAsString(again.match())).isEqualTo(JSON.writeValueAsString(whole));
                 games++;
@@ -151,7 +141,6 @@ class DuelManualTest {
     void 중간에_멈춘_판은_끝난_턴만_보이고_다시_돌려도_같다() {
         JudgePlayer a = PAIRS.get(0)[0], b = PAIRS.get(0)[1];
         Played p = stepByStep(a, b, 5);
-        // 반쯤 둔 곳에서 멈춘 판: 끝난 턴은 끝까지 둔 판의 앞부분과 같다
         List<DuelManual.Move> half = p.moves().subList(0, p.moves().size() / 2);
         DuelManual.State mid = DuelManual.play("m", a, b, FACE, FACE, 5, half);
         assertThat(mid.done()).isFalse();
@@ -162,7 +151,6 @@ class DuelManualTest {
             assertThat(mid.match().turns().get(i).winner()).isEqualTo(p.end().match().turns().get(i).winner());
             assertThat(mid.match().turns().get(i).steps()).isEqualTo(p.end().match().turns().get(i).steps());
         }
-        // 다음 수부터의 일: 내 수(또는 턴 시작)부터 이어진다
         DuelManual.State next = DuelManual.play("m", a, b, FACE, FACE, 5, p.moves().subList(0, half.size() + 1));
         List<DuelManual.Event> ev = next.eventsFrom(half.size());
         assertThat(ev).isNotEmpty();

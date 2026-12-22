@@ -15,12 +15,7 @@ import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 광장의 카드 듀얼 1대1 흐름 (메모리, DB 쪽은 가짜): 신청 → 확인 → 신청이 감 → 수락 · 거절 · 30초 · 거둠 · 나감, 막히는 까닭들, 꺼져 있을 때.
- */
 class PlazaDuelTest {
-
-    /** DB 쪽 대신: 부른 것을 모아 두고 테스트가 답한다 */
     static final class FakeDuels implements PlazaService.Duels {
         final List<Consumer<DuelCheck>> checks = new ArrayList<>();
         final List<Consumer<DuelPlayed>> plays = new ArrayList<>();
@@ -55,7 +50,6 @@ class PlazaDuelTest {
         plaza.onMessage(from, "{\"t\":\"duelAsk\",\"to\":\"" + idOf(to) + "\"}");
     }
 
-    /** a 가 b 에게 걸고 확인이 통과해 신청이 간다. 신청 id */
     private String sent(FakePeer a, FakePeer b) {
         ask(a, b);
         duels.checks.get(duels.checks.size() - 1).accept(DuelCheck.OK);
@@ -87,7 +81,7 @@ class PlazaDuelTest {
         FakePeer a = enter(null, "CHILD"), b = enter(null, "ADULT");
         ask(a, b);
         assertThat(duels.checks).hasSize(1);
-        assertThat(b.count("duelInvite")).isZero();   // 확인 전에는 가지 않는다
+        assertThat(b.count("duelInvite")).isZero();
         duels.checks.get(0).accept(DuelCheck.OK);
 
         JsonNode sentMsg = a.last("duelSent"), invite = b.last("duelInvite");
@@ -99,7 +93,6 @@ class PlazaDuelTest {
         assertThat(invite.path("nickname").asText()).isEqualTo("닉1");
         assertThat(invite.path("petName").asText()).isEqualTo("끄적1");
 
-        // 신청한 사람은 답할 수 없다
         plaza.onMessage(a, "{\"t\":\"duelAnswer\",\"id\":\"" + id + "\",\"ok\":true}");
         assertThat(duels.plays).isEmpty();
         plaza.onMessage(b, "{\"t\":\"duelAnswer\",\"id\":\"" + id + "\",\"ok\":true}");
@@ -107,7 +100,6 @@ class PlazaDuelTest {
         duels.plays.get(0).accept(new DuelPlayed("{\"t\":\"duelMatch\",\"id\":\"" + id + "\",\"you\":0}", "{\"t\":\"duelMatch\",\"id\":\"" + id + "\",\"you\":1}", null, null));
         assertThat(a.last("duelMatch").path("you").asInt()).isZero();
         assertThat(b.last("duelMatch").path("you").asInt()).isEqualTo(1);
-        // 끝났으니 다시 걸 수 있다
         now.addAndGet(PlazaService.DUEL_ASK_GAP_MS);
         ask(a, b);
         assertThat(duels.checks).hasSize(2);
@@ -127,17 +119,14 @@ class PlazaDuelTest {
         JsonNode no = a.last("duelNo");
         assertThat(no.path("why").asText()).isEqualTo("COOLDOWN");
         assertThat(no.path("until").asLong()).isGreaterThan(now.get());
-        // 받은 사람은 거꾸로 걸 수 있다
         ask(b, a);
         assertThat(duels.checks).hasSize(2);
         duels.checks.get(1).accept(DuelCheck.OK);
         plaza.onMessage(b, "{\"t\":\"duelCancel\",\"id\":\"" + b.last("duelSent").path("id").asText() + "\"}");
-        // 1분 뒤에는 다시 된다 (tick 이 지난 거절 기록을 치운다)
         now.addAndGet(PlazaService.DUEL_COOLDOWN_MS);
         plaza.tick();
         ask(a, b);
         assertThat(duels.checks).hasSize(3);
-        // 다른 사람에게는 처음부터 된다
         assertThat(c.count("duelNo")).isZero();
     }
 
@@ -182,7 +171,7 @@ class PlazaDuelTest {
         now.addAndGet(PlazaService.DUEL_PLAY_MS);
         plaza.tick();
         assertThat(c.last("duelEnd").path("why").asText()).isEqualTo("failed");
-        duels.plays.get(1).accept(new DuelPlayed("{\"t\":\"duelMatch\"}", "{\"t\":\"duelMatch\"}", null, null));   // 늦게 온 판은 버린다
+        duels.plays.get(1).accept(new DuelPlayed("{\"t\":\"duelMatch\"}", "{\"t\":\"duelMatch\"}", null, null));
         assertThat(c.count("duelMatch")).isZero();
     }
 
@@ -197,7 +186,7 @@ class PlazaDuelTest {
         ask(a, a);
         assertThat(a.last("duelNo").path("why").asText()).isEqualTo("SELF");
 
-        ask(a, b);   // 확인 중
+        ask(a, b);
         ask(a, c);
         assertThat(a.last("duelNo").path("why").asText()).isEqualTo("FAST");
         now.addAndGet(PlazaService.DUEL_ASK_GAP_MS);
@@ -208,7 +197,6 @@ class PlazaDuelTest {
         now.addAndGet(PlazaService.DUEL_ASK_GAP_MS);
         ask(c, a);
         assertThat(c.last("duelNo").path("why").asText()).isEqualTo("THEM_BUSY");
-        // 확인 결과: 받을 사람의 가방이 덜 참
         duels.checks.get(0).accept(new DuelCheck("target", "BAG_NOT_READY", false));
         JsonNode no = a.last("duelNo");
         assertThat(no.path("why").asText()).isEqualTo("NOT_READY");
@@ -227,7 +215,7 @@ class PlazaDuelTest {
         ask(a, b);
         duels.checks.get(duels.checks.size() - 1).accept(DuelCheck.ERROR);
         assertThat(a.last("duelNo").path("why").asText()).isEqualTo("ERROR");
-        assertThat(duels.checks).hasSize(2);   // 알 · SELF 등은 DB 를 부르지 않는다
+        assertThat(duels.checks).hasSize(2);
     }
 
     @Test
@@ -236,8 +224,7 @@ class PlazaDuelTest {
         FakePeer a = enter(null, "CHILD");
         String key = a.last("room").path("key").asText();
         FakePeer b = enter(null, "CHILD");
-        assertThat(b.last("room").path("key").asText()).isEqualTo(key);   // 같은 방 (가장 북적이는 방)
-        // 3D 앱은 다른 종류의 방이다
+        assertThat(b.last("room").path("key").asText()).isEqualTo(key);
         FakePeer v3 = new FakePeer("v3");
         plaza.connect(v3, new PlazaService.Profile(500L, "닉3d", "끄3d", 3, "CHILD", "https://cdn.example/3d.png", "pub3d", null), null);
         plaza.onMessage(v3, "{\"t\":\"hello\",\"v\":3}");

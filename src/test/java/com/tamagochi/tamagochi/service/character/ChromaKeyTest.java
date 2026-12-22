@@ -30,8 +30,8 @@ class ChromaKeyTest {
         int[] px = canvas();
         rect(px, 8, 8, 31, 31, OUTLINE);
         rect(px, 10, 10, 29, 29, BODY);
-        rect(px, 12, 12, 13, 13, 0xFFFFFFFF);     // 흰 눈
-        rect(px, 24, 24, 26, 26, MAGENTA);        // 몸으로 둘러싸인 진짜 빈 곳
+        rect(px, 12, 12, 13, 13, 0xFFFFFFFF);
+        rect(px, 24, 24, 26, 26, MAGENTA);
 
         assertThat(ChromaKey.cut(px, W, H)).isTrue();
 
@@ -46,7 +46,7 @@ class ChromaKeyTest {
     void rejectsWhenBodyIsCut() {
         int[] px = canvas();
         rect(px, 8, 8, 31, 31, OUTLINE);
-        rect(px, 10, 10, 29, 29, 0xFFFF30E0);     // 배경색과 비슷한 분홍 몸
+        rect(px, 10, 10, 29, 29, 0xFFFF30E0);
 
         assertThat(ChromaKey.cut(px, W, H)).isFalse();
     }
@@ -56,7 +56,7 @@ class ChromaKeyTest {
     void rejectsWhenAlmostNothingIsLeft() {
         int[] px = canvas();
         rect(px, 8, 8, 31, 31, 0xFFFF30E0);
-        rect(px, 12, 12, 13, 13, OUTLINE);        // 눈만 남는다
+        rect(px, 12, 12, 13, 13, OUTLINE);
 
         assertThat(ChromaKey.cut(px, W, H)).isFalse();
     }
@@ -65,7 +65,7 @@ class ChromaKeyTest {
     @DisplayName("가장자리가 한 가지 색이 아니면(모델이 배경을 단색으로 칠하지 않음) 실패로 본다")
     void rejectsUnevenBackground() {
         int[] px = canvas();
-        rect(px, 0, 0, W - 1, 12, 0xFF88CCFF);    // 위쪽에 하늘을 그려 넣었다
+        rect(px, 0, 0, W - 1, 12, 0xFF88CCFF);
         rect(px, 10, 14, 29, 29, BODY);
 
         assertThat(ChromaKey.cut(px, W, H)).isFalse();

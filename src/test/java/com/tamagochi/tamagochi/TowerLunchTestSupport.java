@@ -40,10 +40,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-/**
- * 도시락·탑 테스트가 함께 쓰는 바탕: 실제 앱(메모리 DB)을 띄우고 시간을 움직이는 시계를 넣는다.
- * 같은 설정을 쓰는 테스트끼리는 앱을 한 번만 띄운다.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -51,7 +47,7 @@ import static org.mockito.Mockito.when;
 public abstract class TowerLunchTestSupport {
 
     public static class MutableClock extends Clock {
-        public volatile Instant now = Instant.parse("2026-11-17T01:00:00Z"); // KST 10:00
+        public volatile Instant now = Instant.parse("2026-11-17T01:00:00Z");
 
         public void advanceDays(long days) { now = now.plusSeconds(days * 86400); }
         @Override public ZoneId getZone() { return ZoneId.of("Asia/Seoul"); }
@@ -70,9 +66,8 @@ public abstract class TowerLunchTestSupport {
 
     @MockitoBean
     @SuppressWarnings("unused")
-    protected StringRedisTemplate redisTemplate; // 테스트에서는 Redis를 쓰지 않는다
+    protected StringRedisTemplate redisTemplate;
 
-    /** 햄스터 구출 훅. 기본은 프로덕션과 같이 "아직 구출 안 함"(false)이고, 테스트가 끝날 때마다 되돌아간다 */
     @MockitoBean
     protected HamsterReward hamsterReward;
 
@@ -83,7 +78,6 @@ public abstract class TowerLunchTestSupport {
     @Autowired protected LunchService lunchService;
     @Autowired protected TowerService towerService;
 
-    /** 열매 fruit개와 포만감 satiety인 낙서 끄적이를 가진 새 유저 */
     protected User newUser(int fruit, int satiety) {
         User user = userService.createUser("toss_tl_" + System.nanoTime(), "tl");
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이")
@@ -94,12 +88,10 @@ public abstract class TowerLunchTestSupport {
         return user;
     }
 
-    /** 이 테스트 동안 모든 유저가 햄스터를 구한 것으로 한다 (한 번에 여러 개 만들기 + 가방 +1) */
     protected void rescueHamster() {
         when(hamsterReward.rescued(any())).thenReturn(true);
     }
 
-    /** 도시락 n개를 하나씩 만든다 (햄스터를 구하기 전에는 한 번에 하나만 만들 수 있다) */
     protected LunchService.View cookOneByOne(User user, int n) {
         LunchService.View v = lunchService.get(user);
         for (int i = 0; i < n; i++) v = lunchService.cook(user, "lunchbox", 1);
@@ -114,7 +106,6 @@ public abstract class TowerLunchTestSupport {
         return yardRepository.findByUserId(user.getId()).orElseThrow().getFruit();
     }
 
-    /** 포만감을 가득 채운다 (테스트 준비용) */
     protected void fillSatiety(User user) {
         Tamagotchi pet = pet(user);
         pet.refill(100);
@@ -125,7 +116,6 @@ public abstract class TowerLunchTestSupport {
         assertThatThrownBy(call).isInstanceOfSatisfying(CodedException.class, e -> assertThat(e.getCode()).isEqualTo(code));
     }
 
-    /** 같은 일을 여러 스레드에서 동시에 시작한다. 결과는 성공이면 "OK", 거절이면 그 코드 */
     protected static List<String> together(int threads, Runnable work) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {

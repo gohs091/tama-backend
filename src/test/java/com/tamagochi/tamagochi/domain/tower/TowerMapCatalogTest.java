@@ -19,7 +19,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 맵 데이터(M-1): 1~2층 맵 10장, 스폰 수, 서로 다른 배치, 결정적 조립, 걸어서 닿는 자리, 보스 경기장·구출 자리 */
 class TowerMapCatalogTest {
 
     private static List<TowerMap> all() {
@@ -38,7 +37,6 @@ class TowerMapCatalogTest {
         }
     }
 
-    /** 걸을 수 있는 칸 (collision 0) */
     private static boolean[][] walkable(TowerMap m) {
         boolean[][] grid = new boolean[m.height()][m.width()];
         for (int y = 0; y < m.height(); y++) {
@@ -47,7 +45,6 @@ class TowerMapCatalogTest {
         return grid;
     }
 
-    /** 입구에서 상하좌우로 걸어서 닿는 칸 */
     private static boolean[][] reachable(TowerMap m) {
         boolean[][] walkable = walkable(m);
         boolean[][] seen = new boolean[m.height()][m.width()];
@@ -68,7 +65,6 @@ class TowerMapCatalogTest {
         return seen;
     }
 
-    /** 격자를 글자로 (줄마다 한 줄) */
     private static String text(int[][] grid) {
         StringBuilder sb = new StringBuilder();
         for (int[] row : grid) {
@@ -84,7 +80,6 @@ class TowerMapCatalogTest {
         return grid;
     }
 
-    /** 돌리고(0·90·180·270도) 뒤집은 여덟 모양 */
     private static Set<String> orientations(int[][] grid) {
         Set<String> out = new HashSet<>();
         int[][] g = grid;
@@ -164,7 +159,6 @@ class TowerMapCatalogTest {
                 String pair = name(a) + " / " + name(b);
                 assertThat(tilesA).as("칸 " + pair).doesNotContain(text(grid(b.tiles())));
                 assertThat(collisionA).as("충돌 " + pair).doesNotContain(text(grid(b.collision())));
-                // 같은 크기라면 칸의 3분의 1 이상이 달라야 한다 (색만 바꾼 복제가 아님) — 지금은 크기부터 모두 다르다
                 assertThat(a.width() + "x" + a.height()).as("크기 " + pair).isNotEqualTo(b.width() + "x" + b.height());
             }
         }
@@ -211,7 +205,6 @@ class TowerMapCatalogTest {
             }
             assertThat(m.tiles().get(m.entry().y()).get(m.entry().x())).isEqualTo(Tile.ENTRY.id());
             assertThat(m.tiles().get(m.exit().y()).get(m.exit().x())).isEqualTo(Tile.EXIT.id());
-            // 충돌은 칸 종류와 맞고, 테두리는 막혀 있다
             for (int y = 0; y < m.height(); y++) {
                 for (int x = 0; x < m.width(); x++) {
                     Tile tile = Tile.values()[m.tiles().get(y).get(x)];
@@ -219,7 +212,6 @@ class TowerMapCatalogTest {
                     if (x == 0 || y == 0 || x == m.width() - 1 || y == m.height() - 1) assertThat(walkable[y][x]).isFalse();
                 }
             }
-            // 입구에 서자마자 맞지 않는다
             for (Spawn s : m.spawns()) {
                 int distance = Math.max(Math.abs(s.x() - m.entry().x()), Math.abs(s.y() - m.entry().y()));
                 assertThat(distance).as(name(m)).isGreaterThanOrEqualTo(TowerMapAssembler.SPAWN_ENTRY_DISTANCE);
@@ -249,7 +241,6 @@ class TowerMapCatalogTest {
                 assertThat(arena.contains(s.x(), s.y())).as(name(m) + " " + s).isEqualTo(s.role().equals("boss"));
             }
         }
-        // 두 보스 맵의 경기장도 서로 다르다
         assertThat(TowerMapCatalog.map(1, 5).orElseThrow().bossArena())
                 .isNotEqualTo(TowerMapCatalog.map(2, 5).orElseThrow().bossArena());
     }
@@ -303,7 +294,7 @@ class TowerMapCatalogTest {
                 valid.replace("\"hazard\": { \"name\": \"연못\", \"color\": \"#4f8a8b\" },", "")
         };
         for (String json : bad) {
-            assertThat(json).isNotEqualTo(valid); // 바꿔치기가 실제로 먹혔다
+            assertThat(json).isNotEqualTo(valid);
             assertThatThrownBy(() -> TowerMapCatalog.parse(json, floors)).as(json.length() > 300 ? "…" : json)
                     .isInstanceOf(IllegalStateException.class);
         }

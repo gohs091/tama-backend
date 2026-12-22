@@ -30,7 +30,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** 스티커 봉지 서비스: 첫 선물 · 문구점 · 뜯기(값 셋 · 5봉지 · 멱등 · 되돌림) · 바꾸기 · 광장 덤 · 기록 */
 class StickerServiceTest extends StickerTestSupport {
 
     @Autowired StickerPackDropService dropService;
@@ -120,7 +119,7 @@ class StickerServiceTest extends StickerTestSupport {
     @DisplayName("쿠폰으로 뜯기: 쿠폰 −1, 두 장은 서로 다르다. 같은 requestId 는 같은 결과이고 쿠폰이 다시 빠지지 않는다. 기록: 봉지 한 줄 · 장마다 한 줄")
     void openWithCouponAndReplay() {
         User u = newUser(0, 0);
-        stickerService.album(u);   // 첫 선물: 쿠폰 3
+        stickerService.album(u);
         String rid = rid();
         OpenResult r = stickerService.open(u, "forest", rid, "COUPON", null);
         assertThat(r.replay()).isFalse();
@@ -177,7 +176,6 @@ class StickerServiceTest extends StickerTestSupport {
         assertThat(cardRepository.findByUserIdOrderByIdAsc(u.getId())).hasSize(10);
         assertThat(opens.get(4).getOwnedAfter()).isEqualTo(r.owned());
 
-        // 같은 requestId: 잉크가 다시 빠지지 않는다
         OpenResult again = stickerService.open(u, "forest", rid, "INK", 5);
         assertThat(again.replay()).isTrue();
         assertThat(ink(u)).isEqualTo(500);
@@ -275,14 +273,14 @@ class StickerServiceTest extends StickerTestSupport {
 
         User u = newUser(5000, 5);
         service.open(u, "forest", rid(), "INK", 1);
-        assertCode(() -> service.open(u, "forest", rid(), "INK", 5), "INK_DAILY_CAP");   // 1 + 5 > 3: 통째로 거절
+        assertCode(() -> service.open(u, "forest", rid(), "INK", 5), "INK_DAILY_CAP");
         service.open(u, "forest", rid(), "INK", 1);
         service.open(u, "forest", rid(), "INK", 1);
         assertThat(ink(u)).isEqualTo(3500);
         assertThat(service.shop(u).packs().get(0).inkOpensLeftToday()).isZero();
         assertCode(() -> service.open(u, "forest", rid(), "INK", 1), "INK_DAILY_CAP");
         assertThat(ink(u)).isEqualTo(3500);
-        service.open(u, "forest", rid(), "RED_INK", 5);   // 붉은 잉크는 상한 없음
+        service.open(u, "forest", rid(), "RED_INK", 5);
         clock.advanceDays(1);
         service.open(u, "forest", rid(), "INK", 1);
         assertThat(ink(u)).isEqualTo(3000);
@@ -296,7 +294,7 @@ class StickerServiceTest extends StickerTestSupport {
         StickerService service = new StickerService(stickerService.catalog(), accountRepository, stockRepository, packStockRepository,
                 openRepository, grantRepository, broken, eventRepository, walletRepository, pointService, clock, txManager, false, true);
         User u = newUser(1000, 2);
-        stickerService.album(u);   // 쿠폰 3
+        stickerService.album(u);
         long before = rows(u);
         String rid = rid();
         assertThatThrownBy(() -> service.open(u, "forest", rid, "RED_INK", 1)).hasMessageContaining("디스크");
@@ -305,7 +303,6 @@ class StickerServiceTest extends StickerTestSupport {
         assertThat(coupons(u)).isEqualTo(3);
         assertThat(rows(u)).isEqualTo(before);
         assertThat(transactionRepository.findByIdempotencyKey("reduse-sticker-open-" + u.getId() + "-" + rid)).isEmpty();
-        // 붉은 잉크는 Redis 를 쓰지 않으므로 같은 requestId 로 다시 하면 된다
         OpenResult ok = stickerService.open(u, "forest", rid, "RED_INK", 1);
         assertThat(ok.replay()).isFalse();
         assertThat(red(u)).isEqualTo(1);
@@ -315,7 +312,7 @@ class StickerServiceTest extends StickerTestSupport {
     @DisplayName("별가루로 바꾸기: 봉지의 스티커만, 이미 가졌으면 거절, 모자라면 거절, 같은 requestId 는 같은 결과. 기록: EXCHANGE · HALF · FULL 한 번씩")
     void exchangeAndMilestones() {
         User u = newUser(0, 0);
-        stickerService.album(u);   // 선물 5장
+        stickerService.album(u);
         assertCode(() -> stickerService.exchange(u, "border", rid()), "NOT_EXCHANGEABLE");
         assertCode(() -> stickerService.exchange(u, "mirror", rid()), "NOT_ENOUGH_DUST");
         assertCode(() -> stickerService.exchange(u, "nope", rid()), "UNKNOWN_STICKER");
@@ -349,9 +346,9 @@ class StickerServiceTest extends StickerTestSupport {
     void huntDrops() {
         User u = newUser(0, 0);
         long id = u.getId();
-        stickerService.album(u);   // 첫 선물: 쿠폰 3장
+        stickerService.album(u);
         long before = rows(u);
-        assertThat(dropService.roll(id, "snail", 0.0, 0.03, 0.5)).isNull();   // 쿠폰은 0%, 스티커는 3% 밖: DB 없음
+        assertThat(dropService.roll(id, "snail", 0.0, 0.03, 0.5)).isNull();
         assertThat(rows(u)).isEqualTo(before);
 
         StickerHuntDrop s = dropService.roll(id, "boar", 0.0, 0.0299, 0.5);
@@ -367,8 +364,8 @@ class StickerServiceTest extends StickerTestSupport {
 
         assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.1)).isNotNull();
         assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.9)).isNotNull();
-        assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.5)).isNull();   // 오늘 스티커 3장을 다 받음
-        assertThat(stickerService.huntDrop(id, "boar", true, false, 0.5, null)).isNull();   // 쿠폰이 걸려도 하루 0장
+        assertThat(dropService.roll(id, "boar", 0.0, 0.0, 0.5)).isNull();
+        assertThat(stickerService.huntDrop(id, "boar", true, false, 0.5, null)).isNull();
         assertThat(openRepository.findByUserIdOrderByIdAsc(id)).hasSize(3);
         assertThat(grantRepository.findByUserIdOrderByIdAsc(id)).extracting(g -> g.getReason()).containsExactly(PackGrantReason.GIFT);
         assertThat(coupons(u)).isEqualTo(3);

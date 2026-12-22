@@ -30,19 +30,19 @@ class TamagotchiSatietyTest {
         assertThat(pet.satiety()).isEqualTo(70);
         assertThat(pet.getHunger()).isEqualTo(30);
 
-        assertThat(pet.refill(45)).isEqualTo(30); // 100에서 멈춘다
+        assertThat(pet.refill(45)).isEqualTo(30);
         assertThat(pet.satiety()).isEqualTo(100);
         assertThat(pet.getHunger()).isZero();
 
-        assertThat(pet.refill(100)).isZero();     // 이미 가득
+        assertThat(pet.refill(100)).isZero();
         assertThat(pet.satiety()).isEqualTo(100);
 
         Tamagotchi empty = petWithSatiety(0);
-        assertThat(empty.refill(100)).isEqualTo(100); // 0 → 100
+        assertThat(empty.refill(100)).isEqualTo(100);
         assertThat(empty.satiety()).isEqualTo(100);
 
         assertThat(petWithSatiety(40).refill(0)).isZero();
-        assertThat(petWithSatiety(40).refill(-5)).isZero(); // 음수로 포만감을 깎지 않는다
+        assertThat(petWithSatiety(40).refill(-5)).isZero();
     }
 
     @Test
@@ -53,15 +53,15 @@ class TamagotchiSatietyTest {
         assertThat(pet.satiety()).isEqualTo(65);
         assertThat(pet.getHunger()).isEqualTo(35);
 
-        assertThat(pet.spendSatiety(100)).isEqualTo(65); // 0에서 멈춘다
+        assertThat(pet.spendSatiety(100)).isEqualTo(65);
         assertThat(pet.satiety()).isZero();
         assertThat(pet.getHunger()).isEqualTo(100);
 
-        assertThat(pet.spendSatiety(35)).isZero();       // 이미 비었다
+        assertThat(pet.spendSatiety(35)).isZero();
         assertThat(pet.getHunger()).isEqualTo(100);
 
         assertThat(petWithSatiety(40).spendSatiety(0)).isZero();
-        assertThat(petWithSatiety(40).spendSatiety(-5)).isZero(); // 음수로 포만감을 채우지 않는다
+        assertThat(petWithSatiety(40).spendSatiety(-5)).isZero();
     }
 
     @Test

@@ -14,14 +14,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 서버가 켜질 때 한 번: 알이 된 시각(egg_since)이 없는 알에 시각을 채운다. 여러 번 돌아도 안전하다 (빈 것만 채운다).
- * 알이 된 뒤 24시간이 지나면 붉은 잉크 없이 깨우는데, 이 열이 생기기 전(배포 전)부터 알이던 끄적이는 시각이 없다.
- * 주인 결정(2026-11-30): "이미 알인 애들은 그냥 한 번 새로 그리게 해 줘" — 사건 기록이나 배포 시각을 보지 않고
- * 모두 이미 기다린 것으로 채운다 ({@link Tamagotchi#markLegacyEggIfMissing}): 바로 한 번 무료로 깨운다.
- * 깨우면 조건이 끝나고, 다시 알이 되면 그때부터 다시 24시간이다.
- * 여기서 못 채운 알은 상태 조회 · 깨우기 때 같은 뜻으로 채운다 (TamagotchiService).
- */
 @Component
 @org.springframework.core.annotation.Order(2)
 @RequiredArgsConstructor

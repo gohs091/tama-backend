@@ -37,10 +37,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 실제 WebSocket(/ws/plaza)으로 3D 입장 → 몬스터 때리기 → 죽이면 지급 → 채팅까지 한 바퀴를 돌린다.
- * 메모리 DB, Redis 는 흉내. 2D(hello 에 v 없음) 연결의 room 에는 새 필드가 없어야 한다.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class PlazaSocketFlowIntegrationTest {
@@ -54,7 +50,6 @@ class PlazaSocketFlowIntegrationTest {
     @Autowired TamagotchiRepository tamagotchiRepository;
     private final ObjectMapper om = new ObjectMapper();
 
-    /** 받은 메시지를 쌓아 두는 연결 */
     private static final class Client implements WebSocket.Listener {
         final List<JsonNode> got = new CopyOnWriteArrayList<>();
         final ObjectMapper om = new ObjectMapper();
@@ -94,7 +89,7 @@ class PlazaSocketFlowIntegrationTest {
     }
 
     private Tamagotchi newPet(String tag) {
-        return newPet(tag, EvolutionStage.CHILD);   // 사람이 만든 끄적이는 스케치부터 광장에 나간다
+        return newPet(tag, EvolutionStage.CHILD);
     }
 
     private Tamagotchi newPet(String tag, EvolutionStage stage) {
@@ -107,7 +102,6 @@ class PlazaSocketFlowIntegrationTest {
         return tokens.issue(pet.getUser().getTossUserId());
     }
 
-    /** 앱이 보내는 작은 그림 대신 쓰는 한 점 찍힌 PNG */
     private static String pngData() throws Exception {
         BufferedImage img = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
         for (int x = 0; x < 8; x++) for (int y = 0; y < 8; y++) img.setRGB(x, y, 0xFF3366CC);
@@ -139,7 +133,6 @@ class PlazaSocketFlowIntegrationTest {
             assertThat(room.has("blocked")).isTrue();
             assertThat(room.has("now")).isTrue();
 
-            // 가장 약한(체력이 적은) 몬스터 자리로 가서 때린다
             List<PlazaMobs.Spawn> spawns = PlazaMobs.load();
             int target = 0;
             for (int i = 0; i < spawns.size(); i++)
@@ -163,11 +156,11 @@ class PlazaSocketFlowIntegrationTest {
             assertThat(loot.path("i").asInt()).isEqualTo(target);
             assertThat(loot.path("ok").asBoolean()).isTrue();
             assertThat(loot.path("exp").asInt()).isEqualTo(2);
-            assertThat(loot.path("ink").asInt()).isEqualTo(5);   // 잉크 주머니에 든 양
+            assertThat(loot.path("ink").asInt()).isEqualTo(5);
             assertThat(loot.path("pouch").asInt()).isEqualTo(5);
             assertThat(loot.path("pouchCap").asInt()).isEqualTo(100);
             assertThat(loot.path("pouchFull").asBoolean()).isFalse();
-            assertThat(loot.path("hunger").asInt()).isEqualTo(100 - hungerBefore - 1);   // 포만감 하나 줄어듦
+            assertThat(loot.path("hunger").asInt()).isEqualTo(100 - hungerBefore - 1);
             assertThat(loot.path("power").asInt()).isEqualTo(strengthBefore - 1);
 
             Tamagotchi after = tamagotchiRepository.findActiveByUserId(pet.getUser().getId()).orElseThrow();
@@ -175,7 +168,6 @@ class PlazaSocketFlowIntegrationTest {
             assertThat(after.getStrength()).isEqualTo(strengthBefore - 1);
             assertThat(after.exp()).isEqualTo(2);
 
-            // 채팅: 보낸 사람 포함 방 모두에게 돌아온다
             Tamagotchi pet2 = newPet("b");
             b = connect(token(pet2));
             b.send("{\"t\":\"hello\",\"v\":3,\"image\":\"" + pngData() + "\",\"facing\":\"left\"}");
@@ -187,7 +179,6 @@ class PlazaSocketFlowIntegrationTest {
             assertThat(chatB.path("text").asText()).isEqualTo("안녕하세요");
             assertThat(chatB.path("id").asText()).isEqualTo(chatA.path("id").asText());
 
-            // 2D 연결: room 에 새 필드가 없고 방도 3D 와 섞이지 않는다
             Tamagotchi pet3 = newPet("c");
             two = connect(token(pet3));
             two.send("{\"t\":\"hello\",\"image\":\"" + pngData() + "\",\"facing\":\"right\"}");

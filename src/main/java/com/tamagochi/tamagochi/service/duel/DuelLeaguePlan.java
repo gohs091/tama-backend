@@ -8,17 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 
-/**
- * 매일 대회 한 번의 진행 (상태가 없는 순수 계산). 참가자 0 ~ n-1 과 대회 씨앗, 한 판을 두는 judge 를 받아 대진 · 결과 · 마지막 순위를 낸다.
- * 같은 n · 씨앗 · judge 면 같은 대회가 나온다 (서버가 다시 시작해 다시 계산해도 같다).
- *
- * 인원에 따른 진행 ({@link Format#of(int)}): 한 사람이 많아야 7판
- *   2 결승 한 판 · 3 ~ 4 모두 한 번씩(리그) · 5 ~ 8 스위스 3 + 위 4 결선 · 9 ~ 16 스위스 4 + 위 4 결선 · 17 ~ 32 스위스 4 + 위 8 결선
- * 순위(스위스 · 리그): 승수 → 하트 차이 합(화면 하트: 0 아래는 0) → 둘만 같으면 맞대결 → 제비(씨앗으로 섞은 순서).
- * 스위스 짝: 1판은 제비 순서, 그 뒤는 순위가 가까운 사람끼리 다시 만나지 않게(끝까지 찾고, 정 안 되면 다시 만난다). 홀수면 아래부터 한 번씩 부전승(1승, 차이 0).
- * 결선: 1 대 꼴찌 시드(8: 1-8 · 4-5 · 2-7 · 3-6, 4: 1-4 · 2-3), 한 번 지면 끝, 3 · 4위전 없음.
- * 마지막 순위: 우승 · 준우승 · 같은 결선 판에서 진 사람끼리 예선 순위로 · 나머지는 예선 순위. 리그 · 결승 한 판은 그 결과대로.
- */
 public final class DuelLeaguePlan {
 
     private DuelLeaguePlan() {}
@@ -26,7 +15,6 @@ public final class DuelLeaguePlan {
     public static final String FINAL_ONLY = "FINAL_ONLY", ROUND_ROBIN = "ROUND_ROBIN", SWISS = "SWISS";
     public static final String STAGE_SWISS = "SWISS", STAGE_LEAGUE = "LEAGUE", STAGE_FINAL = "FINAL";
 
-    /** 진행 방식: kind · 스위스 판 수 · 결선에 오르는 수 */
     public record Format(String kind, int swissRounds, int cut) {
         public static Format of(int n) {
             if (n < 2) throw new IllegalArgumentException("대회는 2명부터: " + n);
@@ -38,27 +26,20 @@ public final class DuelLeaguePlan {
         }
     }
 
-    /** 한 판의 결과: winner 0 = a · 1 = b, life 는 판정 값 그대로(0 아래일 수 있다), payload 는 부르는 쪽 것(판 기록 등) */
     public record Result(int winner, int lifeA, int lifeB, Object payload) {}
 
-    /** 한 판을 둔다 (a · b 는 참가자 번호, seed 는 이 판의 판 번호) */
     public interface Judge {
         Result play(int a, int b, int seed);
     }
 
-    /** 대진 한 줄. b = -1 이면 부전승(판 없음, result null). round 는 단계 안에서 1부터, table 은 그 판 안에서 1부터 */
     public record Game(String stage, int round, int table, int a, int b, int seed, Result result) {
         public boolean bye() { return b < 0; }
-        /** 이긴 참가자 */
         public int winnerPlayer() { return bye() ? a : (result.winner() == 0 ? a : b); }
-        /** 화면 하트 (0 아래는 0): [a, b] */
         public int[] shownLife() { return bye() ? null : new int[]{Math.max(0, result.lifeA()), Math.max(0, result.lifeB())}; }
     }
 
-    /** 예선(리그) 성적. swissRank 1부터. seed 는 결선 시드(1부터, 결선에 못 올랐으면 0) */
     public record Standing(int player, int wins, int losses, int byes, int diff, int swissRank, int seed) {}
 
-    /** 대회 하나: ranking[k] = k+1 위 참가자, standings 는 참가자 번호 순 */
     public record Outcome(Format format, List<Game> games, int[] ranking, List<Standing> standings) {
         public int rankOf(int player) {
             for (int k = 0; k < ranking.length; k++) if (ranking[k] == player) return k + 1;
@@ -66,7 +47,6 @@ public final class DuelLeaguePlan {
         }
     }
 
-    /** 대회 씨앗 · 단계 · 판 · 자리 → 이 판의 판 번호 (1 ~ 10억) */
     public static int gameSeed(long leagueSeed, String stage, int round, int table) {
         long h = leagueSeed * 0x9E3779B97F4A7C15L + stage.hashCode() * 0xBF58476D1CE4E5B9L + round * 0x94D049BB133111EBL + table * 1_000_003L;
         h ^= h >>> 31;
@@ -79,15 +59,14 @@ public final class DuelLeaguePlan {
         return new Run(n, seed, judge).go();
     }
 
-    /** 한 번의 계산 (상태는 여기에만) */
     private static final class Run {
         final int n;
         final long seed;
         final Judge judge;
         final Format format;
-        final int[] lot;            // 참가자 → 제비 자리 (작을수록 앞)
+        final int[] lot;
         final int[] wins, losses, byes, diff;
-        final Map<Long, Integer> met = new HashMap<>();   // 두 사람 → 이긴 사람
+        final Map<Long, Integer> met = new HashMap<>();
         final List<Game> games = new ArrayList<>();
 
         Run(int n, long seed, Judge judge) {
@@ -115,7 +94,6 @@ public final class DuelLeaguePlan {
             return met.containsKey(key(a, b));
         }
 
-        /** 한 판을 두고 예선 성적에 넣는다 (count=false 면 결선: 성적에 넣지 않는다) */
         Game play(String stage, int round, int table, int a, int b, boolean count) {
             int s = gameSeed(seed, stage, round, table);
             Result res = judge.play(a, b, s);
@@ -140,12 +118,10 @@ public final class DuelLeaguePlan {
             byes[p]++;
         }
 
-        /** 예선 순위 (앞이 위) */
         List<Integer> standing() {
             List<Integer> out = new ArrayList<>();
             for (int p = 0; p < n; p++) out.add(p);
             out.sort(Comparator.<Integer>comparingInt(p -> -wins[p]).thenComparingInt(p -> -diff[p]).thenComparingInt(p -> lot[p]));
-            // 둘만 같으면 맞대결
             for (int k = 0; k + 1 < out.size(); ) {
                 int e = k;
                 while (e + 1 < out.size() && wins[out.get(e + 1)] == wins[out.get(k)] && diff[out.get(e + 1)] == diff[out.get(k)]) e++;
@@ -177,7 +153,6 @@ public final class DuelLeaguePlan {
             return new Outcome(format, List.copyOf(games), ranking, st);
         }
 
-        /** 모두 한 번씩 (원 돌리기: 홀수면 빈자리를 하나 둔다, 빈자리와 짝이면 쉰다) */
         Outcome roundRobin() {
             List<Integer> order = new ArrayList<>();
             for (int p = 0; p < n; p++) order.add(p);
@@ -191,7 +166,7 @@ public final class DuelLeaguePlan {
                     if (x < 0 || y < 0) continue;
                     play(STAGE_LEAGUE, round, ++table, lot[x] < lot[y] ? x : y, lot[x] < lot[y] ? y : x, true);
                 }
-                order.add(1, order.remove(m - 1));   // 첫 자리는 두고 나머지를 돌린다
+                order.add(1, order.remove(m - 1));
             }
             List<Integer> s = standing();
             return new Outcome(format, List.copyOf(games), s.stream().mapToInt(Integer::intValue).toArray(), standings(s, Map.of()));
@@ -225,7 +200,7 @@ public final class DuelLeaguePlan {
             int[] bracket = cut == 8 ? new int[]{1, 8, 4, 5, 2, 7, 3, 6} : new int[]{1, 4, 2, 3};
             List<Integer> alive = new ArrayList<>();
             for (int sd : bracket) alive.add(s.get(sd - 1));
-            List<List<Integer>> outAt = new ArrayList<>();   // 결선 판마다 진 사람
+            List<List<Integer>> outAt = new ArrayList<>();
             int round = 0;
             while (alive.size() > 1) {
                 round++;
@@ -264,7 +239,6 @@ public final class DuelLeaguePlan {
             return out;
         }
 
-        /** 순위 순서대로 위에서부터, 다시 만나지 않는 짝을 끝까지 찾는다. 정 안 되면 순서대로 (다시 만남) */
         List<int[]> pairUp(List<Integer> order) {
             List<int[]> out = new ArrayList<>();
             int[] budget = {200_000};
@@ -291,7 +265,6 @@ public final class DuelLeaguePlan {
         }
     }
 
-    /** 테스트 · 설명용: 한 사람이 둔 판 수 (부전승 빼고) */
     static int[] gamesPerPlayer(Outcome o, int n) {
         int[] c = new int[n];
         for (Game g : o.games()) {

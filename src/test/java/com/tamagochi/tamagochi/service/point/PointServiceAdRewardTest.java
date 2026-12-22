@@ -39,7 +39,6 @@ class PointServiceAdRewardTest {
         redis = mock(RedisTemplate.class);
         ops = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(ops);
-        // 멱등 키 확인(처음 보는 요청)과 쿨다운(통과)은 기본으로 통과시킨다
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         when(ops.increment(anyString())).thenReturn(1L);
 
@@ -100,9 +99,9 @@ class PointServiceAdRewardTest {
         assertThatThrownBy(() -> service.earnAdReward(user, "k5", 1200L))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("끝까지");
         assertThat(wallet.getBalance()).isZero();
-        verify(ops, never()).setIfAbsent(eq("point:ad-cooldown:1"), anyString(), anyLong(), any()); // 쿨다운도 쓰지 않는다
+        verify(ops, never()).setIfAbsent(eq("point:ad-cooldown:1"), anyString(), anyLong(), any());
 
-        service.earnAdReward(user, "k6", null);   // 이전 버전 앱은 시간을 못 보낸다
+        service.earnAdReward(user, "k6", null);
         assertThat(wallet.getBalance()).isEqualTo(200);
     }
 

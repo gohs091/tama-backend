@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @Builder
 public class PointBalanceResponse {
     private int balance;
-    private int redInk;   // 붉은 잉크
+    private int redInk;
 
     public static PointBalanceResponse from(PointWallet wallet) {
         return PointBalanceResponse.builder()

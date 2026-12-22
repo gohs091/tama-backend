@@ -12,16 +12,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * 이름도 광장 채팅의 금칙어로 거른다 (2026-12-16): 끄적이 이름 · 닉네임.
- * 흔한 반려동물 이름이 억울하게 걸리지 않는지, 서버가 짓는 무작위 닉네임이 걸리지 않는지도 본다.
- */
 class NameBannedWordsTest {
-
-    /** 금칙어 목록의 낱말과, 숫자 · 기호 · 띄어쓰기를 끼운 꼴 */
     private static final List<String> BAD = List.of("씨발놈", "씨1발놈", "씨.발", "시 발", "병신", "병 신", "ㅅㅂ", "fuck", "f.u.c.k");
 
-    /** 강아지 · 고양이에 흔한 이름, 나만의 끄적이로 그릴 만한 것 */
     private static final List<String> COMMON = List.of(
             "콩이", "우리집 초코", "Max",
             "초코", "보리", "두부", "호두", "시루", "까미", "밤이", "뭉치", "사랑이", "코코", "루비", "쫑이", "똘이", "해피", "몽실", "구름", "별이", "달이", "시바", "개똥이",

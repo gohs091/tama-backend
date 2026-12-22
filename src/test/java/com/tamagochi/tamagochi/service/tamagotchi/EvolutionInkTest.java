@@ -39,10 +39,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 진화의 검은 잉크 (12/12 주인): 직접 진화는 잉크를 받고(모자라면 NOT_ENOUGH_INK), 구간 끝을 넘겨 저절로 진화할 때는
- * 잉크가 있을 때만 받고 진화하고 모자라면 레벨이 구간 끝에서 멈춘다. 값은 끄적이 · 단계마다 한 번. 나만의 끄적이면 그 단계를 그리게 한다.
- */
 class EvolutionInkTest {
 
     private final TamagotchiRepository repository = mock(TamagotchiRepository.class);
@@ -71,7 +67,8 @@ class EvolutionInkTest {
             @Override public String put(String publicId, String stage, PetImage image) { return PetImage.key(publicId, stage, image); }
             @Override public Optional<String> url(String key) { return Optional.ofNullable(key); }
         };
-        OwnDoodleService ownDoodles = new OwnDoodleService(doodles, repository, pointService, store, painter, Clock.systemDefaultZone(), 27);
+        OwnDoodleService ownDoodles = new OwnDoodleService(doodles, repository, pointService, store, painter, mock(com.tamagochi.tamagochi.service.storage.PetImageFetcher.class),
+                mock(TamagotchiService.class), mock(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository.class), Clock.systemDefaultZone(), 27);
         ObjectProvider<OwnDoodleService> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(ownDoodles);
         EvolutionInk ink = new EvolutionInk(pointService, provider);
@@ -133,7 +130,7 @@ class EvolutionInkTest {
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
         assertThat(pet.level()).isEqualTo(end);
         assertThat(pet.exp()).isEqualTo(LevelRules.ZONE_EXP_PER_LEVEL * 3);
-        assertThat(pet.isEvolutionReady()).isTrue();   // 잉크를 모으면 직접 진화할 수 있다
+        assertThat(pet.isEvolutionReady()).isTrue();
         verify(pointService, never()).usePoint(any(), anyInt(), anyString());
 
         Tamagotchi next = keep(baby(end, LevelRules.ZONE_EXP_PER_LEVEL));

@@ -30,7 +30,7 @@ class BuyBackPriceTest {
         Tamagotchi wasChild = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build();
         wasChild.cheapEvolveUpTo(EvolutionStage.CHILD);
         assertThat(wasChild.evolveInk(EvolutionStage.CHILD)).isEqualTo(child * Tamagotchi.CHEAP_EVOLVE_PERCENT / 100);
-        assertThat(wasChild.evolveInk(EvolutionStage.ADULT)).isEqualTo(adult);   // 닿지 못했던 단계는 제값
+        assertThat(wasChild.evolveInk(EvolutionStage.ADULT)).isEqualTo(adult);
 
         Tamagotchi wasAdult = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build();
         wasAdult.cheapEvolveUpTo(EvolutionStage.ADULT);
@@ -38,10 +38,10 @@ class BuyBackPriceTest {
         assertThat(wasAdult.evolveInk(EvolutionStage.ADULT)).isEqualTo(adult * Tamagotchi.CHEAP_EVOLVE_PERCENT / 100);
 
         Tamagotchi wasBaby = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build();
-        wasBaby.cheapEvolveUpTo(EvolutionStage.BABY);   // 낙서에서 잡혀갔으면 아낄 진화 값이 없다
+        wasBaby.cheapEvolveUpTo(EvolutionStage.BABY);
         assertThat(wasBaby.evolveInk(EvolutionStage.CHILD)).isEqualTo(child);
 
-        wasAdult.reset();   // 새로 시작하면 할인도 끝난다
+        wasAdult.reset();
         assertThat(wasAdult.evolveInk(EvolutionStage.CHILD)).isEqualTo(child);
     }
 }

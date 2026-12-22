@@ -38,11 +38,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 오늘의 드래프트 (진짜 DB, 시계를 옮긴다): 고르기 검증 · 다섯째에 저장본 · 같은 가방 안 만나기 · 한 수씩 두기 · 이어 하기 · 같은 수 다시 ·
- * 5승 또는 2패에서 끝 · 상대 쪽 기록은 그대로 · 상대 없으면 NO_FOE · 최근 며칠로 넓히기 · 보상 한 번 · API.
- * 테스트마다 서로 멀리 떨어진 날을 써서 상대 풀이 섞이지 않게 한다. 스프링 문맥은 듀얼 테스트(DuelPvpTestSupport)와 같이 쓴다.
- */
 class DraftServiceTest extends DuelPvpTestSupport {
 
     @Autowired DraftService service;
@@ -67,7 +62,6 @@ class DraftServiceTest extends DuelPvpTestSupport {
         service.useClock(before);
     }
 
-    /** 런을 열고 늘 첫 장을 골라 가방을 마친 사람 */
     private User drafted(String tag) {
         User u = adult(tag, "끄" + tag);
         Run r = service.start(u);
@@ -76,7 +70,6 @@ class DraftServiceTest extends DuelPvpTestSupport {
         return u;
     }
 
-    /** 내 수: 모습은 그대로, 켤 수 있는 첫 장, 없으면 넘김 */
     private static String simple(DuelManual.Now now) {
         if (now.form()) return "STAY";
         for (DuelManual.Hand h : now.hand()) if (h.can()) return h.card();
@@ -104,7 +97,7 @@ class DraftServiceTest extends DuelPvpTestSupport {
         assertThat(t0.rule().rewards()).hasSize(rules.maxWins() + 1);
 
         Run r = service.start(u);
-        assertThat(service.start(u).runId()).isEqualTo(r.runId());   // 열린 런이 있으면 그것
+        assertThat(service.start(u).runId()).isEqualTo(r.runId());
         assertThat(r.status()).isEqualTo("PICKING");
         assertThat(r.day()).isEqualTo(LocalDate.of(2027, 1, 5));
         DraftRun row = runs.findById(r.runId()).orElseThrow();
@@ -115,7 +108,6 @@ class DraftServiceTest extends DuelPvpTestSupport {
             for (String c : o.cards()) assertThat(r.picks()).doesNotContain(c);
             for (String c : o.cards()) assertThat(rules.tierOf(c)).isEqualTo(StickerTier.valueOf(o.tier()));
             if (n == rules.picks() - 1) assertThat(o.tier()).isIn("SHINY", "RAINBOW");
-            // 같은 것을 다시 물으면 같은 세 장
             assertThat(rules.offer(row.getSeed(), n, row.getBody(), r.picks()).cards()).isEqualTo(o.cards());
             String notOffered = rules.offer(row.getSeed(), n, row.getBody(), r.picks()).cards().contains("skA") ? "nope" : "skA";
             int nn = n;
@@ -126,7 +118,7 @@ class DraftServiceTest extends DuelPvpTestSupport {
                     .hasFieldOrPropertyWithValue("code", "PICK_MISMATCH");
             String card = o.cards().get(n % 3);
             r = service.pick(u, r.runId(), n, card);
-            assertThat(service.pick(u, r.runId(), n, card).picks()).isEqualTo(r.picks());   // 같은 칸 같은 장 = 같은 답
+            assertThat(service.pick(u, r.runId(), n, card).picks()).isEqualTo(r.picks());
             Run cur2 = r;
             String other = o.cards().get((n + 1) % 3);
             assertThatThrownBy(() -> service.pick(u, cur2.runId(), nn, other)).isInstanceOf(DraftConflict.class)
@@ -141,16 +133,13 @@ class DraftServiceTest extends DuelPvpTestSupport {
         assertThat(bag.player().deck()).isEqualTo(r.picks());
         assertThat(bag.grown()).isEqualTo(2);
 
-        // 하루 한 런: 열린 런이 있으면 canPlay=false, 끝나야 다음 날 다시
         assertThat(service.today(u).canPlay()).isFalse();
         assertThat(service.today(u).run().runId()).isEqualTo(r.runId());
 
-        // 알이면 못 연다
         User egg = user("p2");
         pet(egg, EvolutionStage.EGG, "알");
         assertThat(service.today(egg).why()).isEqualTo("EGG");
         assertThatThrownBy(() -> service.start(egg)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "EGG");
-        // 다른 사람의 런은 못 건드린다
         Run mine = r;
         assertThatThrownBy(() -> service.pick(egg, mine.runId(), 0, "skA")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_FOUND");
     }
@@ -172,11 +161,11 @@ class DraftServiceTest extends DuelPvpTestSupport {
             Game g = service.game(me, run.runId());
             assertThat(g.foe().nickname()).isNotBlank();
             assertThat(g.foe().looks()).hasSize(3);
-            assertThat(g.match().sides().get(1).plan()).isNull();   // 상대 가방은 가림
+            assertThat(g.match().sides().get(1).plan()).isNull();
             DraftGame row = games.findById(g.gameId()).orElseThrow();
             assertThat(met.add(row.getFoeRunId())).as("같은 가방을 두 번 만남").isTrue();
             assertThat(otherRuns).contains(row.getFoeRunId());
-            assertThat(service.game(me, run.runId()).gameId()).isEqualTo(g.gameId());   // 열린 판이 있으면 그것
+            assertThat(service.game(me, run.runId()).gameId()).isEqualTo(g.gameId());
             Game end = playOut(me, g);
             assertThat(end.won()).isNotNull();
             assertThat(end.match().result()).isNotNull();
@@ -192,28 +181,24 @@ class DraftServiceTest extends DuelPvpTestSupport {
         assertThat(run.reward().claimed()).isFalse();
         Run doneRun = run;
         assertThatThrownBy(() -> service.game(me, doneRun.runId())).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "RUN_DONE");
-        // 상대 런의 승패는 그대로
         for (Long id : otherRuns) {
             DraftRun o = runs.findById(id).orElseThrow();
             assertThat(o.getWins()).isZero();
             assertThat(o.getLosses()).isZero();
         }
-        // 보상: 한 번만
         int ink0 = wallets.findByUserId(me.getId()).orElseThrow().getBalance();
         int red0 = wallets.findByUserId(me.getId()).orElseThrow().redInkBalance();
         RewardResult r1 = service.reward(me, run.runId(), "req-1");
         assertThat(r1.already()).isFalse();
-        assertThat(service.reward(me, run.runId(), "req-1").already()).isFalse();   // 같은 요청 = 같은 답
+        assertThat(service.reward(me, run.runId(), "req-1").already()).isFalse();
         assertThat(service.reward(me, run.runId(), "req-2").already()).isTrue();
         assertThat(wallets.findByUserId(me.getId()).orElseThrow().getBalance()).isEqualTo(ink0 + r1.ink());
         assertThat(wallets.findByUserId(me.getId()).orElseThrow().redInkBalance()).isEqualTo(red0 + r1.redInk());
         assertThat(service.today(me).run().reward().claimed()).isTrue();
-        // 끝난 뒤 오늘은 더 못 연다 (무료 1런)
         Today t = service.today(me);
         assertThat(t.canPlay()).isFalse();
         assertThat(t.why()).isEqualTo("NO_RUNS_LEFT");
         assertThatThrownBy(() -> service.start(me)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NO_RUNS_LEFT");
-        // 다음 날: 새 런, 어제 런은 last
         clock.plusDays(1);
         Today next = service.today(me);
         assertThat(next.canPlay()).isTrue();
@@ -236,7 +221,6 @@ class DraftServiceTest extends DuelPvpTestSupport {
         int k = 0;
         while (!g.done() && k < 6) {
             DuelManual.Now now = g.now();
-            // 못 두는 수
             Game cur = g;
             assertThatThrownBy(() -> service.move(me, cur.gameId(), cur.k(), "nope")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "BAD_MOVE");
             if (!now.form()) {
@@ -254,11 +238,9 @@ class DraftServiceTest extends DuelPvpTestSupport {
             Game next = service.move(me, g.gameId(), g.k(), mv);
             assertThat(next.k()).isEqualTo(g.k() + 1);
             assertThat(next.events()).isNotEmpty();
-            // 같은 k 를 다시 보내면 같은 답 (두 번 켜지지 않는다)
             Game again = service.move(me, g.gameId(), g.k(), mv);
             assertThat(again.k()).isEqualTo(next.k());
             assertThat(again.events().size()).isEqualTo(next.events().size());
-            // 앱을 껐다 켰다: 판 보기 = 마지막 수의 답
             Game view = service.view(me, g.gameId());
             assertThat(view.k()).isEqualTo(next.k());
             assertThat(view.done()).isEqualTo(next.done());
@@ -271,7 +253,6 @@ class DraftServiceTest extends DuelPvpTestSupport {
             g = next;
             k++;
         }
-        // 이미 둔 k 에 다른 수
         Game cur = g;
         String other = "STAY";
         DraftGame row = games.findById(g.gameId()).orElseThrow();
@@ -285,14 +266,12 @@ class DraftServiceTest extends DuelPvpTestSupport {
         assertThat(done.getStatus()).isEqualTo(DraftGame.DONE);
         assertThat(done.getWinner()).isEqualTo(end.won() ? 0 : 1);
         assertThat(done.getTurns()).isEqualTo(end.match().result().turns());
-        // 저장한 수로 다시 돌린 판 = 끝난 판
         Game replay = service.view(me, end.gameId());
         assertThat(replay.done()).isTrue();
         assertThat(replay.match().result().winner()).isEqualTo(end.match().result().winner());
         assertThat(replay.match().turns()).hasSize(end.match().turns().size());
         Game fin = end;
         assertThatThrownBy(() -> service.move(me, fin.gameId(), fin.k(), "PASS")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "GAME_DONE");
-        // 상대 쪽 기록은 그대로
         assertThat(service.today(foe).run().wins()).isZero();
         assertThat(service.today(foe).run().losses()).isZero();
     }
@@ -301,9 +280,9 @@ class DraftServiceTest extends DuelPvpTestSupport {
     @DisplayName("상대 풀: 오늘이 비면 최근 며칠까지 넓히고, 그보다 오래된 것 · 나 자신은 안 나온다. 없으면 409 NO_FOE")
     void foePool() {
         clock.setKst("2027-04-01T09:00:00");
-        drafted("f-old");                       // 4/1: 넓혀도 닿지 않는 날 (4/6 기준 lookback 3일 밖)
+        drafted("f-old");
         clock.setKst("2027-04-04T09:00:00");
-        User near = drafted("f-near");          // 4/4: 4/6 기준 이틀 전
+        User near = drafted("f-near");
         clock.setKst("2027-04-06T09:00:00");
         User me = drafted("f-me");
         Run run = service.today(me).run();
@@ -349,7 +328,6 @@ class DraftServiceTest extends DuelPvpTestSupport {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MOVE_MISMATCH")).andExpect(jsonPath("$.game.k").value(1));
         mvc.perform(get("/api/duel/draft/game/" + g.gameId() + "/" + me.getTossUserId()).header("Authorization", bearer))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.k").value(1));
-        // 남의 판은 못 본다
         User other = adult("a3", "남");
         mvc.perform(get("/api/duel/draft/game/" + g.gameId() + "/" + other.getTossUserId()).header("Authorization", "Bearer " + tokens.issue(other.getTossUserId())))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NOT_FOUND"));

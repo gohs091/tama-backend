@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 서버가 미리 만든 단계 그림: 그 단계가 되는 순간 현재 그림이 된다 */
 class PendingImageTest {
 
     private static Tamagotchi pet(EvolutionStage stage) {
@@ -18,7 +17,7 @@ class PendingImageTest {
         Tamagotchi egg = pet(EvolutionStage.EGG);
 
         egg.keepGeneratedImage("baby", "public/pets/x/baby.aaaa1111.png");
-        assertThat(egg.getCurrentImageKey()).isNull();   // 알은 아직 그림이 없다 (앱이 알을 낙서로 보여 주지 않게)
+        assertThat(egg.getCurrentImageKey()).isNull();
 
         egg.hatch();
         assertThat(egg.getCurrentImageKey()).isEqualTo("public/pets/x/baby.aaaa1111.png");
@@ -31,7 +30,7 @@ class PendingImageTest {
         baby.saveStageImageKey("baby", "public/pets/x/baby.aaaa1111.png");
 
         baby.keepGeneratedImage("child", "public/pets/x/child.bbbb2222.png");
-        baby.keepGeneratedImage("child", "public/pets/x/child.cccc3333.png");   // 다시 그리기
+        baby.keepGeneratedImage("child", "public/pets/x/child.cccc3333.png");
         assertThat(baby.getCurrentImageKey()).isEqualTo("public/pets/x/baby.aaaa1111.png");
 
         baby.evolve(EvolutionStage.CHILD);
@@ -58,7 +57,7 @@ class PendingImageTest {
         assertThat(baby.getCurrentImageKey()).isNull();
 
         baby.evolve(EvolutionStage.ADULT);
-        assertThat(baby.getCurrentImageKey()).isNull();   // 앞에서 비웠다
+        assertThat(baby.getCurrentImageKey()).isNull();
     }
 
     @Test

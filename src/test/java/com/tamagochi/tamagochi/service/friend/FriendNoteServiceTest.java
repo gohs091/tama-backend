@@ -75,7 +75,6 @@ class FriendNoteServiceTest {
         assertThat(saved.getValue().isSeen()).isFalse();
         verify(push).sendEvent(eq(theirs), eq("friend-note"), eq("1:" + NOW.toEpochMilli()), eq(FriendNoteService.PUSH_DAILY), any(), eq("지우네 나비가"));
 
-        // 받은 사람이 본 뒤에 다시 남기면 덮어쓰고, 다시 안 본 말이 된다
         FriendNote old = saved.getValue();
         old.markSeen();
         when(notes.findByFromUserIdAndToUserId(1L, 2L)).thenReturn(Optional.of(old));
@@ -116,7 +115,7 @@ class FriendNoteServiceTest {
         when(notes.findByFromUserIdAndToUserId(2L, 1L)).thenReturn(Optional.of(toMe));
         service.seen(me, "K7Q2-9XMA");
         assertThat(toMe.isSeen()).isTrue();
-        service.seen(me, "틀린코드");   // 조용히 지나간다
+        service.seen(me, "틀린코드");
 
         when(pets.findActiveByUserId(1L)).thenReturn(Optional.empty());
         assertThat(service.whoSays(me)).isEqualTo("지우님이");

@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** 보관함에 들어간 잉크 한 개. 같은 잉크는 한 번만 들어간다 */
 @Entity
 @Table(name = "land_ink", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "ink_id"}))
 @Getter

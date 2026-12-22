@@ -35,10 +35,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 그림 보강하기 계산 · 검사 · 저장 (스프링 없이: 가짜 저장소 · 가짜 그림 받기 · 움직이는 시계). 운영 S3 · CDN 에 가지 않는다.
- * 스케치(child) 그림 = RetouchGridTest.gridPng (64칸, 몸 · 테두리 · 눈 두 칸). API 연결은 RetouchApiTest.
- */
 class RetouchServiceTest {
 
     static final ObjectMapper JSON = new ObjectMapper();
@@ -99,7 +95,6 @@ class RetouchServiceTest {
         return new RetouchService.Change(x, y, color);
     }
 
-    /** n 칸을 몸 안쪽(21..40, 21..)에서 투명으로 */
     private static List<RetouchService.Change> clearCells(int n) {
         List<RetouchService.Change> out = new ArrayList<>();
         for (int i = 0; i < n; i++) out.add(cell(21 + i % 20, 21 + i / 20, null));
@@ -146,13 +141,13 @@ class RetouchServiceTest {
     @DisplayName("저장: 새 키로 올리고 그 모습이 새 그림을 가리킨다. 처음 그림은 남고 기술 · 타입 · 잉크는 그대로")
     void savesAndPoints() throws Exception {
         JsonNode r = save(cell(25, 25, "#112233"), cell(30, 19, "#000000"), cell(31, 31, null), cell(22, 22, "#112233"));
-        assertThat(r.get("changes").size()).isEqualTo(3);   // (22,22) 는 처음과 같은 색이라 바뀐 칸이 아니다
+        assertThat(r.get("changes").size()).isEqualTo(3);
         assertThat(r.get("retouched").asBoolean()).isTrue();
         assertThat(r.get("pet").get("evolutionStage").asText()).isEqualTo("CHILD");
 
         String key = pet.getChildImageKey();
         assertThat(key).isNotEqualTo(BASE).startsWith("public/pets/" + pet.getPublicId() + "/child.").endsWith(".png");
-        assertThat(s3).containsKey(BASE);   // 처음 그림은 지우지 않는다
+        assertThat(s3).containsKey(BASE);
         assertThat(pet.getSkillName()).isEqualTo("번개");
         assertThat(pet.getFaction()).isEqualTo("ns");
         assertThat(pet.getInkMain()).isEqualTo("rabbit");
@@ -166,7 +161,7 @@ class RetouchServiceTest {
         JsonNode v = view("child");
         assertThat(v.get("changes").size()).isEqualTo(3);
         assertThat(v.get("changes").get(0).get("color").isTextual()).isTrue();
-        assertThat(v.get("cells").get(25 * 64 + 25).asInt()).isEqualTo(2);   // 칸은 늘 처음 그림
+        assertThat(v.get("cells").get(25 * 64 + 25).asInt()).isEqualTo(2);
         assertThat(v.get("retouched").asBoolean()).isTrue();
     }
 
@@ -177,7 +172,7 @@ class RetouchServiceTest {
         later();
         save(cell(30, 25, "#112233"));
         byte[] now = s3.get(pet.getChildImageKey());
-        assertThat(px(now, 25, 25)).isEqualTo(RetouchGridTest.EYE);   // 첫 저장의 칸은 처음 색으로
+        assertThat(px(now, 25, 25)).isEqualTo(RetouchGridTest.EYE);
         assertThat(px(now, 30, 25)).isEqualTo(RetouchGridTest.BODY);
     }
 
@@ -206,7 +201,7 @@ class RetouchServiceTest {
         save(cell(25, 25, "#112233"));
         assertCode(() -> save(), "RETOUCH_TOO_SOON");
         assertCode(() -> revert("child"), "RETOUCH_TOO_SOON");
-        assertCode(() -> revert("adult"), "RETOUCH_NO_IMAGE");   // 다른 모습은 5초에 걸리지 않는다 (그림이 없어 거절)
+        assertCode(() -> revert("adult"), "RETOUCH_NO_IMAGE");
         later();
         revert("child");
     }
@@ -217,7 +212,7 @@ class RetouchServiceTest {
         assertCode(() -> save(cell(25, 25, "#123456")), "RETOUCH_BAD_COLOR");
         assertCode(() -> save(cell(25, 25, "blue")), "RETOUCH_BAD_COLOR");
         assertCode(() -> save(cell(2, 2, "#112233")), "RETOUCH_OUTSIDE");
-        assertCode(() -> save(cell(30, 18, "#112233")), "RETOUCH_OUTSIDE");   // 테두리에서 두 칸
+        assertCode(() -> save(cell(30, 18, "#112233")), "RETOUCH_OUTSIDE");
         assertCode(() -> save(cell(64, 2, "#112233")), "RETOUCH_OUTSIDE");
         assertCode(() -> save(cell(-1, 2, null)), "RETOUCH_OUTSIDE");
         assertCode(() -> save(new RetouchService.Change(null, 2, null)), "RETOUCH_OUTSIDE");

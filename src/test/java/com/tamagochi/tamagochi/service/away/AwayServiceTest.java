@@ -51,11 +51,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 하루 이야기 한 바퀴 (진짜 DB, 시계를 옮긴다): 첫날에는 없음 → 다음 날 세 판 · 한 줄씩 → 같은 날에는 같은 이야기 → 받기(침공의 응원카드에 한 장) → 날이 바뀌면 새 이야기.
- * 상대: 광장에 다녀간 사람의 끄적이(서로 차단한 사람은 빼고), 모자라면 스파링 상대.
- * 스프링 문맥은 InvasionServiceTest 와 같이 쓴다 (같은 설정).
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -105,7 +100,6 @@ class AwayServiceTest {
         return LocalDateTime.now(clock);
     }
 
-    /** 광장에 다녀간 기록을 남긴다 */
     private void visited(User u, LocalDateTime at) {
         visits.save(new PlazaVisit(u.getId(), "3d", at, at.plusMinutes(5), 0, 0));
     }
@@ -156,10 +150,8 @@ class AwayServiceTest {
             }
         }
         assertThat(d.meets().stream().map(Meet::line).distinct().count()).as("같은 줄이 겹치지 않는다").isGreaterThanOrEqualTo(2);
-        // 같은 날: 같은 이야기 (다시 만들지 않는다)
         clock.plusSeconds(3600);
         assertThat(service.story(u)).usingRecursiveComparison().isEqualTo(d);
-        // 다음 날: 안 본 채여도 새 이야기로 바뀐다
         clock.plusDays(1);
         Day next = service.story(u);
         assertThat(next.day()).isEqualTo("2026-12-10");
@@ -180,7 +172,7 @@ class AwayServiceTest {
         User old = starter("o", EvolutionStage.CHILD, "tiger", "옛아이");
         for (User v : List.of(a, b, iBlocked, blockedMe, egg)) visited(v, now().minusHours(3));
         visited(old, now().minusDays(AwayService.RECENT_DAYS + 3));
-        visited(u, now().minusHours(1));   // 나는 나를 만나지 않는다
+        visited(u, now().minusHours(1));
         blocks.save(new PlazaBlock(u.getId(), iBlocked.getId()));
         blocks.save(new PlazaBlock(blockedMe.getId(), u.getId()));
 
@@ -191,9 +183,7 @@ class AwayServiceTest {
         Meet tiger = d.meets().stream().filter(m -> m.foe().name().equals("호야")).findFirst().orElseThrow();
         assertThat(tiger.foe().starter()).isEqualTo("tiger");
         assertThat(tiger.foe().stage()).isEqualTo(1);
-        // 키운 단계가 가까운 아이가 먼저 (같은 스케치인 호야가 완성작인 깡총이보다 앞)
         assertThat(foeNames(d).indexOf("호야")).isLessThan(foeNames(d).indexOf("깡총이"));
-        // 셋째 자리는 스파링 상대: 스타팅이 아니다
         Meet bot = d.meets().stream().filter(m -> !List.of("호야", "깡총이").contains(m.foe().name())).findFirst().orElseThrow();
         assertThat(bot.foe().starter()).isNull();
     }
@@ -215,7 +205,6 @@ class AwayServiceTest {
         assertThat(taken.seen()).isTrue();
         assertThat(taken.found().id()).isEqualTo(d.found().id());
         assertThat(cardIds(u)).hasSize(before.size() + 1).contains(d.found().id()).containsAll(before);
-        // 두 번 받아도 한 장
         service.take(u);
         assertThat(cardIds(u)).hasSize(before.size() + 1);
         assertThat(service.story(u).seen()).isTrue();
@@ -234,11 +223,9 @@ class AwayServiceTest {
         assertThat(cardIds(u)).isEqualTo(before);
     }
 
-    /** 가방을 그 카드들로 채운다 (처음 두 장은 버린다) */
     private void hand(User u, List<String> cards) {
-        cardIds(u);   // 침공 줄을 만든다
+        cardIds(u);
         InvasionState s = invasionStates.findByUserId(u.getId()).orElseThrow();
-        // 바라는 카드가 아닌 것은 아직 없는 바라는 카드와 바꾸고, 나머지를 채운다
         for (String c : List.copyOf(s.cardList())) {
             if (cards.contains(c)) continue;
             String add = cards.stream().filter(x -> !s.cardList().contains(x)).findFirst().orElseThrow();
@@ -249,7 +236,6 @@ class AwayServiceTest {
         assertThat(cardIds(u)).containsExactlyInAnyOrderElementsOf(cards);
     }
 
-    /** 침공이 아는 카드를 세기가 작은 것부터 */
     private List<String> byPlus() {
         return DuelRules.CARDS.keySet().stream().filter(rules::knows).sorted(Comparator.comparingInt((String c) -> rules.strength(c)).thenComparing(c -> c)).toList();
     }
@@ -270,7 +256,6 @@ class AwayServiceTest {
         service.take(weak);
         assertThat(cardIds(weak)).hasSize(rules.maxCards()).contains(d.found().id()).doesNotContain(weakest);
 
-        // 가장 센 카드로 꽉 찬 가방: 더 센 카드가 없어 아무리 굴려도 못 주워 온다
         User strong = starter("stronghand", EvolutionStage.ADULT, "rabbit", "분홍이");
         service.story(strong);
         List<String> top = all.subList(all.size() - rules.maxCards(), all.size());

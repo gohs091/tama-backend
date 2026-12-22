@@ -49,9 +49,9 @@ class RefundHintsTest {
     @Test
     @DisplayName("일할: 시작한 날은 쓴 날로 센다 (1초 뒤 = 1일, 24시간 1초 뒤 = 2일)")
     void proRataCountsStartedDays() {
-        assertThat(RefundHints.proRata(START, START.plusSeconds(1), 7, 1980)).isEqualTo(new ProRata(1, 7, 6, 1697));   // 1980 × 6 / 7 = 1697.1
+        assertThat(RefundHints.proRata(START, START.plusSeconds(1), 7, 1980)).isEqualTo(new ProRata(1, 7, 6, 1697));
         assertThat(RefundHints.proRata(START, START.plusHours(24), 7, 1980)).isEqualTo(new ProRata(1, 7, 6, 1697));
-        assertThat(RefundHints.proRata(START, START.plusHours(24).plusSeconds(1), 7, 1980)).isEqualTo(new ProRata(2, 7, 5, 1414));   // 1980 × 5 / 7 = 1414.2
+        assertThat(RefundHints.proRata(START, START.plusHours(24).plusSeconds(1), 7, 1980)).isEqualTo(new ProRata(2, 7, 5, 1414));
     }
 
     @Test

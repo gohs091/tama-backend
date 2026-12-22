@@ -34,7 +34,6 @@ class TowerInventoryServiceTest extends TowerLunchTestSupport {
     @Autowired MockMvc mvc;
     @Autowired AuthTokenService tokens;
 
-    /** 낙서 없이(낙서를 모르는 옛 앱처럼) 가방과 장비만 */
     private static Data data(List<Item> bag, Map<String, Item> equip) {
         return new Data(bag, equip, null);
     }
@@ -89,7 +88,6 @@ class TowerInventoryServiceTest extends TowerLunchTestSupport {
         Item ok = item("it0001", "weapon", 1, Map.of("aspd", 9.0));
         inventoryService.save(user, data(List.of(), equip(ok)));
 
-        // 상한을 넘는 값, 모르는 옵션, 전설이 아닌데 탄 수, 칸이 안 맞는 장비, 같은 id 둘, 모르는 효과
         assertCode(() -> inventoryService.save(user, data(List.of(item("it0009", "head", 1, Map.of("hp", 9999.0))), equip(ok))), "INVALID_INVENTORY");
         assertCode(() -> inventoryService.save(user, data(List.of(item("it0009", "head", 1, Map.of("god", 1.0))), equip(ok))), "INVALID_INVENTORY");
         assertCode(() -> inventoryService.save(user, data(List.of(item("it0009", "charm", 2, Map.of("proj", 1.0))), equip(ok))), "INVALID_INVENTORY");
@@ -125,7 +123,7 @@ class TowerInventoryServiceTest extends TowerLunchTestSupport {
         Doodles read = inventoryService.get(user).doodles();
         assertThat(read.own()).containsExactly("b1", "b5");
         assertThat(read.a()).isEqualTo(new Bind("b1", "red"));
-        assertThat(read.b()).isEqualTo(NONE); // 안 보낸 버튼은 빈 지정(평타)이다
+        assertThat(read.b()).isEqualTo(NONE);
     }
 
     @Test
@@ -190,7 +188,7 @@ class TowerInventoryServiceTest extends TowerLunchTestSupport {
         User user = newUser(0, 50);
         String body = "{\"tossUserId\":\"" + user.getTossUserId() + "\",\"bag\":[],\"equip\":{},"
                 + "\"doodles\":{\"own\":[\"b1\",\"b5\"],\"a\":{\"id\":\"b5\",\"color\":\"blue\"},\"b\":{\"id\":null,\"color\":null}}}";
-        String auth = "Bearer " + tokens.issue(user.getTossUserId()); // 테스트도 로그인 토큰을 본다 (tamagotchi.auth.enabled)
+        String auth = "Bearer " + tokens.issue(user.getTossUserId());
         mvc.perform(put("/api/tower/inventory").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/tower/inventory/" + user.getTossUserId()).header("Authorization", auth))

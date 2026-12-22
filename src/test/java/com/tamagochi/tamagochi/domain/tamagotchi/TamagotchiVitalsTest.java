@@ -11,12 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TamagotchiVitalsTest {
-
-    // 포만감 6분/1, 파워 12분/1, 0인 채 4시간이면 사망, 똥 60분/1, 8개면 사망 (사망은 완성작 전에만)
     private static final VitalsRule RULE = new VitalsRule(6, 12, Duration.ofHours(4), 60, 8, Duration.ofDays(365));
-    // 서버 중단 감지: 틱 간격이 5분을 넘으면 그 시간은 흐르지 않은 것으로 본다
     private static final VitalsRule STRICT = new VitalsRule(6, 12, Duration.ofHours(4), 60, 8, Duration.ofMinutes(5));
-    // 운영 설정 (application.yml): 포만감 8분/1, 파워 16분/1, 0인 채 6시간이면 사망, 똥 60분/1, 13개면 사망
     private static final VitalsRule PROD = new VitalsRule(8, 16, Duration.ofHours(6), 60, 13, Duration.ofDays(365));
     private static final LocalDateTime T0 = LocalDateTime.of(2026, 10, 23, 12, 0);
 
@@ -25,7 +21,7 @@ class TamagotchiVitalsTest {
     @BeforeEach
     void setUp() {
         pet = baby(50, 50);
-        pet.applyTime(T0, RULE); // 기준 시각 설정 (첫 tick은 감소 없음)
+        pet.applyTime(T0, RULE);
     }
 
     private static Tamagotchi baby(int hunger, int strength) {
@@ -75,14 +71,14 @@ class TamagotchiVitalsTest {
     @DisplayName("포만감은 6분마다 1, 파워는 12분마다 1씩 줄고 나머지 시간은 누적된다")
     void decaysGradually() {
         pet.applyTime(after(5), RULE);
-        assertThat(pet.getHunger()).isEqualTo(50); // 6분 미만 → 변화 없음
+        assertThat(pet.getHunger()).isEqualTo(50);
 
         pet.applyTime(after(6), RULE);
         assertThat(pet.getHunger()).isEqualTo(51);
 
         pet.applyTime(after(60), RULE);
-        assertThat(pet.getHunger()).isEqualTo(60);   // 60분 → 10
-        assertThat(pet.getStrength()).isEqualTo(45); // 60분 → 5
+        assertThat(pet.getHunger()).isEqualTo(60);
+        assertThat(pet.getStrength()).isEqualTo(45);
     }
 
     @Test
@@ -97,20 +93,20 @@ class TamagotchiVitalsTest {
     void sleeping_freezesVitals_andWakesByItself() {
         Tamagotchi p = baby(10, 90);
         p.applyTime(T0, RULE);
-        p.applyTime(T0.plusHours(5), RULE);                  // 깨어 있던 5시간: 피로 +20
+        p.applyTime(T0.plusHours(5), RULE);
         int hunger = p.getHunger(), strength = p.getStrength(), poop = p.getPoopCount();
         LocalDateTime slept = T0.plusHours(5);
         p.sleep(slept);
-        assertThat(p.sleepLength()).isEqualTo(Duration.ofSeconds(Math.round(0.2 * 7 * 3600))); // 1.4시간
+        assertThat(p.sleepLength()).isEqualTo(Duration.ofSeconds(Math.round(0.2 * 7 * 3600)));
         p.applyTime(slept.plusHours(1), RULE);
         assertThat(p.isSleeping()).isTrue();
         assertThat(p.getHunger()).isEqualTo(hunger);
         assertThat(p.getStrength()).isEqualTo(strength);
         assertThat(p.getPoopCount()).isEqualTo(poop);
 
-        p.applyTime(slept.plusHours(2), RULE);                // 1.4시간에 혼자 깼다
+        p.applyTime(slept.plusHours(2), RULE);
         assertThat(p.isSleeping()).isFalse();
-        assertThat(p.fatigue()).isCloseTo(2.4, org.assertj.core.data.Offset.offset(0.05)); // 깬 뒤 0.6시간 × 4
+        assertThat(p.fatigue()).isCloseTo(2.4, org.assertj.core.data.Offset.offset(0.05));
     }
 
     @Test
@@ -179,11 +175,11 @@ class TamagotchiVitalsTest {
     void starving_aliveBeforeFourHours() {
         Tamagotchi p = baby(99, 100);
         p.applyTime(T0, RULE);
-        p.applyTime(after(6), RULE);                       // hunger 100 → 굶주림 시작
+        p.applyTime(after(6), RULE);
         assertThat(p.getHunger()).isEqualTo(100);
         p.applyTime(after(6 + 239), RULE);
         assertThat(p.isDead()).isFalse();
-        assertThat(p.debuffs()).contains(DebuffRules.Debuff.HUNGRY); // 완성작 전에도 디버프는 걸린다
+        assertThat(p.debuffs()).contains(DebuffRules.Debuff.HUNGRY);
     }
 
     @Test
@@ -194,7 +190,7 @@ class TamagotchiVitalsTest {
             p.applyTime(after(6), RULE);
             p.applyTime(after(6 + 240), RULE);
             assertThat(p.isDead()).isTrue();
-            assertThat(p.debuffs()).isEmpty();             // 떠난 끄적이는 디버프가 없다
+            assertThat(p.debuffs()).isEmpty();
         }
     }
 
@@ -203,7 +199,7 @@ class TamagotchiVitalsTest {
     void prod_starving_sixHours() {
         Tamagotchi p = child(99, 100);
         p.applyTime(T0, PROD);
-        p.applyTime(after(8), PROD);                       // hunger 100
+        p.applyTime(after(8), PROD);
         assertThat(p.getHunger()).isEqualTo(100);
         p.applyTime(after(8 + 359), PROD);
         assertThat(p.isDead()).isFalse();
@@ -216,7 +212,7 @@ class TamagotchiVitalsTest {
     void prod_exhausted_sixHours() {
         Tamagotchi p = baby(0, 1);
         p.applyTime(T0, PROD);
-        p.applyTime(after(16), PROD);                      // strength 0
+        p.applyTime(after(16), PROD);
         assertThat(p.getStrength()).isZero();
         p.applyTime(after(16 + 359), PROD);
         assertThat(p.isDead()).isFalse();
@@ -238,7 +234,6 @@ class TamagotchiVitalsTest {
         assertThat(p.isDead()).isTrue();
     }
 
-    // 2026-12-11 운영 응가 규칙: 6시간에 하나, 9개면 떠난다 (배고픔 · 파워 타이머는 이 시험에서 빼고 본다)
     private static final VitalsRule PROD_POOP = new VitalsRule(8, 16, Duration.ofDays(365), 360, 9, Duration.ofDays(365));
 
     @Test
@@ -259,13 +254,13 @@ class TamagotchiVitalsTest {
     @Test
     @DisplayName("완성작은 포만감이 0인 채 사흘이 지나도 떠나지 않고, 배고픔 디버프만 받는다")
     void adult_starving_neverDies_onlyHungryDebuff() {
-        Tamagotchi p = adult(100, 100);                    // 완성작은 시간으로 배고파지지 않으니(여신의 가호) 처음부터 0으로 둔다
+        Tamagotchi p = adult(100, 100);
         p.applyTime(T0, RULE);
         p.applyTime(after(6), RULE);
         assertThat(p.getHunger()).isEqualTo(100);
-        assertThat(p.getHungryStartedAt()).isEqualTo(T0);  // 얼마나 굶었는지는 계속 기록한다
-        for (long h = 1; h <= 72; h++) p.applyTime(after(6 + h * 60), RULE); // 사흘 동안 굶는다
-        assertThat(p.getHunger()).isEqualTo(100);          // 100에서 멈춘다
+        assertThat(p.getHungryStartedAt()).isEqualTo(T0);
+        for (long h = 1; h <= 72; h++) p.applyTime(after(6 + h * 60), RULE);
+        assertThat(p.getHunger()).isEqualTo(100);
         assertThat(p.isDead()).isFalse();
         assertThat(p.getDeadAt()).isNull();
         assertThat(p.debuffs()).contains(DebuffRules.Debuff.HUNGRY);
@@ -276,7 +271,7 @@ class TamagotchiVitalsTest {
     void feeding_clearsHungryDebuff() {
         Tamagotchi p = baby(81, 100);
         assertThat(p.debuffs()).containsExactly(DebuffRules.Debuff.HUNGRY);
-        p.feed();                                          // hunger 78
+        p.feed();
         assertThat(p.debuffs()).isEmpty();
         assertThat(p.getHungryStartedAt()).isNull();
     }
@@ -300,7 +295,7 @@ class TamagotchiVitalsTest {
     void exhausted_diesAfterFourHours() {
         Tamagotchi p = baby(0, 1);
         p.applyTime(T0, RULE);
-        p.applyTime(after(12), RULE);                      // strength 0
+        p.applyTime(after(12), RULE);
         assertThat(p.getStrength()).isZero();
         p.applyTime(after(12 + 239), RULE);
         assertThat(p.isDead()).isFalse();
@@ -313,10 +308,10 @@ class TamagotchiVitalsTest {
     void adult_exhausted_neverDies_onlyWeakDebuff() {
         Tamagotchi p = adult(0, 1);
         p.applyTime(T0, RULE);
-        p.applyTime(after(12), RULE);                      // strength 0
+        p.applyTime(after(12), RULE);
         assertThat(p.getStrength()).isZero();
         for (long h = 1; h <= 72; h++) p.applyTime(after(12 + h * 60), RULE);
-        assertThat(p.getStrength()).isZero();              // 0에서 멈춘다
+        assertThat(p.getStrength()).isZero();
         assertThat(p.isDead()).isFalse();
         assertThat(p.debuffs()).contains(DebuffRules.Debuff.WEAK);
     }
@@ -364,7 +359,6 @@ class TamagotchiVitalsTest {
         assertThat(pet.getPoopCount()).isEqualTo(2);
         pet.cleanPoop();
         assertThat(pet.getPoopCount()).isZero();
-        // cleanPoop은 LocalDateTime.now() 기준으로 재시작하므로 과거 시각 tick은 증가시키지 않는다
         pet.applyTime(after(121), RULE);
         assertThat(pet.getPoopCount()).isZero();
     }
@@ -403,7 +397,7 @@ class TamagotchiVitalsTest {
         assertThat(p.getPoopCount()).isEqualTo(8);
         assertThat(p.isDead()).isFalse();
         p.applyTime(after(40 * 60), RULE);
-        assertThat(p.getPoopCount()).isEqualTo(8);         // 상한에서 멈춘다
+        assertThat(p.getPoopCount()).isEqualTo(8);
         assertThat(p.isDead()).isFalse();
         assertThat(p.debuffs()).contains(DebuffRules.Debuff.DIRTY);
     }
@@ -414,7 +408,7 @@ class TamagotchiVitalsTest {
         Tamagotchi p = baby(0, 100);
         p.applyTime(T0, RULE);
         p.applyTime(after(4 * 60), RULE);
-        assertThat(p.debuffs()).isEmpty();                 // 4개까지는 괜찮다
+        assertThat(p.debuffs()).isEmpty();
         p.applyTime(after(5 * 60), RULE);
         assertThat(p.debuffs()).containsExactly(DebuffRules.Debuff.DIRTY);
         p.cleanPoop();
@@ -427,9 +421,9 @@ class TamagotchiVitalsTest {
         Tamagotchi clean = baby(20, 80);
         Tamagotchi dirty = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(20).strength(80)
                 .poopCount(DebuffRules.DIRTY_AT).build();
-        assertThat(clean.train(40, false).exp()).isEqualTo(15);  // 별 3개 × 5
-        assertThat(dirty.train(40, false).exp()).isEqualTo(8);   // 15의 절반, 올림
-        assertThat(dirty.pendingExp()).isEqualTo(8);             // 광고로 받는 몫도 같다
+        assertThat(clean.train(40, false).exp()).isEqualTo(15);
+        assertThat(dirty.train(40, false).exp()).isEqualTo(8);
+        assertThat(dirty.pendingExp()).isEqualTo(8);
         assertThat(clean.sparCondition()).isEqualTo(80);
         assertThat(dirty.sparCondition()).isEqualTo(60);
 
@@ -445,7 +439,7 @@ class TamagotchiVitalsTest {
         p.applyTime(T0, STRICT);
         for (long m = 1; m <= 7 * 24 * 60; m++) p.applyTime(after(m), STRICT);
         assertThat(p.isDead()).isTrue();
-        assertThat(p.getDeadAt()).isEqualTo(after(240)); // 포만감·파워 0인 채 4시간
+        assertThat(p.getDeadAt()).isEqualTo(after(240));
     }
 
     @Test
@@ -453,12 +447,12 @@ class TamagotchiVitalsTest {
     void adult_ignoresTimerStartedBeforeEvolving() {
         Tamagotchi p = child(99, 100);
         p.applyTime(T0, RULE);
-        p.applyTime(after(6), RULE);                       // 굶주림 시작
-        p.applyTime(after(6 + 180), RULE);                 // 굶은 채 3시간 (아직 살아 있다)
+        p.applyTime(after(6), RULE);
+        p.applyTime(after(6 + 180), RULE);
         assertThat(p.isDead()).isFalse();
         p.evolve(EvolutionStage.ADULT);
         p.cleanPoop();
-        p.applyTime(after(6 + 240), RULE);                 // 스케치였다면 떠났을 시각
+        p.applyTime(after(6 + 240), RULE);
         p.applyTime(after(6 + 600), RULE);
         assertThat(p.isDead()).isFalse();
         assertThat(p.debuffs()).contains(DebuffRules.Debuff.HUNGRY);
@@ -478,21 +472,19 @@ class TamagotchiVitalsTest {
         assertThat(p.debuffs()).containsExactly(DebuffRules.Debuff.HUNGRY, DebuffRules.Debuff.WEAK, DebuffRules.Debuff.DIRTY);
     }
 
-    // ── 여신의 가호 (완성작은 포만감이 시간으로 줄지 않는다) ─────────────
-
     @Test
     @DisplayName("여신의 가호: 완성작은 포만감 80에서 여러 시간이 지나도 포만감이 그대로다 (파워·응가는 그대로 흐른다)")
     void blessing_adultSatietyDoesNotDecayOverTime() {
-        Tamagotchi p = adult(20, 100);                     // 포만감 80
+        Tamagotchi p = adult(20, 100);
         p.applyTime(T0, PROD);
-        for (long m = 1; m <= 5 * 60; m++) p.applyTime(after(m), PROD); // 스케줄러처럼 1분마다 5시간
+        for (long m = 1; m <= 5 * 60; m++) p.applyTime(after(m), PROD);
         assertThat(p.satiety()).isEqualTo(80);
         assertThat(p.getHunger()).isEqualTo(20);
         assertThat(p.getHungryStartedAt()).isNull();
-        assertThat(p.getStrength()).isEqualTo(100 - 18);   // 파워는 16분마다 1씩 그대로 준다 (300분 → 18)
-        assertThat(p.getPoopCount()).isEqualTo(5);         // 응가도 60분마다 그대로
+        assertThat(p.getStrength()).isEqualTo(100 - 18);
+        assertThat(p.getPoopCount()).isEqualTo(5);
 
-        p.applyTime(after(5 * 60 + 600), PROD);            // 틱이 한참 비었다가 와도 한꺼번에 깎이지 않는다
+        p.applyTime(after(5 * 60 + 600), PROD);
         assertThat(p.getHunger()).isEqualTo(20);
     }
 
@@ -501,12 +493,12 @@ class TamagotchiVitalsTest {
     void blessing_preAdultStillDecaysAndLeaves() {
         for (Tamagotchi p : new Tamagotchi[]{baby(20, 100), child(20, 100)}) {
             p.applyTime(T0, PROD);
-            p.applyTime(after(5 * 60), PROD);              // 300분 → 포만감 37 감소 (8분마다 1)
+            p.applyTime(after(5 * 60), PROD);
             assertThat(p.getHunger()).isEqualTo(57);
             assertThat(p.satiety()).isEqualTo(43);
 
-            p.cleanPoop();                                 // 응가로 떠나지 않게 치워 둔다 (굶주림만 본다)
-            p.applyTime(after(80 * 8), PROD);              // 640분: 포만감 0
+            p.cleanPoop();
+            p.applyTime(after(80 * 8), PROD);
             assertThat(p.getHunger()).isEqualTo(100);
             assertThat(p.getHungryStartedAt()).isEqualTo(after(640));
             p.applyTime(after(640 + 359), PROD);
@@ -521,7 +513,7 @@ class TamagotchiVitalsTest {
     void blessing_startsWhenBecomingAdult() {
         Tamagotchi p = child(20, 100);
         p.applyTime(T0, PROD);
-        p.applyTime(after(80), PROD);                      // 스케치로 80분 → 포만감 10 감소
+        p.applyTime(after(80), PROD);
         assertThat(p.getHunger()).isEqualTo(30);
         assertThat(p.hasGoddessBlessing()).isFalse();
 
@@ -540,10 +532,10 @@ class TamagotchiVitalsTest {
         assertThat(p.spendSatiety(35)).isEqualTo(35);
         assertThat(p.satiety()).isEqualTo(45);
         p.applyTime(after(600), PROD);
-        assertThat(p.satiety()).isEqualTo(45);             // 쓴 만큼만 줄고, 시간으로는 더 줄지 않는다
+        assertThat(p.satiety()).isEqualTo(45);
         assertThat(p.spendSatiety(35)).isEqualTo(35);
         assertThat(p.satiety()).isEqualTo(10);
-        assertThat(p.debuffs()).contains(DebuffRules.Debuff.HUNGRY); // 탑에서 다 쓰면 배고픔 디버프는 걸린다
+        assertThat(p.debuffs()).contains(DebuffRules.Debuff.HUNGRY);
     }
 
     @Test
@@ -593,9 +585,6 @@ class TamagotchiVitalsTest {
         assertThat(p.getPoopCount()).isZero();
     }
 
-    // ── 서버 중단(다운타임) ───────────────────────────────────
-
-    /** 1분 간격으로 minutes 만큼 틱을 반복 */
     private void tickEveryMinute(Tamagotchi p, long fromMin, long toMin) {
         for (long m = fromMin; m <= toMin; m++) p.applyTime(after(m), STRICT);
     }
@@ -609,7 +598,7 @@ class TamagotchiVitalsTest {
         int hunger = p.getHunger();
         int strength = p.getStrength();
 
-        p.applyTime(after(10 + 600), STRICT); // 10시간 중단 후 첫 틱
+        p.applyTime(after(10 + 600), STRICT);
 
         assertThat(p.getHunger()).isEqualTo(hunger);
         assertThat(p.getStrength()).isEqualTo(strength);
@@ -629,7 +618,7 @@ class TamagotchiVitalsTest {
 
         for (long m = resume + 1; m <= resume + 12; m++) p.applyTime(after(m), STRICT);
 
-        assertThat(p.getHunger()).isGreaterThan(hunger); // 12분 → 포만감 2 감소
+        assertThat(p.getHunger()).isGreaterThan(hunger);
     }
 
     @Test
@@ -637,10 +626,10 @@ class TamagotchiVitalsTest {
     void downtime_doesNotKillWithPoop() {
         Tamagotchi p = baby(0, 100);
         p.applyTime(T0, STRICT);
-        tickEveryMinute(p, 1, 7 * 60); // 7시간 동안 정상 틱 → 똥 7개
+        tickEveryMinute(p, 1, 7 * 60);
         assertThat(p.getPoopCount()).isEqualTo(7);
 
-        p.applyTime(after(7 * 60 + 5 * 60), STRICT); // 5시간 중단 후 재시작
+        p.applyTime(after(7 * 60 + 5 * 60), STRICT);
 
         assertThat(p.getPoopCount()).isEqualTo(7);
         assertThat(p.isDead()).isFalse();
@@ -651,20 +640,20 @@ class TamagotchiVitalsTest {
     void downtime_pausesStarvationTimer() {
         Tamagotchi p = baby(99, 100);
         p.applyTime(T0, STRICT);
-        tickEveryMinute(p, 1, 6);              // 6분에 hunger 100 → 굶주림 시작
+        tickEveryMinute(p, 1, 6);
         long awake = 6 + 180;
-        tickEveryMinute(p, 7, awake);          // 굶주린 채 3시간 경과
+        tickEveryMinute(p, 7, awake);
         assertThat(p.isDead()).isFalse();
 
-        long resume = awake + 8 * 60;          // 8시간 중단
+        long resume = awake + 8 * 60;
         p.applyTime(after(resume), STRICT);
-        assertThat(p.isDead()).isFalse();      // 중단 시간은 세지 않으므로 아직 3시간 + α
+        assertThat(p.isDead()).isFalse();
 
         for (long m = resume + 1; m <= resume + 59; m++) p.applyTime(after(m), STRICT);
-        assertThat(p.isDead()).isFalse();      // 합계 4시간 직전
+        assertThat(p.isDead()).isFalse();
 
         for (long m = resume + 60; m <= resume + 62; m++) p.applyTime(after(m), STRICT);
-        assertThat(p.isDead()).isTrue();       // 깨어 있던 시간이 합계 4시간을 넘기면 사망
+        assertThat(p.isDead()).isTrue();
     }
 
     @Test
@@ -710,7 +699,6 @@ class TamagotchiVitalsTest {
         assertThat(exhausted.lifeEnd(T0, PROD).cause()).isEqualTo(Tamagotchi.LeaveCause.EXHAUST);
         Tamagotchi poopy = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(20).strength(80).poopCount(12).lastPoopAt(T0.minusMinutes(30)).build();
         assertThat(poopy.lifeEnd(T0, PROD)).isEqualTo(new Tamagotchi.LifeEnd(Duration.ofMinutes(30), Tamagotchi.LeaveCause.POOP));
-        // 밥도 주고 치운 뒤 그대로 두면 응가가 먼저 찬다: 13시간 (굶주림은 13시간 20분 + 6시간)
         Tamagotchi fresh = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(0).strength(100).lastPoopAt(T0).build();
         assertThat(fresh.lifeEnd(T0, PROD)).isEqualTo(new Tamagotchi.LifeEnd(Duration.ofHours(13), Tamagotchi.LeaveCause.POOP));
     }

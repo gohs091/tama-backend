@@ -34,7 +34,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** 하루 칸(daily_play): 올리기 · 동시에 올리기 · 기간의 합 · 먹이기 세기. 기본 설정(지금 동작)으로 뜬다 */
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(EconomyTestClock.Config.class)
@@ -65,7 +64,7 @@ class DailyPlayServiceTest {
 
     @Test
     void 서버가_뜰_때_점검이_통과하고_점검_줄은_남지_않는다() {
-        assertThat(service.inlineReady()).isTrue();   // ApplicationReadyEvent 에서 이미 점검했다
+        assertThat(service.inlineReady()).isTrue();
         assertThat(service.checkInline()).isTrue();
         assertThat(repository.findAll().stream().filter(d -> d.getUserId() == DailyPlayService.PROBE_USER_ID)).isEmpty();
     }
@@ -114,15 +113,15 @@ class DailyPlayServiceTest {
 
     @Test
     void 기간의_합은_그_날들만_더한다() {
-        clock.setKst("2026-11-30T10:00:00");   // 월요일
+        clock.setKst("2026-11-30T10:00:00");
         service.addHunt(user.getId());
         clock.setKst("2026-12-01T10:00:00");
         service.addHunt(user.getId());
         service.addSpar(user.getId());
-        clock.setKst("2026-12-06T23:59:59");   // 일요일 끝
+        clock.setKst("2026-12-06T23:59:59");
         service.addCares(user.getId(), 2);
         service.awaitWrites();
-        clock.setKst("2026-12-07T00:00:00");   // 다음 주 월요일
+        clock.setKst("2026-12-07T00:00:00");
         service.addHunt(user.getId());
 
         assertThat(service.between(user.getId(), LocalDate.parse("2026-11-30"), LocalDate.parse("2026-12-06")))
@@ -135,7 +134,7 @@ class DailyPlayServiceTest {
     @Test
     void 고기_하나_알약_하나_회복은_먹인_개수만큼_센다() {
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
-                .hunger(70).strength(30).build());   // 포만감 30 · 파워 30
+                .hunger(70).strength(30).build());
         tamagotchiService.feed(user, "feed-" + System.nanoTime());
         service.awaitWrites();
         assertThat(service.today(user.getId()).cares()).isEqualTo(1);
@@ -146,8 +145,8 @@ class DailyPlayServiceTest {
         int before = walletRepository.findByUserId(user.getId()).orElseThrow().getBalance();
         tamagotchiService.recover(user, "recover-" + System.nanoTime());
         service.awaitWrites();
-        int items = (before - walletRepository.findByUserId(user.getId()).orElseThrow().getBalance()) / 5;   // 한 개에 잉크 5
-        assertThat(items).isEqualTo(8);   // 고기 4 · 알약 4
+        int items = (before - walletRepository.findByUserId(user.getId()).orElseThrow().getBalance()) / 5;
+        assertThat(items).isEqualTo(8);
         assertThat(service.today(user.getId()).cares()).isEqualTo(2 + items);
     }
 
@@ -156,7 +155,7 @@ class DailyPlayServiceTest {
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
                 .hunger(70).strength(30).build());
         int balance = walletRepository.findByUserId(user.getId()).orElseThrow().getBalance();
-        if (balance > 0) pointService.usePoint(user, balance, "drain-" + System.nanoTime());   // 잉크가 없다
+        if (balance > 0) pointService.usePoint(user, balance, "drain-" + System.nanoTime());
         assertThatThrownBy(() -> tamagotchiService.feed(user, "feed-" + System.nanoTime())).isInstanceOf(RuntimeException.class);
         service.awaitWrites();
         assertThat(service.today(user.getId()).cares()).isZero();

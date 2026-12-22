@@ -37,15 +37,12 @@ public class ImageGenerationService {
     @Value("${stability.api-key}")
     private String stabilityApiKey;
 
-    // image.provider: stability(기본, 롤백용) | openai
     @Value("${image.provider:stability}")
     private String provider;
 
-    // 손그림이 무엇인지 분석 (없거나 실패하면 일반 프롬프트로 진행)
     @Autowired(required = false)
     private DoodleSubjectService doodleSubjectService;
 
-    // 처음 그린 그림의 분석 결과 저장소 (없으면 진화 때마다 분석)
     @Autowired(required = false)
     private DoodleOriginService doodleOriginService;
     @Autowired(required = false)
@@ -53,12 +50,10 @@ public class ImageGenerationService {
     @Autowired(required = false)
     private com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository tamagotchiRepository;
 
-    // 만든 그림을 바로 S3에 올려 둔다 (S3가 꺼져 있으면 아무것도 하지 않는다)
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private com.tamagochi.tamagochi.service.storage.PetImageService petImageService;
 
-    /** 만든 그림을 S3에 올리고, 그림이 바라보는 쪽을 분석해 끄적이에 적어 둔다. 분석한 방향을 돌려준다 (모르면 null) */
     private String keepImage(String tossUserId, String stage, byte[] image) {
         if (petImageService != null && stage != null) petImageService.saveGenerated(tossUserId, stage.toLowerCase(), image);
         String facing = detectFacing(image);
@@ -66,11 +61,9 @@ public class ImageGenerationService {
         return facing;
     }
 
-    // 완성작은 그리기 전에 콘셉트 하나로 디자인한다 (없거나 실패하면 기존 프롬프트)
     @Autowired(required = false)
     private EvolutionDesignService evolutionDesignService;
 
-    // image.prompt-version: v3(기본, 칸으로 나눈 프롬프트) | v2(이전 프롬프트, 롤백용)
     @Value("${image.prompt-version:v3}")
     private String promptVersion = "v3";
 
@@ -83,34 +76,27 @@ public class ImageGenerationService {
     @Value("${openai.image-quality:medium}")
     private String openAiImageQuality;
 
-    // 잉크 진화 시안 (LandCatalog.INK_STYLE_*). v5면 낙서 측면·스케치 아기 체형·완성작 디자인 후보 방식을 쓴다
-    // true면 낙서를 단색 배경으로 받아 배경색만 지운다. false면 모델에게 투명 배경을 직접 받는 예전 방식
     @Value("${image.key-background:true}")
     private boolean keyBackground = false;
 
-    // 맨 바깥 테두리를 한 칸으로 고른다 (OuterOutline). 기본은 끔: 2026-12-07 에 켰다가, 실제 홈 배경에 세워 견줘 본 주인이 같은 날 "지금 그대로 가자 · 테두리 한 칸도 끄자".
-    // 끄면 그림 모델이 그린 굵기 그대로다 (그림마다 한 칸 또는 두 칸)
     @Value("${image.outline-one-cell:false}")
     private boolean outlineOneCell = false;
 
     @Value("${image.ink-style:v0}")
     private String inkStyle = LandCatalog.INK_STYLE_V0;
 
-    // v5 스케치·완성작을 그리는 모델과 품질 (낙서 단계는 openai.image-model 그대로)
     @Value("${image.v5-model:gpt-image-2.6-sunburst}")
     private String v5Model = "gpt-image-2.6-sunburst";
 
     @Value("${image.v5-quality:low}")
     private String v5Quality = "low";
 
-    // 자는 모습을 PixelLab으로 만든다 (키가 없으면 쓰지 않는다)
     @Autowired(required = false)
     private PixelLabSleepService pixelLabSleepService;
 
     @Autowired(required = false)
     private FinalDesignService finalDesignService;
 
-    // v6 스케치: 무엇으로 자랐는지 한 줄을 쓰는 글 모델 (없거나 실패하면 기본 한 줄로 그린다)
     @Autowired(required = false)
     private SketchDesignService sketchDesignService;
 
@@ -125,9 +111,6 @@ public class ImageGenerationService {
     private static final String STABILITY_URL = "https://api.stability.ai";
     private static final String SKETCH_ENDPOINT = "/v2beta/stable-image/control/sketch";
     private static final String REMOVE_BG_ENDPOINT = "/v2beta/stable-image/edit/remove-background";
-
-    // ── Prompt v2: 픽셀 아트 / 다마고치 스타일 ────────────────────────────────
-    // 롤백: ImageGenerationService_prompt_v1_backup.md 참고
 
     private static final String NEGATIVE_PROMPT =
             "multiple characters, two characters, three characters, group, friends, companions, " +
@@ -157,15 +140,12 @@ public class ImageGenerationService {
         jobStore.put(jobId, result);
     }
 
-    // 작업이 실패로 끝났을 때 한 번 할 일 (잡아 둔 생성 한도를 돌려준다). 성공하면 하지 않고 지운다
     private final ConcurrentHashMap<String, Runnable> failureHooks = new ConcurrentHashMap<>();
 
-    /** 이 작업이 실패로 끝나면 hook을 한 번 부른다. 성공하면 부르지 않는다 */
     public void onFailure(String jobId, Runnable hook) {
         if (jobId != null && hook != null) failureHooks.put(jobId, hook);
     }
 
-    /** 작업 결과(성공·실패)를 남긴다. 실패면 onFailure로 등록해 둔 일을 한다 */
     private void finish(String jobId, ImageJobResult result) {
         jobStore.put(jobId, result);
         Runnable hook = failureHooks.remove(jobId);
@@ -177,7 +157,6 @@ public class ImageGenerationService {
         }
     }
 
-    /** 작업을 넘기지도 못했을 때(대기 줄이 꽉 참 등): 실패로 남기고 등록해 둔 일을 한다 */
     public void failJob(String jobId, String error) {
         finish(jobId, ImageJobResult.failed(error));
     }
@@ -186,20 +165,15 @@ public class ImageGenerationService {
         return jobStore.getOrDefault(jobId, ImageJobResult.failed("Job not found"));
     }
 
-    // ----------------------------------------------------------------
-    // 낙서(baby) 생성: 손그림 base64 → Stability AI sketch control
-    // ----------------------------------------------------------------
     public void generateAsync(String jobId, String imageBase64, String faction) {
         generateAsync(jobId, imageBase64, faction, null);
     }
 
-    // variationSeed: 그림과 팩션이 합쳐지는 방식(FusionMode)을 정한다. 같은 시드는 같은 방식
     @Async("imageExecutor")
     public void generateAsync(String jobId, String imageBase64, String faction, Long variationSeed) {
         generateAsync(jobId, imageBase64, faction, variationSeed, null);
     }
 
-    // tossUserId: 그림 분석 결과를 저장해 두었다가 스케치·완성작 진화에서 다시 쓴다 (없으면 저장하지 않는다)
     @Async("imageExecutor")
     public void generateAsync(String jobId, String imageBase64, String faction, Long variationSeed, String tossUserId) {
         jobStore.put(jobId, ImageJobResult.pending());
@@ -223,10 +197,6 @@ public class ImageGenerationService {
         }
     }
 
-    // ----------------------------------------------------------------
-    // 스케치/완성작 생성: S3 URL 또는 base64 → Stability AI sketch control
-    // stage: baby | child(스케치) | adult(완성작)
-    // ----------------------------------------------------------------
     public void generateEvolvedAsync(String jobId, String imageUrl, String imageBase64,
                                      String faction, String stage) {
         generateEvolvedAsync(jobId, imageUrl, imageBase64, faction, stage, null);
@@ -237,15 +207,12 @@ public class ImageGenerationService {
         generateEvolvedAsync(jobId, imageUrl, imageBase64, faction, stage, referenceBase64, null);
     }
 
-    // referenceBase64: 성장 전 단계의 캐릭터 이미지 (있으면 같은 캐릭터로 진화, OpenAI 경로에서만 사용)
-    // absorbedInk: 끄적랜드에서 고른 대표 잉크 문장 (서버 고정 문구, 없으면 null)
     @Async("imageExecutor")
     public void generateEvolvedAsync(String jobId, String imageUrl, String imageBase64,
                                      String faction, String stage, String referenceBase64, String absorbedInk) {
         generateEvolvedAsync(jobId, imageUrl, imageBase64, faction, stage, referenceBase64, absorbedInk, null);
     }
 
-    // tossUserId: 처음 그린 그림의 분석 결과를 불러온다 (없으면 그때 한 번 분석해 저장)
     @Async("imageExecutor")
     public void generateEvolvedAsync(String jobId, String imageUrl, String imageBase64,
                                      String faction, String stage, String referenceBase64, String absorbedInk,
@@ -262,7 +229,6 @@ public class ImageGenerationService {
                 return;
             }
 
-            // 진화 단계별 control_strength: 픽셀 아트는 스케치 실루엣을 높게 따를수록 연속성 유지
             String controlStrength = switch (stage) {
                 case "child" -> "0.75";
                 case "adult" -> "0.80";
@@ -291,20 +257,10 @@ public class ImageGenerationService {
         }
     }
 
-    // ----------------------------------------------------------------
-    // 프로바이더 분기: 최종 투명 PNG 바이트 반환
-    // openai    : 편집형 모델이 낙서를 캐릭터로 재해석, 투명 배경 직접 출력 (배경 제거 호출 없음)
-    // stability : sketch control + remove-background (롤백용)
-    // ----------------------------------------------------------------
-    /** 생성된 이미지와, 그 과정에서 분석한 손그림의 정체(한글, 없으면 null). solid: 몸 안 투명 틈은 진짜 배경이라 앱이 메우지 않는다 */
     private record Generated(byte[] bytes, String species, boolean solid) {
         Generated(byte[] bytes, String species) { this(bytes, species, false); }
     }
 
-    /**
-     * 앱에 돌려주고 S3에 남길 그림. 몸 안 틈이 진짜 배경인 그림(solid)이 아니면 남은 투명 구멍을 흰색으로 채운다.
-     * 전에는 앱이 받은 뒤에 채웠는데, 그러면 S3에는 구멍 난 그림이 남아 서버 그림을 받아 쓰는 폰에서 배경이 비쳤다
-     */
     private static byte[] solidBytes(Generated generated) {
         return generated.solid() ? generated.bytes() : SpriteHoles.fillWhite(generated.bytes());
     }
@@ -317,7 +273,6 @@ public class ImageGenerationService {
             if (!"v2".equalsIgnoreCase(promptVersion)) {
                 return generateV3(imageBytes, mimeType, referenceBytes, referenceMime, faction, stage, absorbedInk, tossUserId);
             }
-            // v2(롤백용): 이전 프롬프트
             DoodleSubject subject = referenceBytes == null ? describeDoodle(imageBytes, mimeType) : null;
             FusionMode mode = FusionMode.SELF;
             if (subject != null && !subject.isAbstract()) {
@@ -333,7 +288,6 @@ public class ImageGenerationService {
         return new Generated(removeBackground(bytes), null);
     }
 
-    // v3: 낙서는 그림 그대로 살리고(합체 없음), 진화는 처음 그림의 정체를 이어서 쓴다
     private Generated generateV3(byte[] imageBytes, String mimeType, byte[] referenceBytes, String referenceMime,
                                  String faction, String stage, String absorbedInk, String tossUserId) {
         boolean evolving = referenceBytes != null;
@@ -342,12 +296,10 @@ public class ImageGenerationService {
         String prompt;
         boolean v5 = LandCatalog.isV5(inkStyle);
         if (evolving && LandCatalog.isV6(inkStyle) && "child".equals(stage)) {
-            // v6 스케치: 아기 그림에 덧붙이지 않고, 한 줄 설명(무엇으로 자랐는지)으로 새로 그린다
             subject = originFor(tossUserId, imageBytes, mimeType);
             return new Generated(sketchV6(imageBytes, mimeType, referenceBytes, faction, subject, tossUserId), null, true);
         }
         if (evolving && v5 && "child".equals(stage)) {
-            // v5 스케치: 아기 체형 + 측면, sunburst로 그린다 (64칸 다시 찍기는 binarizeAlpha 안에서 모든 그림에 한다)
             subject = originFor(tossUserId, imageBytes, mimeType);
             prompt = ImagePromptV3.sketchV5(subject, absorbedInk);
             byte[] image = binarizeAlpha(callOpenAiEdit(imageBytes, mimeType, referenceBytes, referenceMime, prompt, v5Model, v5Quality));
@@ -367,7 +319,6 @@ public class ImageGenerationService {
                         byte[] image = binarizeAlpha(callOpenAiEdit(imageBytes, mimeType, referenceBytes, referenceMime, designed));
                         if (image != null && image.length > 0) return new Generated(image, null);
                     } catch (Exception e) {
-                        // 안전 필터 거절 등: 거절된 요청은 과금되지 않으므로 기존 프롬프트로 한 번 그린다
                         log.warn("디자인 완성작 생성 실패, 기존 프롬프트로 다시 그림: {}", e.getMessage());
                     }
                 }
@@ -382,31 +333,25 @@ public class ImageGenerationService {
                         byte[] image = babyV6(imageBytes, mimeType, subject, colors);
                         if (image != null && image.length > 0) return new Generated(image, subject.species());
                     } catch (Exception e) {
-                        // 안전 필터 거절 등: 부화가 막히지 않게 예전 방식으로 한 번 그린다
                         log.warn("v6 낙서 생성 실패, 예전 방식으로 다시 그림: {}", e.getMessage());
                     }
                 }
                 prompt = v5 ? ImagePromptV3.babyV5(subject, colors) : ImagePromptV3.baby(subject, colors);
             } else {
-                // 무엇인지 모르는 그림은 이전과 같은 일반 프롬프트로 만든다.
-                // 이전 끄적이의 정체가 남아 있으면 지운다 (유저마다 한 줄이라, 남겨 두면 새 끄적이의 진화가 이전 끄적이의 정체로 그려진다)
                 if (doodleOriginService != null) doodleOriginService.forget(tossUserId);
                 prompt = buildOpenAiPrompt(faction, stage, false, subject, FusionMode.SELF);
             }
         }
-        // 낙서: 투명 배경을 달라고 하지 않고 단색 배경으로 받아 그 색만 지운다 (몸 안에 투명이 생길 수 없다)
         ChromaKey.Key key = !evolving && keyBackground ? ChromaKey.pick(imageBytes, colors) : null;
         if (key != null) {
             byte[] keyed = keyedEdit(imageBytes, mimeType, ChromaKey.prompt(prompt, key));
             if (keyed != null) return new Generated(binarizeAlpha(keyed), subject == null ? null : subject.species(), true);
-            // 배경이 단색이 아니었거나, 배경색을 지웠더니 몸까지 지워졌다
             log.warn("단색 배경({})으로 받지 못해 투명 배경으로 다시 그림", key);
         }
         byte[] image = binarizeAlpha(callOpenAiEdit(imageBytes, mimeType, referenceBytes, referenceMime, prompt));
         return new Generated(image, evolving || subject == null ? null : subject.species());
     }
 
-    /** 단색 배경으로 그리게 한 뒤 배경색을 지운 그림. 모델이 배경을 단색으로 칠하지 않았으면 null */
     private byte[] keyedEdit(byte[] sketchBytes, String sketchMime, String prompt) {
         MultipartBodyBuilder builder = new MultipartBodyBuilder();
         addImagePart(builder, "image", sketchBytes, sketchMime, sketchMime.contains("png") ? "sketch.png" : "sketch.jpg");
@@ -414,8 +359,6 @@ public class ImageGenerationService {
         return raw == null ? null : ChromaKey.cut(raw);
     }
 
-    /** 저장된 그림 분석을 읽고, 없으면(저장 기능 이전에 만든 유저) 지금 한 번 분석해 저장한다 */
-    /** 이번 단계의 친구 배틀 전적 등급 (진화 그림에 반영). 찾지 못하면 0 */
     private int championTier(String tossUserId) {
         if (tossUserId == null || userRepository == null || tamagotchiRepository == null) return 0;
         try {
@@ -429,16 +372,10 @@ public class ImageGenerationService {
         }
     }
 
-    /**
-     * v6 스케치. 그림은 세 장을 넣는다: 화풍 참고 두 장(잘 다듬어진 샘플), 지금 모습(아기).
-     * 지금 모습은 밝은 바탕에 올려 넣는다: 투명 배경 그대로 넣으면 어두운 테두리를 배경으로 읽어 테두리가 빠진다.
-     * 글 모델이 실패하면 기본 한 줄로 그대로 그린다 (진화가 막히지 않게).
-     */
     private byte[] sketchV6(byte[] doodle, String doodleMime, byte[] current, String faction, DoodleSubject subject, String tossUserId) {
         return sketchV6(sketchSource(doodle, doodleMime, current, faction, subject, tossUserId), tossUserId, null);
     }
 
-    /** designIndex: 사용자가 고른 후보 번호. 없으면 서버가 지난번과 다른 후보를 고른다 */
     private byte[] sketchV6(SketchDesignService.Source source, String tossUserId, Integer designIndex) {
         String line = sketchDesignService == null ? null
                 : sketchDesignService.pick(designOwner(tossUserId), source, designIndex)
@@ -454,12 +391,10 @@ public class ImageGenerationService {
         return new SketchDesignService.Source(flat != null ? flat : current, doodle, doodleMime, subject, faction, inkTheme(tossUserId));
     }
 
-    /** v6 스케치를 쓰는가: 그리기 전에 후보 3개를 보여 주고 고르게 한다 */
     public boolean sketchDesignEnabled() {
         return LandCatalog.isV6(inkStyle) && sketchDesignService != null && "openai".equalsIgnoreCase(provider);
     }
 
-    /** 스케치 후보 3개(한글 한 줄). v6이 아니거나 실패하면 빈 목록 */
     public java.util.List<SketchDesignService.Choice> sketchChoices(String tossUserId, String doodleBase64, String babyBase64, String faction, boolean refresh) {
         if (!sketchDesignEnabled()) return java.util.List.of();
         byte[] doodle = decodeBase64Image(doodleBase64);
@@ -469,7 +404,6 @@ public class ImageGenerationService {
                 sketchSource(doodle, doodleMime, decodeBase64Image(babyBase64), faction, subject, tossUserId), refresh);
     }
 
-    /** v6 스케치 그리기: 고른 후보(designIndex)를 그린다. 후보가 아직 없으면 지금 만든다 (예전 앱, 구간 끝 자동 진화) */
     @Async("imageExecutor")
     public void generateSketchAsync(String jobId, String tossUserId, String doodleBase64, String babyBase64, String faction, Integer designIndex) {
         jobStore.put(jobId, ImageJobResult.pending());
@@ -491,10 +425,6 @@ public class ImageGenerationService {
         }
     }
 
-    /**
-     * v6 낙서 (생물 낙서). 그림은 세 장을 넣는다: 화풍 참고 두 장(잘 다듬어진 낙서 단계 샘플), 유저가 그린 낙서.
-     * 스케치·완성작과 같은 모델(image.v5-model)로 그린다: mini는 색칠한 낙서의 붓 자국을 무늬로 베끼고 얼굴을 뭉갰다.
-     */
     private byte[] babyV6(byte[] doodle, String doodleMime, DoodleSubject subject, String colors) {
         log.info("v6 낙서 - subject: {}, 한 줄: {}", subject.subject(), subject.look());
         MultipartBodyBuilder builder = new MultipartBodyBuilder();
@@ -506,12 +436,10 @@ public class ImageGenerationService {
 
     private static final Map<String, byte[]> STYLE_REFS = new ConcurrentHashMap<>();
 
-    /** v6 스케치의 화풍 참고 그림 (resources/sketch-style/ref1.png, ref2.png). 처음 쓸 때 한 번 읽는다 */
     static byte[] sketchStyle(int n) {
         return styleRef("sketch-style", n);
     }
 
-    /** 화풍 참고 그림 (resources/{dir}/ref{n}.png). 처음 쓸 때 한 번 읽는다 */
     static byte[] styleRef(String dir, int n) {
         return STYLE_REFS.computeIfAbsent(dir + "/ref" + n + ".png", path -> {
             try (var in = ImageGenerationService.class.getResourceAsStream("/" + path)) {
@@ -537,14 +465,10 @@ public class ImageGenerationService {
         if (doodleOriginService != null) doodleOriginService.save(tossUserId, subject);
     }
 
-    // ----------------------------------------------------------------
-    // v5 완성작: 디자인 후보(Redis)에서 고른 하나를 글로만 그린다. 후보가 없으면 지금 만들고 무작위로 하나 고른다
-    // ----------------------------------------------------------------
     public boolean finalDesignEnabled() {
         return LandCatalog.isV5(inkStyle) && finalDesignService != null && "openai".equalsIgnoreCase(provider);
     }
 
-    /** 완성작 후보 3개 (한글 이름·한 줄·몸 종류). v5가 아니거나 실패하면 빈 목록 */
     public java.util.List<FinalDesignService.Choice> finalChoices(String tossUserId, String doodleBase64, String sketchBase64, boolean refresh) {
         if (!finalDesignEnabled()) return java.util.List.of();
         byte[] doodle = decodeBase64Image(doodleBase64);
@@ -554,11 +478,6 @@ public class ImageGenerationService {
                 subject == null ? null : subject.subject(), inkTheme(tossUserId), refresh);
     }
 
-    /**
-     * 후보 저장 키: 유저 + 지금 끄적이의 공개 ID. 끄적이를 새로 키우면 이전 끄적이의 후보가 다시 나오지 않는다.
-     * 행 번호(id)로 묶으면 안 된다: 다시 그리거나 죽은 뒤 새 알로 시작해도 같은 행을 다시 쓰기 때문에,
-     * 호랑이였던 이전 끄적이의 후보 세 개가 새로 그린 토끼에게 그대로 나왔다 (2026-11-23). 공개 ID는 그때마다 새로 받는다.
-     */
     private String designOwner(String tossUserId) {
         if (userRepository == null || tamagotchiRepository == null || tossUserId == null) return tossUserId;
         try {
@@ -586,7 +505,6 @@ public class ImageGenerationService {
         try {
             var design = finalDesignService.pick(designOwner(tossUserId), designIndex).orElse(null);
             if (design == null) {
-                // 앱이 후보를 먼저 받지 않았으면 지금 만든다 (예전 앱, 구간 끝 자동 진화 등)
                 if (finalChoices(tossUserId, doodleBase64, sketchBase64, false).isEmpty()) {
                     finish(jobId, ImageJobResult.failed("완성작 디자인 실패"));
                     return;
@@ -607,7 +525,6 @@ public class ImageGenerationService {
         }
     }
 
-    /** OpenAI images/generations: 그림 입력 없이 글로만 그린다 (v5 완성작) */
     private byte[] callOpenAiGenerate(String prompt, String model, String quality) {
         Map<String, Object> body = Map.of("model", model, "prompt", prompt, "size", "1024x1024", "quality", quality,
                 "background", "transparent", "output_format", "png");
@@ -628,10 +545,6 @@ public class ImageGenerationService {
         }
     }
 
-    // ----------------------------------------------------------------
-    // 자는 모습: 지금 단계의 캐릭터 이미지를 엎드려 자는 같은 캐릭터로 다시 그린다
-    // 실패하면 onFail 을 부른다 (결제한 잉크를 돌려주는 데 쓴다)
-    // ----------------------------------------------------------------
     @Async("imageExecutor")
     public void generateSleepAsync(String jobId, String imageBase64, String faction, String tossUserId,
                                    com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stage, Runnable onFail) {
@@ -639,26 +552,15 @@ public class ImageGenerationService {
         try {
             String mimeType = extractMimeType(imageBase64);
             byte[] spriteBytes = decodeBase64Image(imageBase64);
-            // v5 완성작은 처음 낙서와 다른 존재로 다시 태어난 모습이다. 낙서의 키워드(부위·특징)를 함께 주면 모델이 그림보다 키워드를 따라
-            // 낙서 모습으로 되돌려 그린다 (2026-11-12 확인: 완성작 3마리 모두 그랬고, 키워드를 빼자 3마리 모두 완성작 그대로 그렸다).
-            // 그릴 모델도 완성작을 그린 모델로 맞춘다: 도트 굵기와 세부(갈기·관·무늬)가 깨어 있는 모습과 같아진다.
-            // 스케치도 같다 (2026-11-23): 후보를 골라 새로 그린 스케치(분홍 토끼 → 호랑이)의 자는 모습이 낙서 키워드를 따라 분홍 토끼로 나왔다.
-            // 스케치는 자세만 낙서 단계처럼 엎드린 자세 그대로 둔다.
             boolean reborn = rebornFinal(stage);
             boolean redrawn = reborn || redrawnSketch(stage);
             DoodleSubject subject = redrawn ? null : originFor(tossUserId, spriteBytes, mimeType);
             String model = redrawn ? v5Model : openAiImageModel, quality = redrawn ? v5Quality : openAiImageQuality;
-            // 진영 색은 넣지 않는다: 자는 모습은 지금 모습의 색 그대로여야 한다
-            // 완성작은 앉아서 조는 자세로: 엎드리면 얼굴이 작아지고 사람형은 형태가 뭉개진다
             String prompt = ImagePromptV3.sleep(subject == null || subject.isAbstract() ? null : subject, reborn);
-            // 낙서·스케치는 PixelLab이 넣은 그림을 그대로 움직여 만든다: 색·무늬·팔다리가 남는다 (그림 모델은 색이 틀어지고 무늬가 빠졌다).
-            // 완성작은 앉아서 조는 자세로 정했고 PixelLab으로는 아직 뽑아 보지 않아, 지금처럼 그림 모델로 그린다.
-            // 만들지 못했으면(키 없음·실패·제때 오지 않음) 아래에서 그림 모델로 그린다.
             byte[] moved = !reborn && pixelLabSleepService != null && pixelLabSleepService.enabled() ? pixelLabSleepService.sleep(spriteBytes) : null;
             Generated drawn = moved != null ? new Generated(moved, null, true) : drawSleep(spriteBytes, mimeType, prompt, model, quality);
             byte[] image = drawn.bytes();
             if (moved == null && image != null && image.length > 0 && SpriteOutline.lost(spriteBytes, image)) {
-                // 그래도 테두리가 빠졌으면 한 번만 다시 그린다 (자는 모습은 단계마다 한 번만 만들 수 있어 그대로 내보내면 고칠 길이 없다)
                 log.warn("Sleep image lost its outline, drawing once more - job: {}", jobId);
                 Generated again = drawSleep(spriteBytes, mimeType, prompt, model, quality);
                 if (again.bytes() != null && again.bytes().length > 0 && !SpriteOutline.lost(spriteBytes, again.bytes())) {
@@ -680,13 +582,6 @@ public class ImageGenerationService {
         }
     }
 
-    /**
-     * 자는 모습 한 장. 낙서 단계 그림처럼 단색 배경으로 받아 그 색만 지운다:
-     * 투명 배경을 직접 달라고 하면 어디를 비울지를 모델이 정해서, 어두운 테두리와 밝은 얼굴을 배경처럼 비워 버리는 일이 있었다
-     * (2026-11-23 진한 회색 몸에 밝은 얼굴인 토끼: 얼굴 쪽 테두리가 사라졌는데, 몸이 어두워 테두리 검사도 통과했다).
-     * 단색 배경으로 받지 못했으면(모델이 지시를 어김, 배경색과 몸 색이 겹쳐 몸까지 지워짐) 예전처럼 투명 배경으로 받는다.
-     * solid: 단색 배경으로 받은 그림은 몸 안 틈이 진짜 배경이다 (앱이 흰색으로 메우지 않는다)
-     */
     private Generated drawSleep(byte[] sprite, String mimeType, String prompt, String model, String quality) {
         if (keyBackground) {
             try {
@@ -704,27 +599,20 @@ public class ImageGenerationService {
                 log.warn("자는 모습 단색 배경 그리기 실패, 투명 배경으로 다시 그림: {}", e.getMessage());
             }
         }
-        // 투명 배경 그대로 보내면 모델이 어두운 테두리를 배경으로 여겨 지운다 → 옅은 단색 배경을 깔아 보낸다
         byte[] flat = SpriteBackdrop.flatten(sprite);
         byte[] input = flat != null ? flat : sprite;
         String inputMime = flat != null ? "image/png" : mimeType;
         return new Generated(binarizeAlpha(callOpenAiEdit(input, inputMime, null, null, prompt, model, quality)), null);
     }
 
-    /** v5 모델로 그린 스케치인가 (v5·v6 방식). 자는 모습을 그릴 때 낙서 키워드를 빼고 스케치를 그린 모델을 쓴다. 자세는 엎드린 자세 그대로 */
     boolean redrawnSketch(com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stage) {
         return stage == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.CHILD && LandCatalog.isV5(inkStyle);
     }
 
-    /** 낙서와 다른 존재로 다시 태어난 완성작인가 (v5 방식의 완성작). 자는 모습을 그릴 때 낙서 키워드를 빼고 완성작을 그린 모델을 쓴다 */
     boolean rebornFinal(com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage stage) {
         return stage == com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.ADULT && LandCatalog.isV5(inkStyle);
     }
 
-    // ----------------------------------------------------------------
-    // OpenAI images/edits 호출 (gpt-image 계열)
-    // 이미지 순서: 참조(성장 전 캐릭터)가 있으면 1번, 원본 낙서는 그 다음
-    // ----------------------------------------------------------------
     private byte[] callOpenAiEdit(byte[] sketchBytes, String sketchMime, byte[] referenceBytes, String referenceMime,
                                   String prompt) {
         return callOpenAiEdit(sketchBytes, sketchMime, referenceBytes, referenceMime, prompt, openAiImageModel, openAiImageQuality);
@@ -741,7 +629,6 @@ public class ImageGenerationService {
         return postOpenAiEdit(builder, prompt, model, quality);
     }
 
-    /** PNG 여러 장을 주어진 순서대로(image 1, 2, 3 ...) 넣는 images/edits 호출 */
     private byte[] callOpenAiEditImages(java.util.List<byte[]> pngs, String prompt, String model, String quality) {
         MultipartBodyBuilder builder = new MultipartBodyBuilder();
         for (int i = 0; i < pngs.size(); i++) {
@@ -780,11 +667,6 @@ public class ImageGenerationService {
         }
     }
 
-    /**
-     * 픽셀 아트용 알파 정리: 알파 128 미만은 투명, 이상은 불투명으로 나누고, 몸 안쪽의 투명 구멍은 채운다.
-     * 모델이 지시를 어기고 그리는 흐린 그림자/번짐과 반투명 가장자리를 없애고, 배경이 비쳐 색이 달라 보이는 것을 막는다.
-     * 실패하면 원본을 그대로 반환.
-     */
     byte[] binarizeAlpha(byte[] png) {
         if (png == null || png.length == 0) return png;
         byte[] cleaned = SpriteAlpha.clean(png);
@@ -792,7 +674,6 @@ public class ImageGenerationService {
             log.warn("알파 정리 실패, 원본 사용");
             return png;
         }
-        // 도트 크기가 그림마다 달라 같은 격자로 다시 찍는다
         byte[] snapped = PixelSnap.snap(cleaned, outlineOneCell);
         if (snapped == null) {
             log.warn("격자 맞추기 실패, 알파만 정리한 그림 사용");
@@ -807,18 +688,12 @@ public class ImageGenerationService {
                 .header("Content-Type", mime);
     }
 
-    /** 만들어진 그림이 바라보는 쪽(left | right | front). 분석이 없거나 실패하면 null — 앱은 방향 없이(뒤집지 않고) 보여준다 */
     private String detectFacing(byte[] png) {
         return doodleSubjectService == null ? null : doodleSubjectService.facing(png).orElse(null);
     }
 
-    /** 나만의 끄적이: 그린 사람이 알려 준 이름. own* 가 그리는 동안만(그 스레드에서만) 들어 있다 */
     private final ThreadLocal<String> ownHint = new ThreadLocal<>();
 
-    /**
-     * 이미 태어난 끄적이의 밑그림을 다시 읽는다 (진화 · 잉크 모습 · 저장해 둔 정체가 없을 때).
-     * 부적절한 그림은 처음 만들 때(describeDoodle) 막는다. 여기서는 막지 않는다: 값을 받고 단계가 오른 뒤라, 막으면 그림 없는 끄적이가 남는다 (2026-12-16)
-     */
     private DoodleSubject describeGrownDoodle(byte[] imageBytes, String mimeType) {
         try {
             return describeDoodle(imageBytes, mimeType);
@@ -828,22 +703,15 @@ public class ImageGenerationService {
         }
     }
 
-    /** 밑그림을 읽는다. 부적절한 그림이면 PhotoRejectedException (처음 만들 때 · 결제 전 읽기에서 막는다) */
     private DoodleSubject describeDoodle(byte[] imageBytes, String mimeType) {
         if (doodleSubjectService == null) return null;
-        String hint = ownHint.get();   // 나만의 끄적이를 그리는 중일 때만 있다. 평소에는 지금까지와 같은 호출이다
+        String hint = ownHint.get();
         DoodleSubject subject = (hint == null ? doodleSubjectService.describe(imageBytes, mimeType) : doodleSubjectService.describe(imageBytes, mimeType, hint)).orElse(null);
         log.info("손그림 분석 - subject: {}, kind: {}", subject == null ? "(분석 실패)" : subject.subject(),
                 subject == null ? "-" : subject.kind());
         return subject;
     }
 
-    // ----------------------------------------------------------------
-    // OpenAI용 프롬프트
-    // - 스타일 지시를 맨 앞에: 뒤에 두면 대상 설명에 밀려 매끈한 벡터 그림이 나온다
-    // - 낙서가 무엇인지(subject)를 알면 그 대상 자체를 캐릭터로 만들게 한다 (칼 → 칼 캐릭터)
-    // - 참조 이미지(성장 전 모습)가 있으면 같은 캐릭터가 성장한 모습으로 그린다
-    // ----------------------------------------------------------------
     static final String PIXEL_STYLE =
             "Create a 16-bit PIXEL ART sprite, like a retro handheld tamagotchi / Game Boy Advance game: " +
             "the image must be made of clearly visible chunky square pixels with hard stair-stepped edges, " +
@@ -943,9 +811,6 @@ public class ImageGenerationService {
                 "Do not draw blueprints, diagrams or text, and do not invent an unrelated creature. " + tail;
     }
 
-    // ----------------------------------------------------------------
-    // Stability AI sketch endpoint 공통 호출
-    // ----------------------------------------------------------------
     private byte[] callStabilitySketch(byte[] imageBytes, String mimeType, String prompt, String controlStrength) {
         String ext = mimeType.contains("png") ? "sketch.png" : "sketch.jpg";
         MultipartBodyBuilder builder = new MultipartBodyBuilder();
@@ -968,9 +833,6 @@ public class ImageGenerationService {
                 .block();
     }
 
-    // ----------------------------------------------------------------
-    // 팩션 × 단계 프롬프트 (v2 — 픽셀 아트 / 다마고치 스타일)
-    // ----------------------------------------------------------------
     private String buildFactionPrompt(String faction, String stage) {
         String factionColors = getFactionPixelColors(faction);
         String stageModifier = switch (stage) {
@@ -989,15 +851,10 @@ public class ImageGenerationService {
                 stageModifier;
     }
 
-    // ----------------------------------------------------------------
-    // 팩션 테마 (디지몬 소속 필드 컨셉): 단계가 오를수록 테마 반영이 커진다 (낙서 20% → 스케치 50% → 완성작 80%)
-    // 테마는 사용자의 그림을 대체하지 않고 장식·질감·소품으로 입힌다
-    // ----------------------------------------------------------------
     String buildThemeText(String faction, String stage) {
         return buildThemeText(faction, stage, false);
     }
 
-    // fused: 그림과 팩션 생물이 따로 존재하는 합체 방식(HELD/FEATURE/MOUNT)의 낙서 — 처음부터 팩션 생물이 등장한다
     String buildThemeText(String faction, String stage, boolean fused) {
         String motifs = getFactionThemeMotifs(faction);
         if (fused && !"child".equals(stage) && !"adult".equals(stage)) {
@@ -1064,9 +921,6 @@ public class ImageGenerationService {
         };
     }
 
-    // ----------------------------------------------------------------
-    // 유틸
-    // ----------------------------------------------------------------
     private byte[] decodeBase64Image(String base64) {
         String clean = base64.contains(",") ? base64.substring(base64.indexOf(',') + 1) : base64;
         return Base64.getDecoder().decode(clean);
@@ -1075,7 +929,7 @@ public class ImageGenerationService {
     private String extractMimeType(String base64) {
         if (base64.startsWith("data:")) {
             int semi = base64.indexOf(';');
-            if (semi > 5) return base64.substring(5, semi); // "data:" = 5 chars
+            if (semi > 5) return base64.substring(5, semi);
         }
         return "image/jpeg";
     }
@@ -1090,10 +944,6 @@ public class ImageGenerationService {
         return response.body();
     }
 
-    // ----------------------------------------------------------------
-    // Stability AI remove-background 호출
-    // 색상 기반 휴리스틱 없이 AI 세그멘테이션으로 배경 제거 → 투명 PNG 반환
-    // ----------------------------------------------------------------
     private byte[] removeBackground(byte[] imageBytes) {
         try {
             MultipartBodyBuilder builder = new MultipartBodyBuilder();
@@ -1123,26 +973,17 @@ public class ImageGenerationService {
         }
     }
 
-    // ----------------------------------------------------------------
-    // 나만의 끄적이 (owndoodle.ImageOwnDoodlePainter): 지금 키우는 끄적이와 상관없이 그림만 만들어 돌려준다.
-    // 저장 · 값 받기 · 다시 그리기는 부른 쪽이 맡는다. 디자인 후보는 저장하지 않고 서버가 하나를 고른다 (고르는 것은 잉크로만: 2026-12-06 주인)
-    // ----------------------------------------------------------------
-
-    /** 그릴 수 있나: OpenAI 키가 있고, 스케치(v6) · 완성작(v5) 디자인을 쓸 수 있다 */
     public boolean ownDoodleReady() {
         return openAiApiKey != null && !openAiApiKey.isBlank() && sketchDesignEnabled() && finalDesignEnabled();
     }
 
-    /** 그림 한 장과, 그림을 보고 알아본 이름 (낙서에서만. 모르면 null) */
     public record OwnImage(byte[] png, String kind) {}
 
-    /** 밑그림을 무엇으로 읽었나 (한글 이름. 모르면 null). 결제 전에 보여 주고 고치게 한다: 글 모델만 부른다 (그림을 만들지 않는다) */
     public String ownRead(byte[] sketch, String mime) {
         DoodleSubject subject = describeDoodle(sketch, mime);
         return subject == null ? null : subject.species();
     }
 
-    /** hint: 그린 사람이 알려 준 이름 (없으면 null). 이 스레드에서 그리는 동안 그림 분석이 그 말을 믿는다 */
     public <T> T withOwnHint(String hint, java.util.function.Supplier<T> work) {
         ownHint.set(hint == null || hint.isBlank() ? null : hint);
         try {
@@ -1152,27 +993,19 @@ public class ImageGenerationService {
         }
     }
 
-    /** 밑그림 → 낙서 (끄적이의 첫 그림과 같은 길) */
     public OwnImage ownBaby(byte[] sketch, String mime, String faction) {
-        // 진영이 없으면 중립 색으로 (진영 표는 null 을 받지 못한다)
         Generated g = generateImage(sketch, mime, null, null, faction == null ? "" : faction, "baby", "0.70", null, null, null);
         return new OwnImage(needImage(solidBytes(g), "낙서"), g.species());
     }
 
-    /** 사진에서 주인공을 읽는다 (그림은 만들지 않는다). 지금 읽지 못하면 null */
     public PhotoSubject ownPhotoRead(byte[] photo, String mime) {
         if (doodleSubjectService == null) return null;
         PhotoSubject p = doodleSubjectService.describePhoto(photo, mime).orElse(null);
-        // 한 번 못 읽으면 한 번 더 (2026-12-16 운영: 고를 때는 읽힌 사진이 그릴 때 한 번 안 읽혀 알이 멈췄고, 다시 그리니 됐다)
         if (p == null) p = doodleSubjectService.describePhoto(photo, mime).orElse(null);
         log.info("사진 읽기 - {}", p == null ? "(읽지 못함)" : p.usable() ? p.subject() + " (" + p.kind() + ")" : "거절: " + p.rejectReason());
         return p;
     }
 
-    /**
-     * 사진 → 낙서 (2026-12-14): 사진의 주인공을 읽고, 화풍 참고 두 장 + 사진으로 낙서 옆모습 한 장을 그린다 (babyV6 와 같은 모델 · 같은 뒤처리).
-     * 사람이 주인공이거나 주인공이 없으면 PhotoRejectedException (그리지 않는다).
-     */
     public OwnImage ownPhotoBaby(byte[] photo, String mime) {
         PhotoSubject p = ownPhotoRead(photo, mime);
         if (p == null) throw new IllegalStateException("사진을 읽지 못했어요.");
@@ -1186,12 +1019,10 @@ public class ImageGenerationService {
         return new OwnImage(needImage(binarizeAlpha(postOpenAiEdit(builder, ImagePromptV3.photoBaby(p), v5Model, v5Quality)), "낙서"), p.species());
     }
 
-    /** 낙서 → 스케치: 무엇으로 자랄지 한 줄을 디자인해서 새로 그린다 (v6) */
     public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction) {
         return ownChild(sketch, mime, baby, givenFaction, null);
     }
 
-    /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기: InkLook. 없으면 null = 원래 모습) */
     public byte[] ownChild(byte[] sketch, String mime, byte[] baby, String givenFaction, String inkTheme) {
         String faction = givenFaction == null ? "" : givenFaction;
         DoodleSubject subject = describeGrownDoodle(sketch, mime);
@@ -1204,12 +1035,10 @@ public class ImageGenerationService {
                 ImagePromptV3.sketchV6(faction, line), v5Model, v5Quality)), "스케치");
     }
 
-    /** 스케치 → 완성작: 디자인 하나를 글로만 그린다 (v5) */
     public byte[] ownAdult(byte[] sketch, String mime, byte[] child) {
         return ownAdult(sketch, mime, child, null);
     }
 
-    /** inkTheme: 바른 잉크의 설명 (잉크를 발라 진화하기: InkLook. 없으면 null = 원래 모습) */
     public byte[] ownAdult(byte[] sketch, String mime, byte[] child, String inkTheme) {
         DoodleSubject subject = describeGrownDoodle(sketch, mime);
         var design = finalDesignService.designOne(child, sketch, mime, subject == null ? null : subject.subject(), inkTheme)
@@ -1218,13 +1047,11 @@ public class ImageGenerationService {
         return needImage(binarizeAlpha(callOpenAiGenerate(ImagePromptV3.finalFromDesignV5(design), v5Model, v5Quality)), "완성작");
     }
 
-    /** 옆모습 한 장을 보고 같은 아이의 다른 그림을 그린다 (뒷모습 · 큰 그림). pixel: 도트 그림이라 칸에 맞춰 다시 찍는다 */
     public byte[] ownRedraw(byte[] side, String prompt, boolean pixel) {
         byte[] raw = callOpenAiEditImages(java.util.List.of(side), prompt, v5Model, v5Quality);
         return needImage(pixel ? binarizeAlpha(raw) : raw, "다시 그린");
     }
 
-    /** 그림이 바라보는 쪽 (left · right · front. 모르면 null) */
     public String ownFacing(byte[] png) {
         return detectFacing(png);
     }

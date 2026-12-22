@@ -7,7 +7,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 잉크 진화 시안 v1(속성 재해석): 부위를 붙이지 않고 색·재질·실루엣을 바꾸며, 귀여움 기준을 지킨다 */
 class InkStyleV1Test {
 
     private static final DoodleSubject CAT = new DoodleSubject("a cat", "animal", "ears, tail", "고양이", "pointed ears", "four-legged", null);

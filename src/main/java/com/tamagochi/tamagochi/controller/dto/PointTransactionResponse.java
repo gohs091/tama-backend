@@ -12,7 +12,7 @@ public class PointTransactionResponse {
     private Long id;
     private String type;
     private int amount;
-    private boolean redInk;   // 붉은 잉크 내역인지 (아니면 검은 잉크)
+    private boolean redInk;
     private String status;
     private LocalDateTime createdAt;
 

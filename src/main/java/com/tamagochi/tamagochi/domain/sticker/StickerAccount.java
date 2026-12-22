@@ -5,10 +5,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 사람마다 하나: 별가루. 스티커 쪽을 바꾸는 모든 일(뜯기 · 바꾸기 · 첫 선물 · 광장 덤)은 이 줄을 먼저 잠가서
- * (SELECT … FOR UPDATE) 같은 사람의 일이 한 줄로 선다 (쿠폰 · 별가루 · 천장 세기가 겹쳐 쓰이지 않게).
- */
 @Entity
 @Table(name = "sticker_account")
 @Getter
@@ -22,7 +18,6 @@ public class StickerAccount {
     @Column(name = "user_id", nullable = false, unique = true)
     private Long userId;
 
-    /** 별가루 */
     @Column(name = "dust", nullable = false)
     private int dust;
 

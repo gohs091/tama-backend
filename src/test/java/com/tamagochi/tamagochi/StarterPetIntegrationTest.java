@@ -32,7 +32,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 스타팅 끄적이: 알을 스타팅으로 정하고 → 붉은 잉크 없이 깨우고 → 다시 불러도 어느 아이인지와 기술이 온다. 그림 생성은 거절한다 */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -59,7 +58,6 @@ class StarterPetIntegrationTest {
 
         userId = "toss_starter_" + System.nanoTime();
         User user = userService.createUser(userId, "it");
-        // 두 번째 알 (한 번 깨운 적이 있다): 그리는 끄적이라면 붉은 잉크가 드는 알이다
         tamagotchiRepository.save(Tamagotchi.builder()
                 .user(user).name("끄적이").evolutionStage(EvolutionStage.EGG).hatchCount(1).eggSince(LocalDateTime.now())
                 .hunger(50).strength(50).build());
@@ -85,7 +83,6 @@ class StarterPetIntegrationTest {
                 .andExpect(jsonPath("$.evolutionStage").value("BABY"))
                 .andExpect(jsonPath("$.skill.name").value("깡총 하트"));
 
-        // 이미 깨어났다: 예전 앱이 알을 두드리러 와도 다시 깨우지 않는다
         call("/api/tamagotchi/hatch", me(",\"idempotencyKey\":\"k1\",\"redInk\":true")).andExpect(status().is4xxClientError());
 
         mvc.perform(get("/api/tamagotchi/" + userId).header("Authorization", bearer))

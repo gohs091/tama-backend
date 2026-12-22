@@ -48,10 +48,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 나만의 끄적이를 그리는 일: 차례(낙서 → 스케치 → 완성작, 단계마다 뒷모습 · 큰 그림) · 그리다 멈췄을 때 이어 그리기.
- * 그림 모델은 가짜다 (스프링 문맥 없이 돈다). 진짜 모델로 한 번 돌려 보는 것은 맨 아래 live (환경 변수로만 켠다: 요금이 든다).
- */
 class ImageOwnDoodlePainterTest {
 
     private static final String SKETCH = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -75,13 +71,12 @@ class ImageOwnDoodlePainterTest {
         when(doodles.findByUserIdOrderByIdDesc(7L)).thenAnswer(inv -> List.copyOf(saved));
         when(points.getWallet(user)).thenReturn(PointWallet.builder().redInk(100).build());
         when(fetcher.fetch(anyString())).thenAnswer(inv -> store.files.get(inv.<String>getArgument(0)));
-        // 보관함이 부르는 그리기는 적어만 두고, 테스트가 paintNow 를 직접 부른다 (같은 스레드에서)
         OwnDoodlePainter recorder = new OwnDoodlePainter() {
             @Override public boolean ready() { return true; }
             @Override public void paint(String id) { asked.add(id); }
             @Override public String read(PetImage sketch) { return null; }
         };
-        service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, recorder, Clock.systemUTC(), 27);
+        service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, recorder, fetcher, mock(com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService.class), mock(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository.class), Clock.systemUTC(), 27);
         painter = new ImageOwnDoodlePainter(images, store, fetcher, service);
 
         when(images.ownDoodleReady()).thenReturn(true);
@@ -107,11 +102,11 @@ class ImageOwnDoodlePainterTest {
         verify(images, never()).ownChild(any(), anyString(), any(), any());
         verify(images, never()).ownRedraw(any(), anyString(), anyBoolean());
         assertThat(service.shelf(user).doodles().get(0)).extracting(OwnDoodleViews.Item::status, OwnDoodleViews.Item::painted, OwnDoodleViews.Item::total).containsExactly("READY", 1, 1);
-        assertThat(store.files).hasSize(2);   // 밑그림 + 낙서
+        assertThat(store.files).hasSize(2);
 
         assertThat(saved.get(0).grow(1)).isTrue();
         painter.paintNow(id);
-        verify(fetcher).fetch(saved.get(0).key("baby"));   // 낙서는 다시 그리지 않고 받아 와서 참고로 쓴다
+        verify(fetcher).fetch(saved.get(0).key("baby"));
         verify(images, times(1)).ownBaby(any(), anyString(), any());
         verify(images).ownChild(any(), eq("image/png"), eq(bytes("baby")), eq("knight"));
         verify(images).ownRedraw(bytes("child"), OwnDoodlePrompts.back("child"), true);
@@ -128,7 +123,7 @@ class ImageOwnDoodlePainterTest {
         assertThat(done).extracting(OwnDoodleViews.Item::status, OwnDoodleViews.Item::painted, OwnDoodleViews.Item::total).containsExactly("READY", 7, 7);
         assertThat(done.kind()).isEqualTo("까마귀");
         assertThat(done.looks()).allSatisfy(l -> assertThat(l.facing()).isEqualTo("right"));
-        assertThat(store.files).hasSize(8);   // 밑그림 + 일곱 장
+        assertThat(store.files).hasSize(8);
         assertThat(new String(store.files.get(saved.get(0).key("adult-thumb")))).isEqualTo("re-adult-thumb");
     }
 
@@ -150,7 +145,7 @@ class ImageOwnDoodlePainterTest {
         OwnDoodleViews.Item done = service.shelf(user).doodles().get(0);
         assertThat(done.status()).isEqualTo("READY");
         assertThat(done.painted()).isEqualTo(9);
-        assertThat(store.files).hasSize(10);   // 밑그림 + 아홉 장
+        assertThat(store.files).hasSize(10);
         assertThat(new String(store.files.get(saved.get(0).key("child-back")))).isEqualTo("re-child-back");
     }
 
@@ -163,17 +158,17 @@ class ImageOwnDoodlePainterTest {
 
         String id = service.buy(user, SKETCH, "req-0001", null, "강아지").id();
         painter.paintNow(id);
-        verify(images, times(1)).withOwnHint(eq("강아지"), any());   // 처음에는 낙서 한 장
-        assertThat(service.shelf(user).doodles().get(0).kind()).isEqualTo("강아지");   // 낙서가 "까마귀"로 읽혀도 그린 사람의 말이 남는다
+        verify(images, times(1)).withOwnHint(eq("강아지"), any());
+        assertThat(service.shelf(user).doodles().get(0).kind()).isEqualTo("강아지");
     }
 
     @Test
     @DisplayName("그리다 멈추면: 그린 데까지 남고 FAILED. 다시 그리면 없는 것만 그린다 (이미 그린 옆모습은 받아 와서 참고로만 쓴다)")
     void resumes() {
         String id = service.buy(user, SKETCH, "req-0001").id();
-        ReflectionTestUtils.setField(saved.get(0), "paintUpTo", null);   // 예전 끄적이: 아홉 장을 한꺼번에
+        ReflectionTestUtils.setField(saved.get(0), "paintUpTo", null);
         when(images.ownAdult(any(), anyString(), any())).thenThrow(new IllegalStateException("완성작 디자인 실패"));
-        painter.paint(id);   // paint 는 실패를 삼키고 보관함에 적는다
+        painter.paint(id);
         OwnDoodleViews.Item stopped = service.shelf(user).doodles().get(0);
         assertThat(stopped.status()).isEqualTo("FAILED");
         assertThat(saved.get(0).getFailReason()).isEqualTo("완성작 디자인 실패");
@@ -185,9 +180,8 @@ class ImageOwnDoodlePainterTest {
         assertThat(service.shelf(user).doodles().get(0).status()).isEqualTo("READY");
         verify(images, times(1)).ownBaby(any(), anyString(), any());
         verify(images, times(1)).ownChild(any(), anyString(), any(), any());
-        verify(images, times(2)).ownAdult(any(), anyString(), eq(bytes("child")));   // 스케치는 저장소에서 받아 온 것
+        verify(images, times(2)).ownAdult(any(), anyString(), eq(bytes("child")));
         verify(images, times(1)).ownRedraw(bytes("baby"), OwnDoodlePrompts.back("baby"), true);
-        // 다 그린 것을 또 부르면 아무것도 하지 않는다
         painter.paintNow(id);
         verify(images, times(2)).ownAdult(any(), anyString(), any());
     }
@@ -209,10 +203,6 @@ class ImageOwnDoodlePainterTest {
         assertThat(ImageOwnDoodlePainter.shrink(bytes("그림이 아님"), 512)).isEqualTo(bytes("그림이 아님"));
     }
 
-    /**
-     * 진짜 그림 모델로 한 마리를 끝까지 그려 본다. 요금이 든다(아홉 장에 35센트쯤): 주인에게 묻고, 손으로만 돌린다.
-     *   OWN_DOODLE_LIVE=1 OPENAI_API_KEY=… OWN_DOODLE_SKETCH=밑그림.png OWN_DOODLE_OUT=폴더 ./gradlew test --tests "*ImageOwnDoodlePainterTest.live"
-     */
     @Test
     @EnabledIfEnvironmentVariable(named = "OWN_DOODLE_LIVE", matches = "1")
     void live() throws Exception {
@@ -231,7 +221,6 @@ class ImageOwnDoodlePainterTest {
         assertThat(item.status()).isEqualTo("READY");
     }
 
-    /** 진짜 그림 모델을 손으로 조립한다 (스프링 · Redis 없이. 설정은 운영과 같게: v6) */
     private static ImageGenerationService realImages() {
         ObjectMapper om = new ObjectMapper();
         String key = System.getenv("OPENAI_API_KEY");
@@ -254,10 +243,6 @@ class ImageOwnDoodlePainterTest {
         return real;
     }
 
-    /**
-     * 진짜 그림 모델로 옆모습만 뽑아 본다 (프롬프트를 고쳐 볼 때: 한 장에 3.5센트쯤). 낙서, 그리고 OWN_DOODLE_SIDES=2 면 스케치까지.
-     *   OWN_DOODLE_SIDES=1|2 OPENAI_API_KEY=… OWN_DOODLE_SKETCH=밑그림.png OWN_DOODLE_OUT=폴더 ./gradlew test --tests "*ImageOwnDoodlePainterTest.liveSides" --rerun
-     */
     @Test
     @EnabledIfEnvironmentVariable(named = "OWN_DOODLE_SIDES", matches = "[12]")
     void liveSides() throws Exception {
@@ -272,7 +257,6 @@ class ImageOwnDoodlePainterTest {
         if ("2".equals(System.getenv("OWN_DOODLE_SIDES"))) Files.write(out.resolve("child.png"), real.ownChild(sketch, mime, baby.png(), null));
     }
 
-    /** 올린 그림을 기억하는 저장소 (dir 이 있으면 파일로도 쓴다: live 에서 눈으로 본다) */
     private static final class MemoryStore implements PetImageStore {
         final Map<String, byte[]> files = new ConcurrentHashMap<>();
         Path dir;

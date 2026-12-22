@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 도시락·탑 API가 로그인 토큰으로 이어지는지: 만들기 → 챙기기 → 출발 → 맵 통과 → 먹기 → 귀환 */
 class LunchTowerApiTest extends TowerLunchTestSupport {
 
     @Autowired MockMvc mvc;
@@ -38,11 +37,11 @@ class LunchTowerApiTest extends TowerLunchTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.catalog[0].id").value("lunchbox"))
                 .andExpect(jsonPath("$.catalog[0].fruitCost").value(3))
-                .andExpect(jsonPath("$.catalog.length()").value(1))   // 도시락은 한 종류
+                .andExpect(jsonPath("$.catalog.length()").value(1))
                 .andExpect(jsonPath("$.catalog[0].satiety").value(35))
                 .andExpect(jsonPath("$.catalog[0].locked").value(false))
                 .andExpect(jsonPath("$.catalog[0].unlock").value(org.hamcrest.Matchers.nullValue()))
-                .andExpect(jsonPath("$.cupboard").isMap())             // 예전 모양 그대로 { id: 개수 }
+                .andExpect(jsonPath("$.cupboard").isMap())
                 .andExpect(jsonPath("$.bag").isMap())
                 .andExpect(jsonPath("$.cupboardCount").value(0))
                 .andExpect(jsonPath("$.bagCount").value(0))
@@ -64,7 +63,7 @@ class LunchTowerApiTest extends TowerLunchTestSupport {
         call(bearer, "/api/tower/depart", me).andExpect(status().isOk())
                 .andExpect(jsonPath("$.onExpedition").value(true))
                 .andExpect(jsonPath("$.currentFloor").value(1))
-                .andExpect(jsonPath("$.mapsPerFloor").value(5))   // 예전 필드 그대로, 값은 지금 층의 맵 수
+                .andExpect(jsonPath("$.mapsPerFloor").value(5))
                 .andExpect(jsonPath("$.openFloorCap").value(17))
                 .andExpect(jsonPath("$.expeditionSecondsLeft").value(3600))
                 .andExpect(jsonPath("$.mapSatietyCost").value(35));
@@ -99,7 +98,7 @@ class LunchTowerApiTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.code").value("NOT_ENOUGH_FRUIT"));
         call(bearer, "/api/lunch/cook", "{\"tossUserId\":\"" + id + "\",\"id\":\"feast\",\"count\":1}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("NOT_ENOUGH_FRUIT")); // 잠긴 도시락은 없다: 예전 id도 같은 도시락
+                .andExpect(jsonPath("$.code").value("NOT_ENOUGH_FRUIT"));
         call(bearer, "/api/lunch/cook", "{\"tossUserId\":\"" + id + "\",\"id\":\"pizza\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("UNKNOWN_LUNCHBOX"));
@@ -112,7 +111,6 @@ class LunchTowerApiTest extends TowerLunchTestSupport {
                 .andExpect(status().isUnauthorized());
         call(bearer, "/api/tower/depart", "{\"tossUserId\":\"toss_someone_else\"}").andExpect(status().isForbidden());
 
-        // 개발용 지급 (dev-tools가 켜진 환경에서만 있는 주소): 예전 id여도, id가 없어도 지금 도시락이 찬장에 들어온다
         call(bearer, "/api/dev/lunch?id=feast&count=2", "{\"tossUserId\":\"" + id + "\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cupboard.lunchbox").value(2));
@@ -141,7 +139,7 @@ class LunchTowerApiTest extends TowerLunchTestSupport {
         call(bearer, "/api/lunch/cook", "{\"tossUserId\":\"" + id + "\",\"id\":\"feast\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cupboard.lunchbox").value(3));
-        call(bearer, "/api/lunch/cook", me) // id도 count도 없다
+        call(bearer, "/api/lunch/cook", me)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fruit").value(0))
                 .andExpect(jsonPath("$.cupboardCount").value(4));

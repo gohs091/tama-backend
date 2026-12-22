@@ -17,13 +17,10 @@ public class UserService {
     private final UserRepository userRepository;
     private final PointWalletRepository pointWalletRepository;
 
-    /** 처음 시작하는 유저에게 주는 잉크 */
     public static final int WELCOME_INK = 500;
 
     @Transactional
     public User createUser(String tossUserId, String nickname) {
-
-        // 이미 존재하는 유저면 그냥 반환
         return userRepository.findByTossUserId(tossUserId)
                 .orElseGet(() -> {
                     User user = User.builder()
@@ -32,7 +29,6 @@ public class UserService {
                             .build();
                     userRepository.save(user);
 
-                    // 지갑 자동 생성
                     PointWallet wallet = PointWallet.builder()
                             .user(user)
                             .balance(WELCOME_INK)

@@ -15,11 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 
-/**
- * 문의 대응용 유저 찾기. 유저 코드(가장 확실), 지금 닉네임, 예전 닉네임으로 찾아
- * 유저 번호·tossUserId를 돌려준다. 그 값으로 서버 로그를 검색한다 (로그에는 유저 번호와 코드가 남는다).
- * ADMIN_KEY가 있어야 만들어지고 X-Admin-Key 헤더가 맞아야 한다.
- */
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor

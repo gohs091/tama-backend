@@ -19,11 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 스티커는 켜고 봉지 뜯기만 끈 앱 (tamagotchi.sticker.open-enabled=false, 운영 기본 2026-12-01).
- * 뜯기는 잉크 · 붉은 잉크 · 쿠폰 모두 400 PACK_OPEN_OFF 이고 지갑 · 쿠폰 · 수첩 · 기록이 그대로다.
- * 수첩 · 첫 선물 · 문구점 읽기 · 별가루로 바꾸기 · 광장 덤은 그대로 된다.
- */
 @TestPropertySource(properties = "tamagotchi.sticker.open-enabled=false")
 class StickerOpenOffTest extends StickerTestSupport {
 
@@ -43,7 +38,7 @@ class StickerOpenOffTest extends StickerTestSupport {
     void openIsRefused() {
         assertThat(stickerService.openEnabled()).isFalse();
         User u = newUser(5000, 10);
-        Album before = stickerService.album(u);   // 첫 선물: 스티커 다섯 · 쿠폰 셋
+        Album before = stickerService.album(u);
         assertThat(coupons(u)).isEqualTo(3);
         long rowsBefore = rows(u);
         long txBefore = transactionRepository.count();
@@ -53,7 +48,6 @@ class StickerOpenOffTest extends StickerTestSupport {
                 assertCode(() -> stickerService.open(u, "forest", rid(), pay, n), "PACK_OPEN_OFF");
             }
         }
-        // 잘못된 요청 · 같은 requestId 도 먼저 꺼짐으로 거절한다 (아무것도 보지 않는다)
         assertCode(() -> stickerService.open(u, "nope", rid(), "INK", 1), "PACK_OPEN_OFF");
         assertCode(() -> stickerService.open(u, "forest", "same", "COUPON", 1), "PACK_OPEN_OFF");
         assertCode(() -> stickerService.open(u, "forest", "same", "COUPON", 1), "PACK_OPEN_OFF");

@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** 도시락: 만들기·가방 챙기기·탑에서 먹기. 모든 응답은 도시락 전체 상태(LunchService.View) */
 @RestController
 @RequestMapping("/api/lunch")
 @RequiredArgsConstructor

@@ -12,6 +12,5 @@ public interface StickerStockRepository extends JpaRepository<StickerStock, Long
 
     Optional<StickerStock> findByUserIdAndStickerId(Long userId, String stickerId);
 
-    /** 별가루로 바꾸기의 멱등: 이 요청으로 얻은 스티커 */
     Optional<StickerStock> findFirstByUserIdAndRef(Long userId, String ref);
 }

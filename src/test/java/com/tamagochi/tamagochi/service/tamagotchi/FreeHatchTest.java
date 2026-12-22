@@ -25,11 +25,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
-/** 알이 된 뒤 24시간이 지나면 붉은 잉크 없이 깨운다 (알마다 한 번, 서버 시계로 잰다) */
 class FreeHatchTest {
 
     static final class MutableClock extends Clock {
-        Instant now = Instant.parse("2026-11-30T03:00:00Z"); // KST 12:00
+        Instant now = Instant.parse("2026-11-30T03:00:00Z");
         void advance(Duration d) { now = now.plus(d); }
         @Override public ZoneId getZone() { return ZoneId.of("Asia/Seoul"); }
         @Override public Clock withZone(ZoneId zone) { return this; }
@@ -60,7 +59,6 @@ class FreeHatchTest {
         user = mock(User.class);
         when(user.getId()).thenReturn(1L);
         when(repository.save(any(Tamagotchi.class))).thenAnswer(inv -> inv.getArgument(0));
-        // 첫 알을 깨운 뒤 다시 시작한 알: 이제부터 붉은 잉크가 드는 알이다
         pet = service.create(user, null, null);
         when(repository.findActiveByUserId(1L)).thenAnswer(inv -> Optional.of(pet));
         service.hatch(user, "first", true);
@@ -156,16 +154,16 @@ class FreeHatchTest {
     @DisplayName("무료는 알마다 한 번: 깨운 뒤 다시 알이 되면 그때부터 다시 24시간을 잰다")
     void becomingEggAgain_restartsClock() {
         clock.advance(Duration.ofHours(30));
-        service.hatch(user, "k1", true);            // 기다려서 무료
+        service.hatch(user, "k1", true);
         verify(pointService, never()).useRedInk(any(), anyInt(), any());
 
         clock.advance(Duration.ofHours(1));
-        service.reset(user);                         // 다시 알
+        service.reset(user);
         assertThat(pet.getEggSince()).isEqualTo(now());
         assertThat(pet.hatchFree(now())).isFalse();
         assertThat(pet.freeHatchAt()).isEqualTo(now().plusHours(24));
 
-        service.hatch(user, "k2", true);            // 바로 깨우면 다시 붉은 잉크
+        service.hatch(user, "k2", true);
         verify(pointService, times(1)).useRedInk(user, Tamagotchi.HATCH_RED_INK, "hatch-" + pet.getPublicId());
     }
 
@@ -173,7 +171,7 @@ class FreeHatchTest {
     @DisplayName("다시 그리기로 알이 돼도 그때부터 다시 잰다 (앞 알에서 기다린 시간은 넘어가지 않는다)")
     void redraw_restartsClock() {
         clock.advance(Duration.ofHours(25));
-        service.hatch(user, "k1", true);             // 무료로 깨움
+        service.hatch(user, "k1", true);
         clock.advance(Duration.ofMinutes(5));
 
         redrawService.redraw(user);
@@ -218,7 +216,6 @@ class FreeHatchTest {
     }
 
     private Tamagotchi legacyEgg(long id) {
-        // 배포 전부터 알이던 끄적이: 첫 알이 아니고(붉은 잉크가 드는 알) 알이 된 시각이 없다
         return Tamagotchi.builder().id(id).user(user).evolutionStage(EvolutionStage.EGG).hatchCount(1).hunger(50).strength(50).build();
     }
 
@@ -254,13 +251,13 @@ class FreeHatchTest {
     @DisplayName("배포 전 알의 무료는 한 번뿐: 깨운 뒤 다시 알이 되면 24시간을 기다린다")
     void legacyEgg_freeOnlyOnce() {
         pet = legacyEgg(7L);
-        service.hatch(user, "k1", true);             // 무료
+        service.hatch(user, "k1", true);
         clock.advance(Duration.ofMinutes(10));
 
-        service.reset(user);                          // 다시 알
+        service.reset(user);
         assertThat(pet.getEggSince()).isEqualTo(now());
         assertThat(pet.hatchFree(now())).isFalse();
-        service.getByUserId(1L);                      // 시각이 있으니 조회해도 바뀌지 않는다
+        service.getByUserId(1L);
         assertThat(pet.getEggSince()).isEqualTo(now());
 
         service.hatch(user, "k2", true);
@@ -282,7 +279,6 @@ class FreeHatchTest {
         assertThat(a.getEggSince()).isEqualTo(now().minusHours(24));
         assertThat(a.hatchFree(now())).isTrue();
         assertThat(b.hatchFree(now())).isTrue();
-        // 이미 시각이 있는 알(배포 뒤에 된 알)에는 손대지 않는다
         assertThat(pet.markLegacyEggIfMissing(now())).isFalse();
         assertThat(pet.hatchFree(now())).isFalse();
     }
@@ -290,11 +286,9 @@ class FreeHatchTest {
     @Test
     @DisplayName("배포 뒤에 알이 되는 길(만들기 · 다시 시작 · 없을 때 다시 시작 · 다시 그리기)은 모두 시각을 적어, 바로 무료가 되지 않는다")
     void newEggs_alwaysGetEggSince() {
-        // 다시 시작 (setUp 에서 이미 했다)
         assertThat(pet.getEggSince()).isEqualTo(now());
         assertThat(pet.hatchFree(now())).isFalse();
 
-        // 다시 그리기
         service.hatch(user, "k1", true);
         clock.advance(Duration.ofMinutes(1));
         redrawService.redraw(user);
@@ -302,7 +296,6 @@ class FreeHatchTest {
         service.getByUserId(1L);
         assertThat(pet.hatchFree(now())).isFalse();
 
-        // 처음 만들기 · 끄적이가 없을 때 다시 시작
         assertThat(service.create(user, null, null).getEggSince()).isEqualTo(now());
         when(repository.findActiveByUserId(2L)).thenReturn(Optional.empty());
         User other = mock(User.class);

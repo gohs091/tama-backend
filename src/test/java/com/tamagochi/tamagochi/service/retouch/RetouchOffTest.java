@@ -14,10 +14,6 @@ import java.time.Clock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-/**
- * 스위치(PET_RETOUCH_ENABLED → tamagotchi.retouch.enabled)가 꺼지면 보강하기 빈이 없다 → API 는 404.
- * 앱 전체를 따로 띄우지 않고(테스트 메모리) 두 빈의 조건만 본다. 꺼진 앱에서 세 주소가 모두 404(405 아님)인 것은 PR 에 적은 대로 한 번 확인했다.
- */
 class RetouchOffTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()

@@ -54,13 +54,12 @@ class PetThumbsDot64Test {
         assertThat(out.getWidth()).isEqualTo(64);
         assertThat(out.getHeight()).isEqualTo(64);
         assertThat(out.getRGB(32, 32)).isEqualTo(0xFFCC3355);
-        assertThat(out.getRGB(2, 2) >>> 24).isZero();   // 바깥은 투명
+        assertThat(out.getRGB(2, 2) >>> 24).isZero();
     }
 
     @Test
     void 투명이_절반_넘는_칸은_투명이다() {
         BufferedImage img = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
-        // 한 칸은 2x2점: 왼쪽 위 칸은 1점만 불투명(투명이 절반 넘음), 그 옆 칸은 3점 불투명
         img.setRGB(0, 0, 0xFF112233);
         img.setRGB(2, 0, 0xFF112233); img.setRGB(3, 0, 0xFF112233); img.setRGB(2, 1, 0xFF112233);
         BufferedImage out = PetThumbs.snap64(img);
@@ -100,16 +99,15 @@ class PetThumbsDot64Test {
         java.util.List<String> asked = new java.util.ArrayList<>();
         byte[][] body = { bos.toByteArray() };
         PetThumbs thumbs = new PetThumbs(url -> { asked.add(url); return body[0]; });
-        String thumb = thumbs.both("pets/x.png").thumb();   // 작은 그림이 기억된다
-        // 64칸만 기억에서 지우고(예: 밀려남) 원본은 읽히지 않는 바이트로 바꾼다
+        String thumb = thumbs.both("pets/x.png").thumb();
         java.lang.reflect.Field f = PetThumbs.class.getDeclaredField("dotCache");
         f.setAccessible(true);
         ((java.util.Map<String, String>) f.get(thumbs)).remove("pets/x.png");
         body[0] = new byte[] {1, 2, 3};
-        assertThat(thumbs.both("pets/x.png").dot64()).isNull();   // 한 번 다시 받아 보고 실패를 기억한다
+        assertThat(thumbs.both("pets/x.png").dot64()).isNull();
         assertThat(thumbs.both("pets/x.png").dot64()).isNull();
         assertThat(thumbs.both("pets/x.png").thumb()).isEqualTo(thumb);
-        assertThat(asked).hasSize(2);   // 처음 한 번 + 실패 확인 한 번. 그 뒤로는 받지 않는다
+        assertThat(asked).hasSize(2);
     }
 
     @Test

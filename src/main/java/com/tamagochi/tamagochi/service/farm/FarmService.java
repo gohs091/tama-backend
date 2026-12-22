@@ -21,10 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/**
- * 끄적이 농장: 심기(잉크) → 자라기(물이 있으면 빠르게) → 거두기(열매, 같은 작물을 다시 심는다).
- * 열매는 마당(Yard)의 열매와 같은 주머니를 쓴다. 시간은 서버 시계로만 센다.
- */
 @Service
 @RequiredArgsConstructor
 public class FarmService {
@@ -34,12 +30,11 @@ public class FarmService {
     private final UserRepository userRepository;
     private final PointService pointService;
     private final Clock clock;
-    private final com.tamagochi.tamagochi.service.quest.StarterQuestService starterQuestService; // 첫걸음 퀘스트 "씨앗 심기"
+    private final com.tamagochi.tamagochi.service.quest.StarterQuestService starterQuestService;
 
     public record PlotView(int index, boolean open, String crop, double progress, long remainingSeconds, boolean ripe) {}
     public record CropView(String id, long growSeconds, int fruit, int seedCost) {}
     public record QuestView(String id, int count, int need, boolean claimed, long waterMinutes, int fruit, boolean side) {}
-    /** 이번 동작의 결과: 받은 열매, 쓴 잉크, 잉크가 모자라 다시 못 심은 칸 수 */
     public record Result(int fruit, int ink, int missed) {
         static final Result NONE = new Result(0, 0, 0);
     }
@@ -54,7 +49,6 @@ public class FarmService {
         return view(user, farm, Result.NONE);
     }
 
-    /** 빈 밭에 심거나, 자라는 밭의 작물을 바꾼다 (처음부터 다시 자란다). 씨앗값은 잉크 */
     @Transactional
     public View plant(User user, int plot, String cropId) {
         Crop crop = FarmCatalog.crop(cropId);
@@ -74,7 +68,6 @@ public class FarmService {
         return view(user, farm, Result.NONE);
     }
 
-    /** 다 자란 밭을 거둔다 (plot이 비어 있으면 다 자란 밭 모두). 거둔 칸은 씨앗값을 내고 같은 작물을 다시 심는다 */
     @Transactional
     public View harvest(User user, Integer plot) {
         Instant now = clock.instant();
@@ -87,7 +80,6 @@ public class FarmService {
         int balance = pointService.getWallet(user).getBalance();
         for (int i : targets) {
             Crop crop = FarmCatalog.crop(farm.plot(i).getCrop());
-            // 잉크가 모자라면 결제를 시도하지 않는다 (실패한 결제는 트랜잭션 전체를 되돌리므로 미리 본다)
             boolean replant = balance - ink >= crop.seedCost();
             if (replant) {
                 pointService.usePoint(user, crop.seedCost(), seedKey(user, i, farm.nextSeq(i)));
@@ -99,7 +91,6 @@ public class FarmService {
         return view(user, farm, new Result(fruit, ink, missed));
     }
 
-    /** 잠긴 밭을 연다 (열매) */
     @Transactional
     public View unlock(User user, int plot) {
         Farm farm = farm(user);
@@ -126,7 +117,6 @@ public class FarmService {
         return view(user, farm, Result.NONE);
     }
 
-    /** 광고를 본 뒤 부른다 (광고 확인은 앱에서 한다. 하루 횟수로 막는다) */
     @Transactional
     public View adWater(User user) {
         Farm farm = farm(user);
@@ -134,7 +124,6 @@ public class FarmService {
         return view(user, farm, Result.NONE);
     }
 
-    /** 다른 화면에서 한 행동을 오늘의 퀘스트에 센다. 실패해도 원래 동작을 막지 않게 조용히 넘어간다 */
     @Transactional
     public void progress(User user, Quest q, int n) {
         if (user == null || n <= 0) return;

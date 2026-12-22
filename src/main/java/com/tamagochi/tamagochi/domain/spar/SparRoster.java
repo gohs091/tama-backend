@@ -14,14 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 
-/**
- * 스파링 상대 목록 (resources/spar/enemies.json, 412명). 상대마다 나오는 레벨 범위와 떨어뜨리는 잉크(최대 5칸)가 정해져 있다.
- * skill: 연타 중에 쓰는 기술 연출 틀 (BattleSkill.TEMPLATES). 412명을 그림 이름으로 분류해 가장 잘 맞는 틀을 넣었다
- * 그림은 CDN의 public/spar/{id}.v{IMAGE_VERSION}.png
- */
 public final class SparRoster {
-
-    /** 그림을 고쳐 다시 올리면 올린다 (CDN 캐시 때문에 주소를 바꾼다) */
     public static final int IMAGE_VERSION = 1;
 
     public enum Power { WEAK, NORMAL, STRONG, BOSS }
@@ -38,15 +31,12 @@ public final class SparRoster {
     }
 
     private static final Map<String, Enemy> ENEMIES = load();
-    /** 잉크 id → 그 잉크를 떨어뜨리는 상대 (나오는 레벨이 낮은 순) */
     private static final Map<String, List<Enemy>> DROPPERS = droppers();
 
-    /** 이 잉크를 떨어뜨리는 상대 (나오는 레벨이 낮은 순). 없으면 빈 목록 */
     public static List<Enemy> droppersOf(String inkId) {
         return DROPPERS.getOrDefault(inkId, List.of());
     }
 
-    /** 이 잉크를 떨어뜨리는 상대들의 진영 (처음 나오는 순서, 중복 없음) */
     public static List<String> factionsOf(String inkId) {
         return droppersOf(inkId).stream().map(Enemy::faction).distinct().toList();
     }
@@ -71,18 +61,12 @@ public final class SparRoster {
         return List.copyOf(ENEMIES.values());
     }
 
-    /** 스파링에서 보스를 만날 확률. 보스 등장 규칙은 나중에 다시 정한다 */
     public static final double BOSS_CHANCE = 0.01;
 
-    /** 이 레벨에 맞는 상대를 고른다. BOSS_CHANCE 확률로 보스, 아니면 일반 상대 */
     public static Enemy pick(int level, RandomGenerator random) {
         return pick(level, random, BOSS_CHANCE);
     }
 
-    /**
-     * bossChance 확률로 보스 중에서, 아니면 일반 상대 중에서 고른다.
-     * 각 무리 안에서는 레벨 범위에 드는 상대를, 없으면(최고 레벨보다 높을 때 등) 범위가 가장 가까운 상대들 중에서 고른다.
-     */
     public static Enemy pick(int level, RandomGenerator random, double bossChance) {
         boolean boss = random.nextDouble() < bossChance;
         return nearest(level, random, e -> e.boss() == boss);

@@ -24,11 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * 끄적이 배틀 기술 정하기. 단계마다 한 번, 그 단계 그림을 OpenAI 비전 모델(gpt-4.1)에 보여 주고
- * 앱 연출 틀 18가지 중 가장 어울리는 틀·색 3개·입자·이름을 받는다. 진화하면 새 모습으로 다시 정한다.
- * 실패하면 빈 값: 앱은 기본 기술로 연출하고 다음에 다시 요청한다.
- */
 @Service
 @Slf4j
 public class BattleSkillService {
@@ -81,19 +76,13 @@ public class BattleSkillService {
         this.tx = tx;
     }
 
-    /** 저장된 기술 (지금 단계 것만). 없으면 빈 값 */
     public static Optional<BattleSkill> current(Tamagotchi t) {
         if (!t.hasSkillForCurrentStage()) {
-            // 스타팅 끄적이는 단계마다의 기술이 미리 정해져 있다: 저장하지 않고 바로 준다 (AI 를 부르지 않는다)
             return com.tamagochi.tamagochi.domain.tamagotchi.StarterCatalog.skill(t.getStarterId(), t.getEvolutionStage());
         }
         return Optional.of(new BattleSkill(t.getSkillTemplate(), t.getSkillName(), BattleSkill.parseColors(t.getSkillColors()), t.getSkillParticle()));
     }
 
-    /**
-     * 지금 단계 기술이 없으면 정해서 저장한다. 그림은 앱이 보낸 것(data URL 또는 base64)을 쓰고, 없으면 서버에 올라간 지금 단계 그림을 받는다.
-     * 알이거나 그림을 구할 수 없거나 AI가 실패하면 빈 값.
-     */
     public Optional<BattleSkill> ensure(Long petId, String imageBase64) {
         Tamagotchi pet = tamagotchiRepository.findById(petId).orElse(null);
         if (pet == null || pet.getEvolutionStage() == EvolutionStage.EGG) return Optional.empty();
@@ -111,8 +100,8 @@ public class BattleSkillService {
         return tx.execute(status -> {
             Tamagotchi fresh = tamagotchiRepository.findById(petId).orElse(null);
             if (fresh == null) return Optional.<BattleSkill>empty();
-            if (fresh.hasSkillForCurrentStage()) return current(fresh); // 동시에 두 번 요청됐으면 먼저 저장된 것
-            if (!fresh.getEvolutionStage().name().equals(stageAtAsk)) return Optional.<BattleSkill>empty(); // 그사이 진화했다
+            if (fresh.hasSkillForCurrentStage()) return current(fresh);
+            if (!fresh.getEvolutionStage().name().equals(stageAtAsk)) return Optional.<BattleSkill>empty();
             fresh.applySkill(skill.template(), skill.name(), skill.colorsCsv(), skill.particle());
             tamagotchiRepository.save(fresh);
             log.info("배틀 기술 정함 - pet={}, stage={}, template={}, name={}", petId, stageAtAsk, skill.template(), skill.name());
@@ -155,7 +144,7 @@ public class BattleSkillService {
     private static byte[] decode(String b64) {
         if (b64 == null || b64.isBlank()) return null;
         String raw = b64.contains(",") ? b64.substring(b64.indexOf(',') + 1) : b64;
-        if (raw.length() > 3_000_000) return null; // 끄적이 그림은 수백 KB. 너무 크면 받지 않는다
+        if (raw.length() > 3_000_000) return null;
         try {
             return java.util.Base64.getDecoder().decode(raw.trim());
         } catch (IllegalArgumentException e) {

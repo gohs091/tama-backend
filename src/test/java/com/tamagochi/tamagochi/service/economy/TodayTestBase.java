@@ -30,7 +30,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
-/** 출석 · 퀘스트를 켠 앱 (세 테스트가 같은 앱을 같이 쓴다). 시계는 2026-12-02(수) 12:00 KST 에서 시작한다 */
 @SpringBootTest(properties = {"economy.attendance.enabled=true", "economy.quest.enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -65,7 +64,6 @@ abstract class TodayTestBase {
         return walletRepository.findByUserId(user.getId()).orElseThrow().getBalance();
     }
 
-    /** 그 날(한국 날짜)에 이만큼 논 것으로 만든다 */
     void played(String date, int hunts, int spars, int cares) {
         LocalDate day = LocalDate.parse(date);
         LocalDateTime now = LocalDateTime.now(clock);

@@ -36,10 +36,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
-/**
- * 설정을 안 바꾸면(application.yml 기본: 로컬 · 테스트. 운영은 application-prod.yml 에서 켠 값이 기본) 사냥 · 스파링이 2026-11 과 한 글자도 다르지 않다: 잉크 · 포만감 · 파워 · 응답.
- * 다른 것은 하루 칸(daily_play)에 수가 쌓이는 것뿐이다.
- */
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(EconomyTestClock.Config.class)
@@ -70,7 +66,7 @@ class EconomyDefaultsTest {
         clock.now = Instant.parse("2026-12-02T03:00:00Z");
         user = userService.createUser("toss_eco_default_" + System.nanoTime(), "그대로");
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
-                .hunger(20).strength(80).build());   // 포만감 80 · 파워 80
+                .hunger(20).strength(80).build());
     }
 
     private Tamagotchi reload() { return tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow(); }
@@ -93,9 +89,9 @@ class EconomyDefaultsTest {
             assertThat(r.satiety()).isEqualTo(80 - i);
             assertThat(r.power()).isEqualTo(80 - i);
         }
-        assertThat(ink()).isEqualTo(before);   // 지갑에는 바로 들어가지 않는다 (홈에서 정산)
-        dailyPlayService.awaitWrites();   // 기본 설정이면 커밋 뒤에 따로 센다
-        assertThat(dailyPlayService.today(user.getId()).hunts()).isEqualTo(3);   // 하루 칸은 쌓인다 (수집 기록)
+        assertThat(ink()).isEqualTo(before);
+        dailyPlayService.awaitWrites();
+        assertThat(dailyPlayService.today(user.getId()).hunts()).isEqualTo(3);
 
         when(membershipService.isPainter(user.getId())).thenReturn(true);
         HuntResult painter = huntService.hunt(user.getId(), enemy, false);

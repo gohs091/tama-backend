@@ -37,7 +37,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
-/** 가벼운 사냥을 켰을 때 (운영 숫자 1000 · 100, 주머니 5 · 100, 다섯 마리에 하나씩). 오늘은 서버 시계의 한국 날짜다 */
 @SpringBootTest(properties = {
         "economy.hunt.drain-every=5",
         "economy.hunt.light-kills-per-day=1000",
@@ -70,7 +69,7 @@ class HuntEconomyTest {
         when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         reset(farmService, membershipService, sparDropService);
-        clock.now = Instant.parse("2026-12-02T03:00:00Z");   // 12:00 KST
+        clock.now = Instant.parse("2026-12-02T03:00:00Z");
         user = userService.createUser("toss_hunt_eco_" + System.nanoTime(), "본전");
     }
 
@@ -85,7 +84,6 @@ class HuntEconomyTest {
 
     private int huntsToday() { return dailyPlayService.today(user.getId()).hunts(); }
 
-    /** 오늘 이미 n 마리 잡은 것으로 만든다 */
     private void alreadyHunted(int n) {
         LocalDate day = LocalDate.now(clock);
         dailyPlayRepository.open(user.getId(), day, LocalDateTime.now(clock));
@@ -122,7 +120,7 @@ class HuntEconomyTest {
         assertThat(t.fatigue()).isEqualTo(5);
         assertThat(t.exp()).isEqualTo(10);
         assertThat(pouch()).isEqualTo(25);
-        assertThat(ink()).isEqualTo(before);   // 지갑은 그대로 (홈에서 정산)
+        assertThat(ink()).isEqualTo(before);
         assertThat(huntsToday()).isEqualTo(5);
     }
 
@@ -142,7 +140,7 @@ class HuntEconomyTest {
         assertThat(pouch()).isEqualTo(100);
         assertThat(ink()).isEqualTo(before);
         Tamagotchi t = reload();
-        assertThat(100 - t.getHunger()).isEqualTo(56);   // 스무 마리에 넷
+        assertThat(100 - t.getHunger()).isEqualTo(56);
         assertThat(t.getStrength()).isEqualTo(56);
     }
 
@@ -184,7 +182,7 @@ class HuntEconomyTest {
         pet(60, 60);
         alreadyHunted(999);
 
-        HuntResult r1000 = huntService.hunt(user.getId(), enemy, false);   // 다섯의 배수째라 하나씩 꺼진다
+        HuntResult r1000 = huntService.hunt(user.getId(), enemy, false);
         assertThat(r1000.ink()).isEqualTo(5);
         assertThat(r1000.satiety()).isEqualTo(59);
 
@@ -193,7 +191,7 @@ class HuntEconomyTest {
         assertThat(r1001.satiety()).isEqualTo(58);
         assertThat(r1001.power()).isEqualTo(58);
 
-        HuntResult r1002 = huntService.hunt(user.getId(), enemy, false);   // 예전 규칙은 매 마리 꺼진다
+        HuntResult r1002 = huntService.hunt(user.getId(), enemy, false);
         assertThat(r1002.satiety()).isEqualTo(57);
         assertThat(pouch()).isEqualTo(15);
     }
@@ -214,12 +212,12 @@ class HuntEconomyTest {
         pet(60, 60);
         clock.setKst("2026-12-02T23:59:30");
         alreadyHunted(1500);
-        assertThat(huntService.hunt(user.getId(), enemy, false).satiety()).isEqualTo(59);   // 오늘은 예전 규칙: 매 마리 꺼진다
+        assertThat(huntService.hunt(user.getId(), enemy, false).satiety()).isEqualTo(59);
 
-        clock.setKst("2026-12-03T00:00:10");   // 한국 0시를 넘었다 (UTC 로는 아직 12월 2일)
+        clock.setKst("2026-12-03T00:00:10");
         HuntResult r = huntService.hunt(user.getId(), enemy, false);
         assertThat(r.ink()).isEqualTo(5);
-        assertThat(r.satiety()).isEqualTo(59);   // 어제의 마지막 한 마리(예전 규칙)만 꺼졌다
+        assertThat(r.satiety()).isEqualTo(59);
         assertThat(huntsToday()).isEqualTo(1);
         assertThat(dailyPlayRepository.hunts(user.getId(), LocalDate.parse("2026-12-02"))).isEqualTo(1501);
     }

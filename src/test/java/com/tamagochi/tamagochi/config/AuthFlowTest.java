@@ -23,7 +23,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 인터셉터 + 컨트롤러 + 예외 처리가 실제 요청 경로에서 이어지는지 확인한다 (DB 없이). */
 class AuthFlowTest {
 
     private AuthTokenService tokens;

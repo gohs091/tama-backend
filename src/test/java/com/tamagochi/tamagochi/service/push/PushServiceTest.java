@@ -28,11 +28,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 알림을 보낼지 정하는 흐름: 한 번만, 쉬는 시간, 보고 있을 때, 동의, 밤 */
 class PushServiceTest {
 
     private static final LocalDateTime NOON = LocalDateTime.of(2026, 11, 13, 12, 0);
-    /** 운영 값 (application.yml tamagotchi.vitals) */
     private static final VitalsRule RULE = new VitalsRule(8, 16, Duration.ofHours(6), 60, 13, Duration.ofMinutes(5));
 
     private StringRedisTemplate redis;
@@ -55,7 +53,6 @@ class PushServiceTest {
         return u;
     }
 
-    /** satiation: 앱에 보이는 포만감 (서버 hunger는 반대 방향) */
     private static Tamagotchi pet(User u, int satiation) {
         return Tamagotchi.builder().id(7L).name("냥냥이").user(u).evolutionStage(EvolutionStage.BABY).hunger(100 - satiation).strength(80).build();
     }
@@ -69,11 +66,11 @@ class PushServiceTest {
         assertThat(push.consider(p, NOON)).isTrue();
         verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-hungry", "context", Map.of("petName", "냥냥이가"))), eq(Map.of("x-anon-key", "ANON")));
 
-        redis.delete("push:cool:7");                       // 쉬는 시간이 지나도
-        assertThat(push.consider(p, NOON.plusHours(4))).isFalse();   // 같은 배고픔으로는 다시 안 보낸다
+        redis.delete("push:cool:7");
+        assertThat(push.consider(p, NOON.plusHours(4))).isFalse();
 
         Tamagotchi fed = pet(u, 80);
-        assertThat(push.consider(fed, NOON.plusHours(5))).isFalse(); // 먹어서 풀렸다 (표시를 지운다)
+        assertThat(push.consider(fed, NOON.plusHours(5))).isFalse();
         assertThat(push.consider(pet(u, 10), NOON.plusHours(6))).isTrue();
         verify(toss, times(2)).post(any(), any(), anyMap());
     }
@@ -96,8 +93,8 @@ class PushServiceTest {
         redis.delete("push:seen:1");
 
         assertThat(push.consider(pet(user(false), 15), NOON)).isFalse();
-        assertThat(push.consider(pet(user(true), 15), NOON.withHour(3))).isFalse();   // 한밤중: 배고픔도 곧 떠나요도 보내지 않는다
-        assertThat(push.consider(pet(user(true), 60), NOON.withHour(23))).isFalse();  // 늦은 밤: 밤사이 떠날 일이 없으면 조용하다
+        assertThat(push.consider(pet(user(true), 15), NOON.withHour(3))).isFalse();
+        assertThat(push.consider(pet(user(true), 60), NOON.withHour(23))).isFalse();
         verify(toss, never()).post(any(), any(), anyMap());
     }
 
@@ -106,19 +103,19 @@ class PushServiceTest {
     void eventPush() {
         ReflectionTestUtils.setField(push, "enabled", true);
         Tamagotchi p = pet(user(true), 80);
-        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON)).isFalse();          // 종류를 적지 않았다 (캠페인이 아직 없다)
+        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON)).isFalse();
         ReflectionTestUtils.setField(push, "enabledKinds", "hungry,invasion");
-        assertThat(push.consider(pet(user(true), 15), NOON)).isTrue();                // 배고픔 알림이 방금 갔어도 (쉬는 시간 중)
+        assertThat(push.consider(pet(user(true), 15), NOON)).isTrue();
         assertThat(push.sendEvent(p, "invasion", "a", 2, NOON)).isTrue();
         verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-invasion", "context", Map.of("petName", "냥냥이가"))), eq(Map.of("x-anon-key", "ANON")));
-        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON.plusMinutes(5))).isFalse();   // 같은 침공에는 한 번
+        assertThat(push.sendEvent(p, "invasion", "a", 2, NOON.plusMinutes(5))).isFalse();
         assertThat(push.sendEvent(p, "invasion", "b", 2, NOON.plusHours(2))).isTrue();
-        assertThat(push.sendEvent(p, "invasion", "c", 2, NOON.plusHours(4))).isFalse();     // 하루 두 번까지
+        assertThat(push.sendEvent(p, "invasion", "c", 2, NOON.plusHours(4))).isFalse();
         assertThat(push.sendEvent(p, "invasion", "d", 2, NOON.plusDays(1))).isTrue();
-        assertThat(push.sendEvent(p, "invasion", "e", 9, NOON.plusDays(1).withHour(23))).isFalse();   // 밤
-        assertThat(push.sendEvent(pet(user(false), 80), "invasion", "f", 9, NOON.plusDays(2))).isFalse();   // 동의 안 함
+        assertThat(push.sendEvent(p, "invasion", "e", 9, NOON.plusDays(1).withHour(23))).isFalse();
+        assertThat(push.sendEvent(pet(user(false), 80), "invasion", "f", 9, NOON.plusDays(2))).isFalse();
         push.seen(1L);
-        assertThat(push.sendEvent(p, "invasion", "g", 9, NOON.plusDays(2))).isFalse();      // 지금 보고 있다
+        assertThat(push.sendEvent(p, "invasion", "g", 9, NOON.plusDays(2))).isFalse();
         ReflectionTestUtils.setField(push, "codeOverrides", "invasion=doodle-app-invasion2");
         redis.delete("push:seen:1");
         assertThat(push.sendEvent(p, "invasion", "h", 9, NOON.plusDays(2))).isTrue();
@@ -128,11 +125,10 @@ class PushServiceTest {
     @Test
     @DisplayName("곧 떠나요: 밤사이 떠날 끄적이는 늦은 밤에도 자기 전에 알린다 (평소 배고픔 알림은 밤이라 안 가지만, 떠나기 전에는 그 문구로 간다)")
     void dyingOvernightIsSentInTheEvening() {
-        // 포만감 15 → 2시간 뒤 0, 그 뒤 6시간 → 23시 기준 아침 7시에 떠난다. 자정~7시에는 알릴 수 없다
         Tamagotchi p = pet(user(true), 15);
         assertThat(push.consider(p, NOON.withHour(23))).isTrue();
         verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-hungry", "context", Map.of("petName", "냥냥이가"))), anyMap());
-        assertThat(push.consider(p, NOON.withHour(23).plusMinutes(5))).isFalse();     // 한 번만
+        assertThat(push.consider(p, NOON.withHour(23).plusMinutes(5))).isFalse();
     }
 
     @Test
@@ -164,10 +160,9 @@ class PushServiceTest {
         Tamagotchi starving = Tamagotchi.builder().id(7L).name("냥냥이").user(u).evolutionStage(EvolutionStage.BABY)
                 .hunger(100).strength(80).hungryStartedAt(NOON.minusHours(5)).build();
         assertThat(push.consider(starving, NOON)).isTrue();
-        // "곧 떠나요" 문구는 검수에서 거절됐다: 굶어서 떠나는 것이니 배고픔 캠페인의 문구로 보낸다
         verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-hungry", "context", Map.of("petName", "냥냥이가"))), anyMap());
-        assertThat(push.consider(starving, NOON.plusMinutes(5))).isFalse();   // 한 번만
-        assertThat(push.consider(pet(u, 15), NOON.plusMinutes(10))).isFalse(); // 배고픔은 쉬는 시간·하루 횟수에 걸린다
+        assertThat(push.consider(starving, NOON.plusMinutes(5))).isFalse();
+        assertThat(push.consider(pet(u, 15), NOON.plusMinutes(10))).isFalse();
     }
 
     @Test
@@ -188,7 +183,7 @@ class PushServiceTest {
         User u = user(true);
         Tamagotchi exhausted = Tamagotchi.builder().id(7L).name("냥냥이").user(u).evolutionStage(EvolutionStage.BABY)
                 .hunger(20).strength(0).strengthEmptySince(NOON.minusHours(5)).build();
-        assertThat(push.consider(exhausted, NOON.withHour(23))).isTrue();   // 23시: 평소 알림은 안 가는 시각이라 곧 떠나요로만 간다
+        assertThat(push.consider(exhausted, NOON.withHour(23))).isTrue();
         verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-sick", "context", Map.of("petName", "냥냥이의"))), anyMap());
 
         Tamagotchi poopy = Tamagotchi.builder().id(8L).name("냥냥이").user(u).evolutionStage(EvolutionStage.BABY)
@@ -239,10 +234,10 @@ class PushServiceTest {
         assertThat(redis.opsForValue().get("push:cool:7")).isNull();
         assertThat(redis.opsForValue().get("push:day:7:" + NOON.toLocalDate())).isNull();
         assertThat(push.consider(pet(u, 15), NOON.plusMinutes(5))).isFalse();
-        verify(toss, times(1)).post(any(), any(), anyMap());              // 쉬는 동안은 두드리지 않는다
+        verify(toss, times(1)).post(any(), any(), anyMap());
 
         when(toss.post(any(), any(), anyMap())).thenReturn(new ObjectMapper().readTree("{\"resultType\":\"SUCCESS\"}"));
-        redis.delete("push:fail:7:hungry");                                // 한 시간이 지났다
+        redis.delete("push:fail:7:hungry");
         assertThat(push.consider(pet(u, 15), NOON.plusHours(1))).isTrue();
     }
 
@@ -252,7 +247,7 @@ class PushServiceTest {
         Tamagotchi first = Tamagotchi.builder().id(7L).publicId("aaa").evolutionStage(EvolutionStage.BABY).build();
         Tamagotchi reborn = Tamagotchi.builder().id(7L).publicId("bbb").evolutionStage(EvolutionStage.BABY).build();
         assertThat(PushService.episodeKey(first, PushKind.EVO_READY)).isNotEqualTo(PushService.episodeKey(reborn, PushKind.EVO_READY));
-        assertThat(PushService.episodeKey(first, PushKind.HUNGRY)).isEqualTo(PushService.episodeKey(reborn, PushKind.HUNGRY)); // 상태 알림은 풀리면 지워진다
+        assertThat(PushService.episodeKey(first, PushKind.HUNGRY)).isEqualTo(PushService.episodeKey(reborn, PushKind.HUNGRY));
     }
 
     @Test
@@ -270,9 +265,9 @@ class PushServiceTest {
         ReflectionTestUtils.setField(push, "enabledKinds", "hungry,sick");
         User u = user(true);
         Tamagotchi poopy = Tamagotchi.builder().id(7L).name("냥냥이").user(u).evolutionStage(EvolutionStage.BABY).hunger(20).strength(80).poopCount(10).build();
-        assertThat(push.consider(poopy, NOON)).isFalse();      // 응가는 꺼져 있다
+        assertThat(push.consider(poopy, NOON)).isFalse();
         Tamagotchi both = Tamagotchi.builder().id(7L).name("냥냥이").user(u).evolutionStage(EvolutionStage.BABY).hunger(85).strength(80).poopCount(10).build();
-        assertThat(push.consider(both, NOON)).isTrue();         // 응가는 건너뛰고 배고픔을 보낸다
+        assertThat(push.consider(both, NOON)).isTrue();
         verify(toss).post(eq(PushService.SEND_PATH), eq(Map.of("templateSetCode", "doodle-app-hungry", "context", Map.of("petName", "냥냥이가"))), anyMap());
     }
 }

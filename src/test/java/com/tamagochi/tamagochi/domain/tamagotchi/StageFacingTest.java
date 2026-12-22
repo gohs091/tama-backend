@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 단계 그림이 바라보는 쪽: 그림과 같은 규칙으로 끄적이에 남는다 */
 class StageFacingTest {
 
     private static Tamagotchi pet(EvolutionStage stage) {
@@ -31,7 +30,7 @@ class StageFacingTest {
         baby.keepGeneratedFacing("baby", "left");
 
         baby.keepGeneratedFacing("child", "left");
-        baby.keepGeneratedFacing("child", "right");   // 다시 그리기
+        baby.keepGeneratedFacing("child", "right");
         assertThat(baby.getCurrentFacing()).isEqualTo("left");
 
         baby.evolve(EvolutionStage.CHILD);
@@ -47,7 +46,7 @@ class StageFacingTest {
         child.keepGeneratedFacing("child", null);
         assertThat(child.getCurrentFacing()).isNull();
 
-        child.keepGeneratedFacing("child", "up");   // 알 수 없는 값
+        child.keepGeneratedFacing("child", "up");
         assertThat(child.getCurrentFacing()).isNull();
     }
 

@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** 끄적이 마당: 화분·소품·배경. 모든 응답은 마당 전체 상태(YardService.View) */
 @RestController
 @RequestMapping("/api/yard")
 @RequiredArgsConstructor
@@ -41,7 +40,6 @@ public class YardController {
         return ResponseEntity.ok(yardService.place(userIdentity.resolve(request.getTossUserId()), request.getSlot(), request.getPropId(), request.getX(), request.getY()));
     }
 
-    /** 방 가구를 끌어서 옮긴다 (x·y는 방 폭·높이의 천분율) */
     @PostMapping("/room/move")
     public ResponseEntity<?> moveRoom(@RequestBody YardRequest request) {
         if (request.getX() == null || request.getY() == null) throw new IllegalArgumentException("옮길 곳이 없어요.");

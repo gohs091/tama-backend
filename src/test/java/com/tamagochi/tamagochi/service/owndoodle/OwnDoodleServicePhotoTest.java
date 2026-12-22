@@ -34,14 +34,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 사진으로 만든 알 (2026-12-14): 사진은 저장소(공개 주소)에 올리지 않고 끄적이 행에만 두었다가 낙서를 그리면 지운다.
- * 사진 확인(checkPhoto) · 사진 거절이면 끄적이를 치워 첫 한 마리 몫을 돌려준다. 그린 알은 전과 같다.
- * OwnDoodleServiceTest 와 같은 꼴: 스프링 문맥 없이, 저장소 · 지갑 · 그리는 일은 가짜.
- */
 class OwnDoodleServicePhotoTest {
-
-    /** 1x1 PNG (사진 자리에도 쓴다: 서비스는 그림 내용을 보지 않는다) */
     private static final String PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     private static final String PHOTO_BASE64 = PHOTO.substring(PHOTO.indexOf(',') + 1);
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 21, 0);
@@ -58,7 +51,8 @@ class OwnDoodleServicePhotoTest {
 
     @BeforeEach
     void setUp() {
-        service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, painter, Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneId.of("Asia/Seoul")), 27);
+        service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, painter, mock(com.tamagochi.tamagochi.service.storage.PetImageFetcher.class),
+                mock(com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService.class), eggs, Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneId.of("Asia/Seoul")), 27);
         when(doodles.save(any(OwnDoodle.class))).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(doodles.findByUserIdAndRequestId(eq(7L), anyString())).thenAnswer(inv -> saved.stream().filter(d -> d.getRequestId().equals(inv.getArgument(1))).findFirst());
         when(doodles.findByPublicId(anyString())).thenAnswer(inv -> saved.stream().filter(d -> d.getPublicId().equals(inv.getArgument(0))).findFirst());
@@ -69,7 +63,6 @@ class OwnDoodleServicePhotoTest {
         when(eggs.findByUserId(7L)).thenAnswer(inv -> eggRows.stream().findFirst());
         when(eggs.save(any(EggSketch.class))).thenAnswer(inv -> { eggRows.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(eggs.deleteByUserId(7L)).thenAnswer(inv -> { long n = eggRows.size(); eggRows.clear(); return n; });
-        service.useEggs(eggs);
     }
 
     @Test
@@ -81,7 +74,7 @@ class OwnDoodleServicePhotoTest {
         OwnDoodleViews.Item item = service.hatch(user, "req-photo-01", "ios", null, null);
 
         assertThat(item.status()).isEqualTo("PAINTING");
-        assertThat(item.sketch()).isNull();   // 공개 주소가 없다
+        assertThat(item.sketch()).isNull();
         OwnDoodle d = saved.get(0);
         assertThat(d.isPhoto()).isTrue();
         assertThat(d.getSketchKey()).isNull();
@@ -106,7 +99,6 @@ class OwnDoodleServicePhotoTest {
         assertThat(item.sketch()).startsWith("https://cdn.test/");
         assertThat(service.job(item.id()).orElseThrow().photo()).isFalse();
 
-        // "draw" 라고 적어 보내도 같다. 사진 알을 그린 알로 다시 맡기면 사진 표시가 지워진다
         saved.clear(); store.puts.clear();
         service.keepEgg(user, PHOTO, PHOTO, "photo");
         service.keepEgg(user, PHOTO, PHOTO, "draw");
@@ -150,7 +142,7 @@ class OwnDoodleServicePhotoTest {
     void checkPhotoSharesDailyReads() {
         painter.next = new PhotoSubject(true, "", "a beagle", "animal", true, "강아지", "a beagle");
         for (int i = 0; i < OwnDoodleService.READS_PER_DAY - 1; i++) service.read(user, PHOTO_BASE64);
-        assertThat(service.checkPhoto(user, PHOTO).ok()).isTrue();   // 30번째
+        assertThat(service.checkPhoto(user, PHOTO).ok()).isTrue();
         assertThatThrownBy(() -> service.checkPhoto(user, PHOTO)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "OWN_DOODLE_READ_LIMIT");
         assertThatThrownBy(() -> service.read(user, PHOTO_BASE64)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "OWN_DOODLE_READ_LIMIT");
     }
@@ -188,7 +180,7 @@ class OwnDoodleServicePhotoTest {
         service.failed(photo, "사진을 읽지 못했어요.");
         assertThat(saved).singleElement().satisfies(d -> {
             assertThat(d.getStatus()).isEqualTo(OwnDoodle.FAILED);
-            assertThat(d.getSketchData()).isEqualTo(PHOTO_BASE64);   // 다시 그릴 때 쓴다
+            assertThat(d.getSketchData()).isEqualTo(PHOTO_BASE64);
         });
         assertThat(service.shelf(user).doodles().get(0).canRetry()).isTrue();
     }
@@ -201,7 +193,7 @@ class OwnDoodleServicePhotoTest {
         service.forgetPhoto(id);
         assertThat(saved.get(0).getSketchData()).isNull();
         assertThat(saved.get(0).isPhoto()).isTrue();
-        service.forgetPhoto("no-such-doodle");   // 없는 끄적이는 조용히 넘어간다
+        service.forgetPhoto("no-such-doodle");
 
         OwnDoodle drawn = OwnDoodle.bought(8L, "req-other-01", null, 0, NOW);
         drawn.keepSketch(null, PHOTO_BASE64);
@@ -213,9 +205,9 @@ class OwnDoodleServicePhotoTest {
     @DisplayName("예전 앱(출처 없음)이 같은 사진 알을 다시 맡기면 사진 알 그대로, 다른 그림을 맡기면 그린 알이 된다. 깨우면 사진은 저장소에 올라가지 않는다")
     void keepAgainWithoutSource() {
         service.keepEgg(user, PHOTO, PHOTO, "photo");
-        service.keepEgg(user, PHOTO, PHOTO, null);   // 같은 사진 · 출처 없음
+        service.keepEgg(user, PHOTO, PHOTO, null);
         assertThat(eggRows).singleElement().satisfies(e -> assertThat(e.isPhoto()).isTrue());
-        service.keepEgg(user, PHOTO, PHOTO);          // 출처를 받지 않는 예전 길
+        service.keepEgg(user, PHOTO, PHOTO);
         assertThat(eggRows.get(0).isPhoto()).isTrue();
 
         service.hatch(user, "req-photo-01", "ios", null, null);
@@ -224,7 +216,7 @@ class OwnDoodleServicePhotoTest {
 
         saved.clear();
         service.keepEgg(user, PHOTO, PHOTO, "photo");
-        String other = PHOTO.replace("png", "jpeg");  // 다른 그림
+        String other = PHOTO.replace("png", "jpeg");
         service.keepEgg(user, other, PHOTO, null);
         assertThat(eggRows).singleElement().satisfies(e -> {
             assertThat(e.isPhoto()).isFalse();
@@ -232,7 +224,6 @@ class OwnDoodleServicePhotoTest {
         });
     }
 
-    /** 무엇을 올렸는지 적어 두는 저장소 */
     private static final class CountingStore implements PetImageStore {
         final List<String> puts = new ArrayList<>();
         @Override public boolean enabled() { return true; }
@@ -240,7 +231,6 @@ class OwnDoodleServicePhotoTest {
         @Override public Optional<String> url(String key) { return Optional.ofNullable(key).map(k -> "https://cdn.test/" + k); }
     }
 
-    /** 사진 읽기 답을 정해 두는 가짜 */
     private static final class PhotoPainter implements OwnDoodlePainter {
         boolean ready = true;
         PhotoSubject next;

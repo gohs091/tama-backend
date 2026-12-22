@@ -18,15 +18,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * S3에 끄적이 그림을 올린다. storage.s3.enabled=false(기본)면 S3 클라이언트를 만들지 않고 아무것도 하지 않는다.
- * 권한은 AWS 기본 자격 증명 순서(EC2 역할 등)로 받는다. 키 파일을 서버에 두지 않는다.
- */
 @Component
 @Slf4j
 public class S3PetImageStore implements PetImageStore {
-
-    /** 그림은 내용이 바뀌면 파일 이름이 바뀌므로 오래 캐시해도 된다 */
     static final String CACHE_CONTROL = "public, max-age=31536000, immutable";
 
     private final boolean enabled;
@@ -70,7 +64,6 @@ public class S3PetImageStore implements PetImageStore {
         return Optional.ofNullable(PetImageUrls.of(key));
     }
 
-    /** publicId 는 서버가 만든 무작위 32자(0-9a-f)다. 다른 꼴이면 지우지 않는다 (잘못된 값으로 넓은 범위를 지우지 않게) */
     static boolean safePublicId(String publicId) {
         return publicId != null && publicId.matches("[0-9a-f]{32}");
     }
@@ -94,7 +87,6 @@ public class S3PetImageStore implements PetImageStore {
                     token = Boolean.TRUE.equals(page.isTruncated()) ? page.nextContinuationToken() : null;
                 } while (token != null);
             } catch (Exception e) {
-                // 권한이 없거나 S3 가 잠시 안 되는 경우: 남은 그림은 이 로그의 prefix 로 직접 지운다
                 log.error("그림 지우기 실패 - prefix: {}", prefix, e);
             }
         }

@@ -17,14 +17,12 @@ class TowerServiceTest extends TowerLunchTestSupport {
 
     @Autowired TowerProgressRepository progressRepository;
 
-    /** 저장된 진행을 직접 고친다 (예전 규칙으로 중간에 있던 사람, 높은 층까지 오른 사람 등을 만든다) */
     private void patchProgress(User user, String field, Object value) {
         TowerProgress progress = progressRepository.findByUserId(user.getId()).orElseThrow();
         ReflectionTestUtils.setField(progress, field, value);
         progressRepository.save(progress);
     }
 
-    /** 포만감을 채워 가며 맵을 n장 통과한다. 마지막 결과를 돌려준다 */
     private TowerService.View clearMaps(User user, int n) {
         TowerService.View v = null;
         for (int i = 0; i < n; i++) {
@@ -45,7 +43,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
 
         User user = newUser(0, 100);
         TowerService.View v = towerService.get(user);
-        assertThat(v.mapsPerFloor()).isEqualTo(5); // 예전 앱이 점을 그리는 필드: 지금 층의 맵 수
+        assertThat(v.mapsPerFloor()).isEqualTo(5);
         assertThat(v.openFloorCap()).isEqualTo(17);
     }
 
@@ -53,7 +51,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
     @DisplayName("층 데이터(M-0)가 상태에 실린다: 지금 층의 진영·바퀴·구출 NPC id, 지금 맵의 몬스터 수. 내용이 없는 층은 골격만")
     void viewCarriesFloorData() {
         User user = newUser(0, 100);
-        TowerService.View v = towerService.get(user); // 집에 있어도 지금(마지막) 층 기준으로 실린다
+        TowerService.View v = towerService.get(user);
         assertThat(v.faction()).isEqualTo("nature-spirits");
         assertThat(v.wheel()).isEqualTo(1);
         assertThat(v.rescueNpcIds()).containsExactly("ns-hamster", "ns-woodpecker");
@@ -76,7 +74,6 @@ class TowerServiceTest extends TowerLunchTestSupport {
         assertThat(v.currentMapMonsters()).isEqualTo(new TowerService.MapMonstersView(9, 0, 0, true));
         towerService.returnHome(user);
 
-        // 3층: 골격만 (구출 NPC 없음, 맵 구성 없음)
         patchProgress(user, "highestFloor", 2);
         fillSatiety(user);
         v = towerService.depart(user, 3);
@@ -176,14 +173,13 @@ class TowerServiceTest extends TowerLunchTestSupport {
         assertCode(() -> towerService.depart(top, 18), "FLOOR_LOCKED");
         assertCode(() -> towerService.depart(top, 99), "FLOOR_LOCKED");
 
-        v = towerService.depart(top, 17); // 17층으로 다시 떠날 수는 있다
+        v = towerService.depart(top, 17);
         assertThat(v.onExpedition()).isTrue();
         assertThat(v.currentFloor()).isEqualTo(17);
         towerService.returnHome(top);
-        assertThat(towerService.depart(top, null).currentFloor()).isEqualTo(17); // 비우면 갈 수 있는 가장 높은 층
+        assertThat(towerService.depart(top, null).currentFloor()).isEqualTo(17);
     }
 
-    /** 진행을 만들고(없으면) 돌파한 가장 높은 층을 정한다 */
     private void patchProgressAfterCreate(User user, int highestFloor) {
         towerService.get(user);
         patchProgress(user, "highestFloor", highestFloor);
@@ -209,14 +205,13 @@ class TowerServiceTest extends TowerLunchTestSupport {
         assertThat(v.result().expeditionEnded()).isTrue();
         assertThat(v.result().endReason()).isEqualTo(TowerService.TOP_FLOOR_CLEARED);
         assertThat(v.highestFloor()).isEqualTo(17);
-        assertThat(v.currentFloor()).isEqualTo(17); // 18이 되지 않는다
+        assertThat(v.currentFloor()).isEqualTo(17);
         assertThat(v.maxDepartFloor()).isEqualTo(17);
         assertThat(v.onExpedition()).isFalse();
         assertThat(progressRepository.findByUserId(user.getId()).orElseThrow().getDepartedAt()).isNull();
         assertCode(() -> towerService.clearMap(user), "NOT_ON_EXPEDITION");
         assertCode(() -> towerService.depart(user, 18), "FLOOR_LOCKED");
 
-        // 17층을 다시 깬다: 처음 돌파가 아니고, 여전히 18층으로 가지 않는다
         fillSatiety(user);
         towerService.depart(user, 17);
         v = clearMaps(user, maps);
@@ -244,7 +239,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
         assertThat(v.satiety()).isEqualTo(65);
         assertThat(v.spentToday()).isEqualTo(35);
         assertThat(v.currentMap()).isEqualTo(2);
-        assertThat(pet(user).getHunger()).isEqualTo(35); // 끄적이의 hunger를 그대로 쓴다
+        assertThat(pet(user).getHunger()).isEqualTo(35);
     }
 
     @Test
@@ -258,24 +253,24 @@ class TowerServiceTest extends TowerLunchTestSupport {
         towerService.clearMap(user);
         TowerService.View v = towerService.clearMap(user);
         assertThat(v.satiety()).isEqualTo(30);
-        assertThat(v.onExpedition()).isTrue(); // 포만감은 모자라지만 가방에 도시락이 있어 원정이 이어진다
+        assertThat(v.onExpedition()).isTrue();
         assertThat(v.currentMap()).isEqualTo(3);
         assertThat(v.bagCount()).isEqualTo(2);
 
-        assertThat(lunchService.eat(user, "lunchbox").satiety()).isEqualTo(65); // 도시락 하나 = 맵 1장 값(+35)
+        assertThat(lunchService.eat(user, "lunchbox").satiety()).isEqualTo(65);
         v = towerService.clearMap(user);
         assertThat(v.result().mapCleared()).isTrue();
-        assertThat(v.result().floorCleared()).isFalse(); // 1층은 맵 5장이라 3장으로는 끝나지 않는다
+        assertThat(v.result().floorCleared()).isFalse();
         assertThat(v.highestFloor()).isZero();
         assertThat(v.currentFloor()).isEqualTo(1);
         assertThat(v.currentMap()).isEqualTo(4);
         assertThat(v.satiety()).isEqualTo(30);
         assertThat(v.spentToday()).isEqualTo(105);
         assertThat(v.bagCount()).isEqualTo(1);
-        assertThat(v.onExpedition()).isTrue(); // 가방에 하나 더 있어 원정이 이어진다
+        assertThat(v.onExpedition()).isTrue();
 
-        assertThat(lunchService.eat(user, null).satiety()).isEqualTo(65); // id 없이 먹어도 된다
-        v = towerService.clearMap(user); // 30, 가방도 비었다
+        assertThat(lunchService.eat(user, null).satiety()).isEqualTo(65);
+        v = towerService.clearMap(user);
         assertThat(v.currentMap()).isEqualTo(5);
         assertThat(v.spentToday()).isEqualTo(140);
         assertThat(v.result().expeditionEnded()).isTrue();
@@ -290,7 +285,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
         lunchService.pack(user, "lunchbox", 1);
         towerService.depart(user, null);
         towerService.clearMap(user);
-        towerService.clearMap(user); // 포만감 30, 가방에 도시락이 있어 아직 원정 중
+        towerService.clearMap(user);
 
         assertCode(() -> towerService.clearMap(user), "NOT_ENOUGH_SATIETY");
         TowerService.View v = towerService.get(user);
@@ -313,8 +308,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
     void notEnoughSatietyWithEmptyBagEndsExpedition() {
         User user = newUser(0, 100);
         towerService.depart(user, null);
-        towerService.clearMap(user); // 65
-        // 원정 중에 시간이 흘러 포만감이 맵 값 아래로 내려갔다 (가방은 비어 있다)
+        towerService.clearMap(user);
         var pet = pet(user);
         pet.spendSatiety(40);
         tamagotchiRepository.save(pet);
@@ -336,9 +330,9 @@ class TowerServiceTest extends TowerLunchTestSupport {
     void expeditionEndsWhenNothingLeft() {
         User user = newUser(0, 100);
         towerService.depart(user, null);
-        assertThat(towerService.clearMap(user).result().expeditionEnded()).isFalse(); // 65
+        assertThat(towerService.clearMap(user).result().expeditionEnded()).isFalse();
 
-        TowerService.View v = towerService.clearMap(user); // 30, 도시락 없음
+        TowerService.View v = towerService.clearMap(user);
         assertThat(v.result().mapCleared()).isTrue();
         assertThat(v.result().expeditionEnded()).isTrue();
         assertThat(v.result().endReason()).isEqualTo("SATIETY_EMPTY");
@@ -369,19 +363,18 @@ class TowerServiceTest extends TowerLunchTestSupport {
         User user = newUser(0, 70);
         assertThat(pet(user).getEvolutionStage()).isEqualTo(com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage.BABY);
         towerService.depart(user, null);
-        towerService.clearMap(user);                       // 70 → 35
-        TowerService.View v = towerService.clearMap(user); // 35 → 1 (하한), 가방이 비어 원정 종료
+        towerService.clearMap(user);
+        TowerService.View v = towerService.clearMap(user);
         assertThat(v.satiety()).isEqualTo(TowerRules.SATIETY_FLOOR);
         assertThat(v.result().expeditionEnded()).isTrue();
 
-        // 스케줄러 틱이 돌아도(운영 규칙: 포만감 0으로 6시간이면 떠남) 탑 소모만으로는 타이머가 켜지지 않는다
         var rule = new com.tamagochi.tamagochi.domain.tamagotchi.VitalsRule(8, 16, java.time.Duration.ofHours(6), 60, 13,
                 java.time.Duration.ofMinutes(5));
         var pet = pet(user);
         java.time.LocalDateTime t = java.time.LocalDateTime.of(2026, 11, 18, 10, 0);
         pet.applyTime(t, rule);
         pet.applyTime(t.plusMinutes(4), rule);
-        pet.applyTime(t.plusMinutes(7), rule); // 포만감 1이 줄기(8분) 전
+        pet.applyTime(t.plusMinutes(7), rule);
         assertThat(pet.getHunger()).isEqualTo(99);
         assertThat(pet.getHungryStartedAt()).isNull();
         assertThat(pet.isDead()).isFalse();
@@ -403,7 +396,6 @@ class TowerServiceTest extends TowerLunchTestSupport {
         assertThat(v.spentToday()).isEqualTo(35 * maps);
         assertThat(v.currentFloor()).isEqualTo(5);
 
-        // 같은 날 돌아왔다가 몇 번이고 다시 떠난다. 이미 돌파한 층은 처음 돌파가 아니다
         for (int i = 0; i < 3; i++) {
             assertThat(towerService.returnHome(user).result().endReason()).isEqualTo("RETURNED");
             fillSatiety(user);
@@ -422,7 +414,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
         User user = newUser(0, 100);
         towerService.depart(user, null);
         assertThat(towerService.clearMap(user).spentToday()).isEqualTo(35);
-        towerService.returnHome(user); // 원정은 60분이면 끝나므로, 다음 날에는 새로 떠난다
+        towerService.returnHome(user);
         try {
             clock.advanceDays(1);
             assertThat(towerService.get(user).spentToday()).isZero();
@@ -458,7 +450,7 @@ class TowerServiceTest extends TowerLunchTestSupport {
         assertCode(() -> towerService.depart(user, 3), "FLOOR_LOCKED");
         assertThat(towerService.depart(user, 1).currentFloor()).isEqualTo(1);
         towerService.returnHome(user);
-        TowerService.View v = towerService.depart(user, null); // 비우면 돌파한 층 바로 위
+        TowerService.View v = towerService.depart(user, null);
         assertThat(v.currentFloor()).isEqualTo(2);
         assertThat(v.currentMap()).isEqualTo(1);
     }

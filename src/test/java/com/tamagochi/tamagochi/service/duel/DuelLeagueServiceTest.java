@@ -36,11 +36,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 매일 대회 (진짜 DB, 시계를 옮긴다): 신청 · 취소 · 밤 9시 출발 · 2명 아래면 열리지 않음 · 출발 때 뜬 가방 · 정원이 차면 바로 출발하고 다음 회차 · 멱등 · API.
- * 테스트마다 다른 날을 쓴다 (대회는 날마다 따로라 서로 섞이지 않는다). 30초 점검은 application-test.yml 이 멀리 미뤄 테스트가 직접 부른다.
- * 스프링 문맥을 늘리지 않으려고 같은 앱(DuelPvpTestSupport)을 쓰고 대회 서비스의 시계만 바꿨다 돌려 놓는다.
- */
 class DuelLeagueServiceTest extends DuelPvpTestSupport {
 
     @Autowired DuelLeagueService service;
@@ -90,7 +85,7 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(t1.entered()).isTrue();
         assertThat(t1.count()).isEqualTo(1);
         assertThat(t1.round()).isEqualTo(1);
-        assertThat(service.enter(a).count()).isEqualTo(1);   // 두 번 들어가지 않는다
+        assertThat(service.enter(a).count()).isEqualTo(1);
         assertThat(service.enter(b).count()).isEqualTo(2);
         assertThat(service.today(b).leagueId()).isEqualTo(t1.leagueId());
 
@@ -106,7 +101,6 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(service.today(half).need()).isEqualTo("BAG_NOT_READY");
         assertThatThrownBy(() -> service.enter(half)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "BAG_NOT_READY");
 
-        // 밤 9시가 지나 신청하면 다음 날 대회
         clock.setKst("2026-12-10T21:00:01");
         User c = adult("e5", "늦");
         LeagueToday late = service.enter(c);
@@ -124,7 +118,6 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         service.sweep();
         assertThat(league(id).getStatus()).isEqualTo("OPEN");
 
-        // d 가 가방을 비운다 → 출발 때 빠진다
         Tamagotchi pd = pets.findActiveByUserId(d.getId()).orElseThrow();
         bag(d, pd, Arrays.asList("border", null, null, null, null), "allin");
         assertThat(book.ready(d).need()).isEqualTo("BAG_NOT_READY");
@@ -143,7 +136,6 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(r.games()).hasSize(3);
         assertThat(r.myMatches()).hasSize(2);
         assertThat(r.me()).isNotNull();
-        // 빠진 사람: 결과에 없고 내 지난 대회에 까닭이 남는다
         LeagueRecent dr = service.today(d).recent().get(0);
         assertThat(dr.leagueId()).isEqualTo(id);
         assertThat(dr.dropped()).isEqualTo("BAG_NOT_READY");
@@ -153,16 +145,13 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(ar.rank()).isBetween(1, 3);
         assertThat(ar.entrants()).isEqualTo(3);
 
-        // 내 판은 내 기준으로 가려서 본다 (대회 판)
         MatchView v = book.view(r.myMatches().get(0), a.getId()).orElseThrow();
         assertThat(v.kind()).isEqualTo("LEAGUE");
         assertThat(v.match().sides().get(1 - v.you()).plan()).isNull();
         assertThat(v.match().sides().get(v.you()).plan()).isEqualTo("save");
-        // 남의 판은 못 본다
         Long othersMatch = games.findByLeagueIdOrderByIdAsc(id).stream().map(g -> g.getMatchId()).filter(m -> !r.myMatches().contains(m)).findFirst().orElseThrow();
         assertThat(book.view(othersMatch, a.getId())).isEmpty();
 
-        // 다시 불러도 그대로 (멱등)
         long g = games.count(), m = matches.count();
         service.sweep();
         service.runDue(id);
@@ -183,7 +172,6 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(league(id).getStatus()).isEqualTo("RUNNING");
         assertThatThrownBy(() -> service.cancel(a)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NOT_ENTERED");
 
-        // 출발 뒤에 가방을 바꾼다 → 서버가 다시 시작해 RUNNING 을 계산해도 출발 때 가방
         Tamagotchi pa = pets.findActiveByUserId(a.getId()).orElseThrow();
         bag(a, pa, List.of("giant", "curse", "stC", "sip", "bet"), "counter");
         service.sweep();
@@ -218,7 +206,7 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(t.recent().get(0).status()).isEqualTo("CANCELLED");
         assertThat(t.recent().get(0).reason()).isEqualTo("TOO_FEW");
         assertThat(service.result(id, a.getId()).orElseThrow().players()).isEmpty();
-        assertThat(service.result(id, a.getId()).orElseThrow().prize()).isNull();   // 열리지 않은 대회는 보상 없음
+        assertThat(service.result(id, a.getId()).orElseThrow().prize()).isNull();
         assertThat(t.recent().get(0).prize()).isNull();
     }
 
@@ -249,14 +237,12 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
             assertThat(n).isBetween(4L, 7L);
         }
 
-        // 그날 다음 회차
         User next = adult("x-next", "다음");
         LeagueToday t = service.enter(next);
         assertThat(t.leagueId()).isNotEqualTo(id);
         assertThat(t.round()).isEqualTo(2);
         assertThat(t.day()).isEqualTo(LocalDate.of(2026, 12, 14));
         assertThat(t.count()).isEqualTo(1);
-        // 출발한 대회의 사람은 새로 신청할 수 있다
         assertThat(service.enter(people.get(0)).leagueId()).isEqualTo(t.leagueId());
         List<DuelLeagueEntry> e = entries.findByLeagueIdOrderByIdAsc(t.leagueId());
         assertThat(e).hasSize(2);
@@ -303,8 +289,6 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
                 .andExpect(jsonPath("$.code").value("LEAGUE_NOT_FOUND"));
     }
 
-    // ── 우승 보상
-
     private int ink(User u) {
         return wallets.findByUserId(u.getId()).orElseThrow().getBalance();
     }
@@ -313,7 +297,6 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         return wallets.findByUserId(u.getId()).orElseThrow().redInkBalance();
     }
 
-    /** 2명 대회를 열어 끝낸다 */
     private Long twoPlayerLeague(String day, User a, User b) {
         clock.setKst(day + "T10:00:00");
         service.enter(a);
@@ -344,11 +327,9 @@ class DuelLeagueServiceTest extends DuelPvpTestSupport {
         assertThat(red(loser)).isEqualTo(winner == a ? redB : redA);
         assertThat(pointTxs.findByIdempotencyKey("league-prize-" + id + "-ink")).isPresent();
         assertThat(pointTxs.findByIdempotencyKey("league-prize-" + id + "-red")).get().extracting(t -> t.getCurrency()).isEqualTo("RED");
-        // 내 지난 대회: 우승자만 보상이 보인다
         assertThat(service.today(winner).recent().get(0).prize()).isEqualTo(new LeaguePrize(winnerNo, 1000, 10, "PAID"));
         assertThat(service.today(loser).recent().get(0).prize()).isNull();
 
-        // 두 번 불려도 · 서버가 다시 시작해 줄 것(PENDING)으로 보여도 같은 키라 한 번만
         service.runDue(id);
         service.payPrize(id);
         jdbc.update("update duel_league set prize_state = 'PENDING' where id = ?", id);

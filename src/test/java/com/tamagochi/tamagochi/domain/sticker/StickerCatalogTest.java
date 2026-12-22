@@ -18,16 +18,11 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 스티커 34장과 봉지 표(설계 3판 + 주인 결정 4판)의 데이터 테스트 */
 class StickerCatalogTest {
 
     private final StickerCatalog catalog = StickerCatalog.load();
     private final Pack forest = catalog.pack("forest").orElseThrow();
 
-    /**
-     * 프론트 main(27749af) src/duel/dev/duelCore.ts 의 DUEL_RULE_DRAFT.cards(c · body · f) · DUEL_CARD_NAMES · DUEL_CARD_ICONS 를 옮겨 적은 것.
-     * 프론트 값이 바뀌면 stickers.json 과 이 표를 같이 고친다
-     */
     private static final Map<String, Object[]> FRONT = Map.ofEntries(
             Map.entry("border", new Object[]{"테두리", "🖍️", 5, null, "ns"}),
             Map.entry("eraser", new Object[]{"지우개", "🧽", 0, null, "me"}),
@@ -152,8 +147,6 @@ class StickerCatalogTest {
         assertThat(h.couponPack()).isEqualTo("forest");
         assertThat(h.stickerFrom()).isEqualTo("forest");
     }
-
-    // ── 깨진 표는 로딩이 거절한다
 
     private static ObjectNode read(String resource) throws Exception {
         try (InputStream in = StickerCatalog.class.getResourceAsStream(resource)) {

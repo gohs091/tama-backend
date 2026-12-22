@@ -16,10 +16,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 사진 → 끄적이 (2026-12-14): 사진에서 읽은 주인공(PhotoSubject)으로 만들 수 있는지 · 읽기 답 풀기 · 그림 프롬프트의 두 갈래.
- * 모델은 부르지 않는다 (가짜 WebClient). 스프링 문맥 없이 돈다.
- */
 class PhotoSubjectTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -56,8 +52,6 @@ class PhotoSubjectTest {
         when(responseSpec.bodyToMono(String.class)).thenReturn(response);
         ReflectionTestUtils.setField(service, "openAiClient", client);
     }
-
-    // ── PhotoSubject ──
 
     @Test
     @DisplayName("쓸 수 있는 사진: ok · 사람 아님 · subject 와 look 이 있다. 까닭은 null, 이름은 한글 이름")
@@ -102,8 +96,6 @@ class PhotoSubjectTest {
         assertThat(subject(true, "", "object", false, "x").isLiving()).isFalse();
     }
 
-    // ── DoodleSubjectService.parsePhoto ──
-
     @Test
     @DisplayName("읽기 답(JSON)을 PhotoSubject 로 푼다 (모르는 칸은 무시)")
     void parsesPlainJson() throws Exception {
@@ -146,8 +138,6 @@ class PhotoSubjectTest {
         assertThat(service.describePhoto(new byte[]{1, 2, 3}, "image/png")).isEmpty();
     }
 
-    // ── ImagePromptV3.photoBaby ──
-
     @Test
     @DisplayName("생물 갈래: subject · look 이 들어가고, 정면 금지 · 오른쪽 · 투명 배경 문장이 있다. 물건 갈래 문장은 없다")
     void promptLiving() {
@@ -174,7 +164,6 @@ class PhotoSubjectTest {
                 .doesNotContain("Do NOT draw a front view")
                 .doesNotContain("a big head, a small body");
         assertThat(s).contains("Single character centered, the whole thing visible, filling about 70% of the frame, transparent background");
-        // living 이 없으면 생물 갈래
         assertThat(ImagePromptV3.photoBaby(new PhotoSubject(true, "", "a plush bear", "toy", null, "곰 인형", "a brown bear"))).contains("Do NOT draw a front view");
     }
 }

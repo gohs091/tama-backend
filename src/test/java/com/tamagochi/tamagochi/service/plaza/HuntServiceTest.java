@@ -35,7 +35,6 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 광장 사냥 한 마리의 비용과 보상 (스파링의 10분의 1). TrainingFlowIntegrationTest 와 같은 틀: 메모리 DB, Redis 는 흉내 */
 @SpringBootTest
 @ActiveProfiles("test")
 class HuntServiceTest {
@@ -64,7 +63,6 @@ class HuntServiceTest {
         user = userService.createUser("toss_hunt_" + System.nanoTime(), "사냥");
     }
 
-    /** satiety: 포만감(100 - hunger). level 이 null 이면 처음 상태 */
     private Tamagotchi pet(EvolutionStage stage, int satiety, int strength, int poop, boolean sleeping, Integer level, Integer exp) {
         Tamagotchi.TamagotchiBuilder b = Tamagotchi.builder().user(user).name("끄적이").evolutionStage(stage)
                 .hunger(100 - satiety).strength(strength).poopCount(poop).sleeping(sleeping);
@@ -101,7 +99,7 @@ class HuntServiceTest {
         assertThat(t.fatigue()).isEqualTo(1);
         assertThat(t.exp()).isEqualTo(2);
         assertThat(t.getLastTrainedAt()).isNotNull();
-        assertThat(ink()).isEqualTo(inkBefore);   // 지갑이 아니라 주머니로
+        assertThat(ink()).isEqualTo(inkBefore);
         assertThat(pouch()).isEqualTo(5);
     }
 
@@ -110,20 +108,20 @@ class HuntServiceTest {
         pet();
         var tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
         tx.executeWithoutResult(status -> {
-            Tamagotchi stale = tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow();   // 스케줄러처럼 읽어 둔다
-            Thread other = new Thread(() -> huntService.hunt(user.getId(), enemy, false));   // 그 사이 사냥이 커밋된다
+            Tamagotchi stale = tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow();
+            Thread other = new Thread(() -> huntService.hunt(user.getId(), enemy, false));
             other.start();
             try { other.join(10_000); } catch (InterruptedException e) { throw new IllegalStateException(e); }
-            stale.rename("바뀐이름");   // 스케줄러가 포만감 같은 다른 열만 바꾸는 것과 같다
+            stale.rename("바뀐이름");
         });
         Tamagotchi t = reload();
         assertThat(t.getName()).isEqualTo("바뀐이름");
-        assertThat(t.exp()).isEqualTo(2);   // 옛 값(0)으로 덮이지 않는다
+        assertThat(t.exp()).isEqualTo(2);
     }
 
     @Test
     void 진화_가능_구간에서는_경험치가_하나다() {
-        pet(EvolutionStage.BABY, 60, 60, 0, false, 6, 0);   // 낙서의 진화 가능 구간은 Lv.6
+        pet(EvolutionStage.BABY, 60, 60, 0, false, 6, 0);
         HuntResult r = huntService.hunt(user.getId(), enemy, false);
         assertThat(r.exp()).isEqualTo(1);
         assertThat(reload().exp()).isEqualTo(1);
@@ -252,7 +250,6 @@ class HuntServiceTest {
         assertThat(up.level()).isEqualTo(2);
         assertThat(up.stage()).isEqualTo("BABY");
 
-        // 낙서의 진화 가능 구간 끝(Lv.10)을 넘기면 저절로 스케치가 된다. 진화 잉크(1500)가 모자라면 진화하지 않고 Lv.10 에서 멈춘다
         tamagotchiRepository.delete(reload());
         pet(EvolutionStage.BABY, 60, 60, 0, false, 10, LevelRules.ZONE_EXP_PER_LEVEL - 1);
         com.tamagochi.tamagochi.domain.point.PointWallet wallet = walletRepository.findByUserId(user.getId()).orElseThrow();

@@ -9,35 +9,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 끄적이 그림을 칸으로 읽고, 고친 칸을 그림에 칠한다 (순수 계산, DB · 네트워크 없음).
- * 서버는 AI 그림을 PixelSnap 으로 64×64 칸(1024px 이면 한 칸 16px), 최대 16색으로 다시 찍는다.
- * 그 전에 만든 그림(2026-11-10 이전)이나 다시 찍기가 실패한 그림은 매끈해서 칸이 없다: 칸마다 거의 한 색인지 보고 가른다.
- * 점 (x, y) 가 속한 칸은 PixelSnap 이 칠할 때와 같이 floor(x / 칸 폭) 이다.
- */
 public final class RetouchGrid {
-
-    /** 한 변의 칸 수 (PixelSnap.GRID 와 같다) */
     public static final int GRID = 64;
-    /** 투명 칸 (cells 의 값) */
     public static final int CLEAR = 0;
 
-    /** 한 칸에서 가장 많은 색이 이 비율 이상이면 한 색 칸 */
     static final double CELL_SHARE = 0.9;
-    /** 그려진 칸 가운데 한 색이 아닌 칸이 이 비율 이하면 칸 그림 */
     static final double MAX_MIXED = 0.02;
-    /** 색이 이보다 많으면 칸 그림이 아니다 (PixelSnap 은 16색 + 구멍 메운 흰색) */
     static final int MAX_PALETTE = 64;
-    /** PixelSnap 은 이보다 작은 그림은 다시 찍지 않는다 */
     static final int MIN_SIDE = GRID * 4;
     static final int MAX_SIDE = 4096;
 
     private RetouchGrid() {}
 
-    /**
-     * 읽은 그림. cells: GRID*GRID, 줄 단위(y*GRID + x), 칸의 색(0xFFrrggbb) 또는 CLEAR.
-     * palette: 처음 그림에 쓰인 색 (많이 쓰인 순). allowed: 고칠 수 있는 칸 (그려진 칸과 그 둘레 8방향 한 칸)
-     */
     public record Grid(int width, int height, int[] cells, List<Integer> palette, boolean[] allowed) {
 
         public int paletteIndex(int cell) {
@@ -45,7 +28,6 @@ public final class RetouchGrid {
         }
     }
 
-    /** 칸 그림이 아니거나 읽을 수 없으면 null */
     public static Grid read(byte[] png) {
         BufferedImage src = decode(png);
         if (src == null) return null;
@@ -107,10 +89,6 @@ public final class RetouchGrid {
         return new Grid(w, h, cells, List.copyOf(palette), allowed);
     }
 
-    /**
-     * 처음 그림에 고친 칸을 칠한 PNG. changes: 칸 번호(y*GRID + x) → 색(0xFFrrggbb) 또는 CLEAR.
-     * 고치지 않은 칸의 점은 처음 그림 그대로 둔다
-     */
     public static byte[] paint(byte[] original, Map<Integer, Integer> changes) {
         BufferedImage src = decode(original);
         if (src == null) throw new IllegalStateException("그림을 읽을 수 없어요.");
@@ -136,7 +114,6 @@ public final class RetouchGrid {
         }
     }
 
-    /** "#rrggbb" → 0xFFrrggbb, null(투명) → CLEAR. 모양이 틀리면 null */
     public static Integer parseColor(String color) {
         if (color == null) return CLEAR;
         String s = color.trim();

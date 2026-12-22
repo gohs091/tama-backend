@@ -26,10 +26,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 스위치가 꺼진 앱(지금 운영과 같은 기본 설정): 스티커 API · 서비스 빈이 없고, 주소는 404, 광장 사냥은 스티커 쪽에 아무것도 쓰지 않는다.
- * 기본 설정의 앱을 쓰므로(TowerLunchTestSupport 와 같은 앱) tamagotchi.sticker.* 를 따로 넣지 않는다.
- */
 class StickerOffTest extends TowerLunchTestSupport {
 
     @Autowired ApplicationContext context;

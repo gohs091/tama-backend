@@ -7,7 +7,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 탈퇴할 때의 그림 지우기: 서버가 만든 공개 ID(0-9a-f 32자)의 폴더만 지운다 */
 class S3PetImageStoreDeleteTest {
 
     @Test

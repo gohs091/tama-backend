@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** 끄적랜드: 지도(구역 목록), 구역 정보, 보관함, 대표 잉크, 모험 시작·상태·멈추기 */
 @RestController
 @RequestMapping("/api/land")
 @RequiredArgsConstructor
@@ -32,12 +31,10 @@ public class LandController {
     @GetMapping("/{tossUserId}")
     public ResponseEntity<?> overview(@PathVariable String tossUserId) {
         User user = userIdentity.resolve(tossUserId);
-        // 모험 상태를 먼저 읽어야 끝난 모험의 탐험 시간이 지도에 반영된다
         AdventureService.Status adventure = adventureService.status(user);
         return ResponseEntity.ok(new Overview(landService.regions(user), adventure));
     }
 
-    /** 도감 구역 목록과 구역별 잉크 수 (유저와 상관없다) */
     @GetMapping("/dex")
     public ResponseEntity<?> dex() {
         return ResponseEntity.ok(LandService.dex());
@@ -53,7 +50,6 @@ public class LandController {
         return ResponseEntity.ok(landService.inventory(userIdentity.resolve(tossUserId)));
     }
 
-    /** 스파링에서 모으는 중인 잉크 조각 (완성한 잉크는 보관함에 있다) */
     @GetMapping("/{tossUserId}/fragments")
     public ResponseEntity<?> fragments(@PathVariable String tossUserId) {
         return ResponseEntity.ok(sparDropService.progress(userIdentity.resolve(tossUserId)));

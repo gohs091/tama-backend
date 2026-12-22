@@ -24,15 +24,15 @@ class SpriteHolesTest {
     void fillsEnclosedHolesWithWhite() {
         int[] px = new int[W * H];
         rect(px, 2, 2, 9, 9, BODY);
-        rect(px, 4, 4, 5, 5, 0);                       // 완전히 투명한 구멍 (흰 배·창문)
-        px[7 * W + 7] = (40 << 24) | 0x112233;         // 반투명 구멍
+        rect(px, 4, 4, 5, 5, 0);
+        px[7 * W + 7] = (40 << 24) | 0x112233;
 
         assertThat(SpriteHoles.fillWhite(px, W, H)).isTrue();
 
         assertThat(px[4 * W + 4]).isEqualTo(0xFFFFFFFF);
         assertThat(px[5 * W + 5]).isEqualTo(0xFFFFFFFF);
         assertThat(px[7 * W + 7]).isEqualTo(0xFFFFFFFF);
-        assertThat(px[0]).isZero();                    // 바깥은 투명 그대로
+        assertThat(px[0]).isZero();
         assertThat(px[3 * W + 3]).isEqualTo(BODY);
     }
 
@@ -41,7 +41,7 @@ class SpriteHolesTest {
     void keepsSpaceOpenToOutside() {
         int[] px = new int[W * H];
         rect(px, 2, 2, 9, 9, BODY);
-        rect(px, 5, 6, 6, 11, 0);                      // 아래로 열린 틈
+        rect(px, 5, 6, 6, 11, 0);
 
         assertThat(SpriteHoles.fillWhite(px, W, H)).isFalse();
         assertThat(px[7 * W + 5]).isZero();

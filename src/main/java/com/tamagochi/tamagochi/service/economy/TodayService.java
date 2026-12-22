@@ -18,10 +18,6 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * "오늘의 할 일" 창 (/api/today): 출석 · 잉크 퀘스트 · 접속 보상까지 남은 시간 · 오늘 논 수. 세 API 모두 이 모양(TodayView)을 돌려준다.
- * 조회는 아무것도 주지 않고 표에 쓰지 않는다 (접속 보상도 받지 않는다).
- */
 @Service
 @RequiredArgsConstructor
 public class TodayService {
@@ -38,7 +34,6 @@ public class TodayService {
     public record TodayView(String date, int balance, int granted, int claimable, AttendanceView attendance, VisitView visit,
                             QuestsView quests, PlayView play) {}
 
-    /** 꺼져 있으면 enabled=false 에 나머지는 비운다 (목록은 빈 배열) */
     public record AttendanceView(boolean enabled, boolean stampedToday, int filled, Integer nextSlot, int streak, TodayInk today,
                                  List<SlotView> slots, AttendanceCatalog.StreakBonus streakBonus) {
         static final AttendanceView OFF = new AttendanceView(false, false, 0, null, 0, null, List.of(), null);
@@ -55,10 +50,6 @@ public class TodayService {
         static final QuestsView OFF = new QuestsView(false, List.of(), List.of(), 0, 0);
     }
 
-    /**
-     * 오늘 논 수와 사냥 · 스파링의 숫자 (4단계의 앱이 쓴다). huntInk 는 다음 한 마리가 잉크 주머니에 넣는 잉크(화가 2배 전, 지갑이 아니다).
-     * painterDoubleLeft: 화가 회원이 아니면 0, 화가 회원의 2배에 하루 상한이 없으면 -1, 있으면 오늘 남은 마리 수
-     */
     public record PlayView(int hunts, int huntLightLeft, int huntInk, int painterDoubleLeft, int spars, int sparLightLeft, int sparLightCost) {}
 
     @Transactional(readOnly = true)
@@ -66,14 +57,12 @@ public class TodayService {
         return build(user, 0);
     }
 
-    /** 오늘 도장을 찍고 새 상태를 돌려준다 (granted = 받은 잉크) */
     @Transactional
     public TodayView attend(User user) {
         int granted = attendanceService.stamp(user);
         return build(user, granted);
     }
 
-    /** 끝낸 퀘스트의 잉크를 받고 새 상태를 돌려준다 (granted = 받은 잉크) */
     @Transactional
     public TodayView claimQuest(User user, String questId) {
         int granted = inkQuestService.claim(user, questId);

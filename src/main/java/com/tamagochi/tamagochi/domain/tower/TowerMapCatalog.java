@@ -24,13 +24,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 탑의 맵 데이터 (resources/tower/maps.json, M-1). 파일에는 층·맵마다의 고정 시드·크기와 테마만 있고,
- * 칸 배치는 TowerMapAssembler가 시드로 조립한다 (결정적). 몬스터 수·구출 NPC id는 floors.json(TowerFloorCatalog)에서 가져온다.
- * 구출 자리는 그 층의 보스 맵(보스가 있는 마지막 맵)에만 둔다 — 자리만 있고 구출 로직은 없다.
- * 지금은 1~2층만 있다. 맵이 없는 층은 비어 있는 값으로 답한다.
- * 읽으면서 검증하고 (스폰 수, 걸을 수 있는 자리, 입구에서 출구·스폰·구출 자리까지의 길, 보스 경기장), 깨진 값은 넘기지 않고 실패한다.
- */
 public final class TowerMapCatalog {
 
     private TowerMapCatalog() {}
@@ -43,20 +36,16 @@ public final class TowerMapCatalog {
     private static final Set<String> FLOOR_FIELDS = Set.of("floor", "theme", "maps", "note");
     private static final Set<String> MAP_FIELDS = Set.of("map", "seed", "width", "height", "note");
 
-    /** 층 → 그 층의 맵 (맵 번호 순서) */
     private static final Map<Integer, List<TowerMap>> MAPS = load();
 
-    /** 맵이 있는 층 번호 (오름차순) */
     public static List<Integer> floorsWithMaps() {
         return List.copyOf(MAPS.keySet());
     }
 
-    /** 그 층의 맵 전부. 아직 맵이 없는 층이면 빈 목록 */
     public static List<TowerMap> floorMaps(int floor) {
         return MAPS.getOrDefault(floor, List.of());
     }
 
-    /** 맵 한 장. 없으면 비어 있다 */
     public static Optional<TowerMap> map(int floor, int map) {
         List<TowerMap> maps = floorMaps(floor);
         return map >= 1 && map <= maps.size() ? Optional.of(maps.get(map - 1)) : Optional.empty();
@@ -71,7 +60,6 @@ public final class TowerMapCatalog {
         }
     }
 
-    /** JSON 글을 읽어 맵을 조립하고 검증한다. 문법이나 값이 틀리면 IllegalStateException */
     static Map<Integer, List<TowerMap>> parse(String json, TowerFloorCatalog.Floors floors) {
         ObjectMapper mapper = new ObjectMapper()
                 .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
@@ -119,7 +107,7 @@ public final class TowerMapCatalog {
             if (maps.size() != floor.mapsPerFloor()) {
                 throw new IllegalStateException(where + " 의 맵 수(" + maps.size() + ")가 mapsPerFloor(" + floor.mapsPerFloor() + ")와 달라요");
             }
-            int rescueMap = 0; // 구출 자리를 두는 맵: 보스가 있는 마지막 맵
+            int rescueMap = 0;
             for (TowerFloorCatalog.MapMonsters m : floor.maps()) if (m.boss() > 0) rescueMap = m.map();
             if (rescueMap == 0 && !floor.rescueNpcIds().isEmpty()) {
                 throw new IllegalStateException(where + " 에 구출 NPC가 있는데 보스 맵이 없어요");
@@ -137,7 +125,6 @@ public final class TowerMapCatalog {
                     throw new IllegalStateException(at + " 에 정수 seed 가 없어요");
                 }
                 long seed = seedNode.asLong();
-                // 프론트(JS)가 숫자로 그대로 읽을 수 있는 범위만 받는다
                 if (seed < 0 || seed > 9_007_199_254_740_991L) throw new IllegalStateException(at + " 의 seed 는 0 ~ 2^53-1: " + seed);
                 if (!seeds.add(seed)) throw new IllegalStateException("같은 seed를 두 맵에 쓸 수 없어요: " + seed);
                 TowerFloorCatalog.MapMonsters monsters = floor.map(mapNo).orElseThrow();
@@ -174,10 +161,6 @@ public final class TowerMapCatalog {
         return new Theme(id, requireText(n, "name", where), requireText(n, "background", where), List.copyOf(types));
     }
 
-    /**
-     * 조립한 맵을 확인한다: 크기, 칸 id와 충돌이 맞는지, 스폰 수가 floors.json과 같은지, 보스 경기장이 보스 맵에만 있는지,
-     * 구출 자리가 맞는지, 입구·출구·스폰·구출 자리가 서로 다른 걸을 수 있는 칸이고 입구에서 걸어서 닿는지
-     */
     static void validate(TowerMap map, TowerFloorCatalog.MapMonsters monsters, List<String> rescueIds) {
         String where = map.floor() + "층 맵 " + map.map();
         int w = map.width();

@@ -20,7 +20,6 @@ class PlazaHuntTest {
     private final List<PlazaMobs.Spawn> spawns = PlazaMobs.load();
     private long seq = 0;
 
-    /** 가짜 지급: 부른 것을 적어 두고 바로 결과를 돌려준다 */
     private record Kill(long userId, String enemy, boolean questTick) {}
     private final List<Kill> kills = new ArrayList<>();
     private HuntResult result = new HuntResult(true, null, 2, 1, 7, "CHILD", false, null, 9, 9);
@@ -47,13 +46,11 @@ class PlazaHuntTest {
 
     private String meId(FakePeer p) { return p.last("room").path("me").asText(); }
 
-    /** n 번 몬스터 자리로 걸어간다 */
     private void goTo(FakePeer p, int i) {
         now.addAndGet(200);
         plaza.onMessage(p, "{\"t\":\"move\",\"x\":" + spawns.get(i).x() + ",\"y\":" + spawns.get(i).y() + "}");
     }
 
-    /** 간격(450ms)을 넘겨 휘두른다 */
     private void atk(FakePeer p, String d, int... mobs) {
         now.addAndGet(500);
         StringBuilder sb = new StringBuilder();
@@ -89,7 +86,7 @@ class PlazaHuntTest {
 
     @Test
     void 가까이서_때리면_체력이_깎이고_방_모두가_안다() {
-        FakePeer a = enter3(0), b = enter3(0);   // 레벨 0: 한 번에 피해 1
+        FakePeer a = enter3(0), b = enter3(0);
         goTo(a, 0);
         atk(a, "r", 0);
         for (FakePeer p : List.of(a, b)) {
@@ -122,7 +119,6 @@ class PlazaHuntTest {
 
     @Test
     void 한_번에_네_마리까지만() {
-        // 한 자리에 여섯 마리를 겹쳐 둔 방 (실제 자리는 서로 5 이상 떨어져 있어서 이렇게 만든다)
         List<PlazaMobs.Spawn> pile = new ArrayList<>();
         for (int i = 0; i < 6; i++) pile.add(new PlazaMobs.Spawn(500, 500, "ns-rabbit"));
         PlazaService crowd = new PlazaService(now::get, PlazaService.EventTimes.HOURLY, pile);
@@ -169,7 +165,7 @@ class PlazaHuntTest {
         goTo(a, 0);
         atk(a, "r", 0);
         assertThat(mobMsgs(a)).isEmpty();
-        assertThat(other.last("atk").path("d").asText()).isEqualTo("r");   // 휘두르는 모습은 보인다
+        assertThat(other.last("atk").path("d").asText()).isEqualTo("r");
     }
 
     @Test
@@ -179,7 +175,7 @@ class PlazaHuntTest {
         goTo(b, 0);
         atk(a, "r", 0);
         atk(a, "r", 0);
-        atk(b, "r", 0);   // 3 번째 피해로 죽는다
+        atk(b, "r", 0);
         long deadAt = now.get() + 6000;
         for (FakePeer p : List.of(a, b)) {
             List<JsonNode> dead = mobMsgs(p).stream().filter(n -> n.path("hp").asInt() == 0).toList();
@@ -201,7 +197,7 @@ class PlazaHuntTest {
         assertThat(loot.path("power").asInt()).isEqualTo(9);
         assertThat(loot.path("ok").asBoolean()).isTrue();
         assertThat(loot.has("drop")).isFalse();
-        assertThat(loot.has("cp")).isFalse();    // 스티커 덤이 없으면 칸 자체가 없다 (지금 앱이 받는 모양 그대로)
+        assertThat(loot.has("cp")).isFalse();
         assertThat(loot.has("stk")).isFalse();
     }
 
@@ -211,7 +207,7 @@ class PlazaHuntTest {
                 new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop(
                         new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Coupon("forest", 4),
                         new com.tamagochi.tamagochi.domain.sticker.StickerHuntDrop.Sticker("ice", "얼음으로 바꾸기", "🧊", "STAR", true, 0)));
-        FakePeer a = enter3(20);   // 한 방
+        FakePeer a = enter3(20);
         goTo(a, 0);
         atk(a, "r", 0);
         JsonNode loot = a.last("loot");
@@ -230,11 +226,11 @@ class PlazaHuntTest {
     @Test
     void 잉크_주머니가_있으면_loot_에_pouch_pouchCap_pouchFull_이_붙는다() {
         result = new HuntResult(true, null, 2, 0, 7, "CHILD", false, null, 9, 9, null, new PlazaService.Pouch(100, 100, true));
-        FakePeer a = enter3(20);   // 한 방
+        FakePeer a = enter3(20);
         goTo(a, 0);
         atk(a, "r", 0);
         JsonNode loot = a.last("loot");
-        assertThat(loot.path("ink").asInt()).isZero();   // 가득 차서 이번엔 안 들었다
+        assertThat(loot.path("ink").asInt()).isZero();
         assertThat(loot.path("pouch").asInt()).isEqualTo(100);
         assertThat(loot.path("pouchCap").asInt()).isEqualTo(100);
         assertThat(loot.path("pouchFull").asBoolean()).isTrue();
@@ -244,14 +240,13 @@ class PlazaHuntTest {
 
     @Test
     void 죽은_몬스터는_못_때리고_육_초_뒤_다시_나온다() {
-        FakePeer a = enter3(20);   // 한 방
+        FakePeer a = enter3(20);
         goTo(a, 0);
         atk(a, "r", 0);
         long deadAt = now.get() + 6000;
         assertThat(mobMsgs(a)).hasSize(1);
         atk(a, "r", 0);
-        assertThat(mobMsgs(a)).hasSize(1);   // 죽은 것은 맞지 않는다
-        // 6초가 되기 전엔 그대로
+        assertThat(mobMsgs(a)).hasSize(1);
         now.set(deadAt - 100);
         plaza.tick();
         assertThat(mobMsgs(a).stream().filter(n -> n.has("e"))).isEmpty();
@@ -262,7 +257,6 @@ class PlazaHuntTest {
         assertThat(back.path("hp").asInt()).isEqualTo(3);
         assertThat(back.path("max").asInt()).isEqualTo(3);
         assertThat(back.path("e").asText()).isEqualTo(spawns.get(0).enemy());
-        // 다시 나온 뒤엔 새로 때릴 수 있고, 한 번 더 tick 해도 또 알리지 않는다
         plaza.tick();
         assertThat(mobMsgs(a)).hasSize(2);
         atk(a, "r", 0);
@@ -283,8 +277,8 @@ class PlazaHuntTest {
 
     @Test
     void 열_마리째에_퀘스트를_센다() {
-        result = new HuntResult(true, null, 2, 1, 30, "CHILD", false, null, 9, 9);   // 결과 레벨이 그대로 30 이어야 계속 한 방
-        FakePeer a = enter3(30);   // 앞 열 곳은 모두 한 방
+        result = new HuntResult(true, null, 2, 1, 30, "CHILD", false, null, 9, 9);
+        FakePeer a = enter3(30);
         for (int i = 0; i < 10; i++) {
             goTo(a, i);
             atk(a, "r", i);
@@ -309,7 +303,7 @@ class PlazaHuntTest {
 
     @Test
     void 마지막_한_마리_뒤에는_못_때린다() {
-        result = new HuntResult(true, "hungry", 2, 1, 30, "CHILD", false, null, 20, 9);   // 이번 것은 받았지만 다음부터 못 한다
+        result = new HuntResult(true, "hungry", 2, 1, 30, "CHILD", false, null, 20, 9);
         FakePeer a = enter3(30);
         goTo(a, 0);
         atk(a, "r", 0);
@@ -329,16 +323,15 @@ class PlazaHuntTest {
             paid.add(userId);
             done.accept(result);
         });
-        FakePeer a = enter3(0), b = enter3(0);   // a 가 먼저 때려서 목록 맨 앞이다
+        FakePeer a = enter3(0), b = enter3(0);
         goTo(a, 0);
         goTo(b, 0);
         atk(a, "r", 0);
         atk(a, "r", 0);
-        atk(b, "r", 0);   // 3 번째 피해로 죽는다
+        atk(b, "r", 0);
         assertThat(paid).containsExactly(2L);
         assertThat(b.count("loot")).isEqualTo(1);
         assertThat(a.count("loot")).isZero();
-        // 목록이 비워졌으니 다시 나온 뒤 b 혼자 잡아도 a 의 옛 몫이 따라오지 않는다
         now.addAndGet(6000);
         plaza.tick();
         plaza.setHunts((userId, enemy, tick, done) -> { paid.add(-userId); done.accept(result); });
@@ -363,7 +356,7 @@ class PlazaHuntTest {
         FakePeer a = enter3(20);
         FakePeer b = enter3(3);
         goTo(a, 0);
-        atk(a, "r", 0);   // 결과 레벨 7
+        atk(a, "r", 0);
         FakePeer c = enter3(3);
         String aId = meId(a);
         JsonNode aJson = null;
@@ -396,7 +389,6 @@ class PlazaHuntTest {
         assertThat(b.last("atk").path("id").asText()).isEqualTo(meId(a));
         assertThat(b.last("atk").path("d").asText()).isEqualTo("u");
         assertThat(a.last("atk")).isNull();
-        // 방향이 아닌 값은 보내지 않는다
         plaza.onMessage(a, "{\"t\":\"atk\",\"d\":\"x\",\"m\":[]}");
         now.addAndGet(500);
         plaza.onMessage(a, "{\"t\":\"atk\",\"d\":\"x\",\"m\":[]}");
@@ -411,7 +403,7 @@ class PlazaHuntTest {
         assertThat(b.last("jump").path("id").asText()).isEqualTo(meId(a));
         assertThat(a.last("jump")).isNull();
         now.addAndGet(300);
-        plaza.onMessage(a, "{\"t\":\"jump\"}");   // 500ms 안
+        plaza.onMessage(a, "{\"t\":\"jump\"}");
         assertThat(b.count("jump")).isEqualTo(1);
     }
 

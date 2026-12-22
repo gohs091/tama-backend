@@ -13,7 +13,6 @@ public interface PetFormRepository extends JpaRepository<PetForm, Long> {
 
     List<PetForm> findByPetPublicIdOrderByIdAsc(String petPublicId);
 
-    /** 이 유저가 키웠던 끄적이들의 공개 ID (새 알이 되면 ID 가 바뀌므로 예전 것은 여기에만 남는다). 탈퇴할 때 그림을 지우려고 쓴다 */
     @Query("select distinct f.petPublicId from PetForm f where f.userId = :userId and f.petPublicId is not null")
     List<String> findPetPublicIdsByUserId(@Param("userId") Long userId);
 }

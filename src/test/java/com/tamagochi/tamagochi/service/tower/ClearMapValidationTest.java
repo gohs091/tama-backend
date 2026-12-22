@@ -25,10 +25,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 맵 통과 검증(H-1): 원정 id, 층·맵 순서, 맵 최소 체류 시간. 운영 기본값과 같은 20초로 켜고 시계를 옮겨 가며 확인한다
- * (다른 테스트는 application-test.yml의 0초를 쓴다). 이 클래스는 시계를 앞으로만 옮긴다
- */
 @TestPropertySource(properties = "tower.clear-map.min-seconds=20")
 class ClearMapValidationTest extends TowerLunchTestSupport {
 
@@ -52,7 +48,6 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         progressRepository.save(progress);
     }
 
-    /** 포만감을 정한 값으로 맞춘다 (테스트 준비용) */
     private void setSatiety(User user, int satiety) {
         var pet = pet(user);
         ReflectionTestUtils.setField(pet, "hunger", 100 - satiety);
@@ -60,7 +55,6 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         assertThat(pet(user).satiety()).isEqualTo(satiety);
     }
 
-    /** 최소 시간을 기다리고 포만감을 채워 가며 맵을 n장 통과한다 (예전 앱처럼 runId 없이) */
     private TowerService.View clearMaps(User user, int n) {
         TowerService.View v = null;
         for (int i = 0; i < n; i++) {
@@ -96,7 +90,6 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
 
         TowerService.View again = towerService.depart(user, null);
         assertThat(again.runId()).isNotBlank().isNotEqualTo(v.runId());
-        // 지난 원정의 id로는 통과할 수 없다
         pass(MIN);
         assertCode(() -> towerService.clearMap(user, v.runId(), null, null), "RUN_MISMATCH");
         assertThat(towerService.clearMap(user, again.runId(), null, null).result().mapCleared()).isTrue();
@@ -108,28 +101,27 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         User user = newUser(0, 100);
         towerService.depart(user, null);
 
-        assertCode(() -> towerService.clearMap(user), "MAP_TOO_SOON"); // 출발하자마자
+        assertCode(() -> towerService.clearMap(user), "MAP_TOO_SOON");
         pass(19);
         assertThatThrownBy(() -> towerService.clearMap(user))
                 .isInstanceOfSatisfying(CodedException.class, e -> assertThat(e.getCode()).isEqualTo("MAP_TOO_SOON"))
                 .hasMessageContaining("아직 이 맵을 다 돌지 못했어요");
         TowerService.View v = towerService.get(user);
         assertThat(v.secondsUntilClear()).isEqualTo(1);
-        assertThat(v.satiety()).isEqualTo(100);   // 거절된 통과는 포만감을 쓰지 않는다
+        assertThat(v.satiety()).isEqualTo(100);
         assertThat(v.spentToday()).isZero();
         assertThat(v.currentMap()).isEqualTo(1);
         assertThat(v.onExpedition()).isTrue();
 
-        pass(1); // 20초
+        pass(1);
         assertThat(towerService.get(user).secondsUntilClear()).isZero();
         v = towerService.clearMap(user);
         assertThat(v.result().mapCleared()).isTrue();
         assertThat(v.result().spentSatiety()).isEqualTo(35);
         assertThat(v.satiety()).isEqualTo(65);
         assertThat(v.currentMap()).isEqualTo(2);
-        assertThat(v.secondsUntilClear()).isEqualTo(MIN); // 다음 맵의 시계가 새로 돈다
+        assertThat(v.secondsUntilClear()).isEqualTo(MIN);
 
-        // 연달아 보내도 한 칸만 간다
         assertCode(() -> towerService.clearMap(user), "MAP_TOO_SOON");
         assertThat(towerService.get(user).currentMap()).isEqualTo(2);
         assertThat(towerService.get(user).satiety()).isEqualTo(65);
@@ -146,7 +138,7 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         TowerService.View v = towerService.clearMap(user, runId, 1, 1);
         assertThat(v.result().mapCleared()).isTrue();
         assertThat(v.currentMap()).isEqualTo(2);
-        assertThat(v.runId()).isEqualTo(runId); // 원정 내내 같은 id
+        assertThat(v.runId()).isEqualTo(runId);
     }
 
     @Test
@@ -174,10 +166,10 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         String runId = towerService.depart(user, null).runId();
         pass(MIN);
 
-        assertCode(() -> towerService.clearMap(user, runId, 1, 2), "MAP_MISMATCH");    // 맵을 건너뜀
-        assertCode(() -> towerService.clearMap(user, runId, 1, 5), "MAP_MISMATCH");    // 마지막 맵으로 건너뜀
-        assertCode(() -> towerService.clearMap(user, runId, 2, 1), "MAP_MISMATCH");    // 층을 건너뜀
-        assertCode(() -> towerService.clearMap(user, null, 17, null), "MAP_MISMATCH"); // runId 없이 층만 틀림
+        assertCode(() -> towerService.clearMap(user, runId, 1, 2), "MAP_MISMATCH");
+        assertCode(() -> towerService.clearMap(user, runId, 1, 5), "MAP_MISMATCH");
+        assertCode(() -> towerService.clearMap(user, runId, 2, 1), "MAP_MISMATCH");
+        assertCode(() -> towerService.clearMap(user, null, 17, null), "MAP_MISMATCH");
         assertCode(() -> towerService.clearMap(user, null, null, 0), "MAP_MISMATCH");
         TowerService.View v = towerService.get(user);
         assertThat(v.currentFloor()).isEqualTo(1);
@@ -191,7 +183,7 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         assertThat(v.currentMap()).isEqualTo(2);
 
         pass(MIN);
-        assertThat(towerService.clearMap(user, null, null, 2).currentMap()).isEqualTo(3); // 맵만 보내도 된다
+        assertThat(towerService.clearMap(user, null, null, 2).currentMap()).isEqualTo(3);
     }
 
     @Test
@@ -199,12 +191,10 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
     void resendOfJustClearedMapIsIdempotent() {
         User user = newUser(0, 100);
         String runId = towerService.depart(user, 1).runId();
-        // 막 출발했을 때는 통과한 맵이 없다
         assertCode(() -> towerService.clearMap(user, runId, 1, 0), "MAP_MISMATCH");
 
         pass(MIN);
-        towerService.clearMap(user, runId, 1, 1); // 65, 지금 1층 맵 2
-        // 바로(최소 시간 전에) 다시 보내도, 시간이 지난 뒤에 다시 보내도 같다
+        towerService.clearMap(user, runId, 1, 1);
         for (int i = 0; i < 2; i++) {
             TowerService.View again = towerService.clearMap(user, runId, 1, 1);
             assertThat(again.result().mapCleared()).isFalse();
@@ -218,22 +208,20 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
             assertThat(again.runId()).isEqualTo(runId);
             pass(MIN);
         }
-        assertThat(towerService.clearMap(user, null, 1, 1).currentMap()).isEqualTo(2); // runId 없이 층·맵만 보내도 멱등
-        assertCode(() -> towerService.clearMap(user, "wrong", 1, 1), "RUN_MISMATCH"); // runId를 보냈으면 맞아야 한다
-        // 층이나 맵 하나만 보낸 요청은 멱등 대상이 아니다
+        assertThat(towerService.clearMap(user, null, 1, 1).currentMap()).isEqualTo(2);
+        assertCode(() -> towerService.clearMap(user, "wrong", 1, 1), "RUN_MISMATCH");
         assertCode(() -> towerService.clearMap(user, runId, null, 1), "MAP_MISMATCH");
 
         fillSatiety(user);
-        towerService.clearMap(user, runId, 1, 2); // 지금 1층 맵 3
-        assertThat(towerService.clearMap(user, runId, 1, 2).currentMap()).isEqualTo(3); // 바로 이전 맵: 멱등
-        assertCode(() -> towerService.clearMap(user, runId, 1, 1), "MAP_MISMATCH");     // 더 옛 맵
-        assertCode(() -> towerService.clearMap(user, runId, 1, 4), "MAP_MISMATCH");     // 건너뛴 맵
+        towerService.clearMap(user, runId, 1, 2);
+        assertThat(towerService.clearMap(user, runId, 1, 2).currentMap()).isEqualTo(3);
+        assertCode(() -> towerService.clearMap(user, runId, 1, 1), "MAP_MISMATCH");
+        assertCode(() -> towerService.clearMap(user, runId, 1, 4), "MAP_MISMATCH");
         assertCode(() -> towerService.clearMap(user, runId, 2, 2), "MAP_MISMATCH");
         TowerService.View v = towerService.get(user);
         assertThat(v.currentMap()).isEqualTo(3);
         assertThat(v.spentToday()).isEqualTo(70);
 
-        // 층의 마지막 맵을 통과해 다음 층 맵 1에 있으면, 아래층의 마지막 맵 재전송이 멱등이다
         clearMaps(user, 3);
         int last = TowerFloorCatalog.mapsPerFloor(1);
         v = towerService.get(user);
@@ -260,17 +248,16 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         patchProgress(user, "highestFloor", 1);
         String runId = towerService.depart(user, 2).runId();
         int last = TowerFloorCatalog.mapsPerFloor(1);
-        assertCode(() -> towerService.clearMap(user, runId, 1, last), "MAP_MISMATCH"); // 이번 원정에서 통과한 맵이 아니다
+        assertCode(() -> towerService.clearMap(user, runId, 1, last), "MAP_MISMATCH");
         pass(MIN);
         assertCode(() -> towerService.clearMap(user, runId, 1, last), "MAP_MISMATCH");
 
-        towerService.clearMap(user, runId, 2, 1); // 65
+        towerService.clearMap(user, runId, 2, 1);
         pass(MIN);
-        TowerService.View v = towerService.clearMap(user, runId, 2, 2); // 30, 가방 빔: 통과하고 귀가
+        TowerService.View v = towerService.clearMap(user, runId, 2, 2);
         assertThat(v.result().endReason()).isEqualTo(TowerService.SATIETY_EMPTY);
         assertCode(() -> towerService.clearMap(user, runId, 2, 2), "NOT_ON_EXPEDITION");
 
-        // 다시 떠난 원정에서 지난 원정의 맵은 멱등이 아니다
         fillSatiety(user);
         String next = towerService.depart(user, 2).runId();
         assertCode(() -> towerService.clearMap(user, next, 1, last), "MAP_MISMATCH");
@@ -279,7 +266,6 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
     @Test
     @DisplayName("포만감 검사가 최소 시간보다 먼저: 19초여도 가방이 비었으면 바로 귀가(SATIETY_EMPTY), 도시락이 있으면 바로 NOT_ENOUGH_SATIETY. 포만감이 충분하면 19초는 MAP_TOO_SOON")
     void satietyCheckedBeforeMinimumTime() {
-        // 가방 빔: 포만감 30으로 맵에 들어온 지 19초
         User empty = newUser(0, 100);
         towerService.depart(empty, null);
         setSatiety(empty, 30);
@@ -293,19 +279,17 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         assertThat(v.satiety()).isEqualTo(30);
         assertThat(v.spentToday()).isZero();
 
-        // 가방에 도시락: 19초여도 기다리라고 하지 않고 먹기를 권한다. 원정은 이어진다
         User withLunch = newUser(3, 100);
         lunchService.cook(withLunch, "lunchbox", 1);
         lunchService.pack(withLunch, "lunchbox", 1);
         String runId = towerService.depart(withLunch, null).runId();
         setSatiety(withLunch, 30);
-        assertCode(() -> towerService.clearMap(withLunch), "NOT_ENOUGH_SATIETY"); // 들어오자마자
+        assertCode(() -> towerService.clearMap(withLunch), "NOT_ENOUGH_SATIETY");
         pass(19);
         assertCode(() -> towerService.clearMap(withLunch, runId, 1, 1), "NOT_ENOUGH_SATIETY");
         assertThat(towerService.get(withLunch).onExpedition()).isTrue();
         assertThat(towerService.get(withLunch).currentMap()).isEqualTo(1);
 
-        // 포만감이 충분하면 19초는 여전히 MAP_TOO_SOON, 20초에 통과
         fillSatiety(withLunch);
         assertCode(() -> towerService.clearMap(withLunch, runId, 1, 1), "MAP_TOO_SOON");
         pass(1);
@@ -326,12 +310,12 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         assertThat(v.secondsUntilClear()).isZero();
         assertCode(() -> towerService.clearMap(user, UUID.randomUUID().toString(), null, null), "RUN_MISMATCH");
 
-        v = towerService.clearMap(user); // 기다리지 않아도 통과한다
+        v = towerService.clearMap(user);
         assertThat(v.result().mapCleared()).isTrue();
         assertThat(v.currentMap()).isEqualTo(2);
         assertThat(v.satiety()).isEqualTo(65);
-        assertThat(v.runId()).isNull();                   // 그 원정은 끝까지 runId 없이 간다
-        assertThat(v.secondsUntilClear()).isEqualTo(MIN); // 이제 시계가 돈다
+        assertThat(v.runId()).isNull();
+        assertThat(v.secondsUntilClear()).isEqualTo(MIN);
         assertThat(progress(user).getMapEnteredAt()).isNotNull();
 
         assertCode(() -> towerService.clearMap(user), "MAP_TOO_SOON");
@@ -372,10 +356,10 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         lunchService.pack(withLunch, "lunchbox", 1);
         towerService.depart(withLunch, null);
         pass(MIN);
-        towerService.clearMap(withLunch); // 65
+        towerService.clearMap(withLunch);
         pass(MIN);
-        towerService.clearMap(withLunch); // 30, 가방에 도시락
-        assertCode(() -> towerService.clearMap(withLunch), "NOT_ENOUGH_SATIETY"); // 포만감 검사가 먼저라 기다리지 않는다
+        towerService.clearMap(withLunch);
+        assertCode(() -> towerService.clearMap(withLunch), "NOT_ENOUGH_SATIETY");
         pass(MIN);
         assertCode(() -> towerService.clearMap(withLunch), "NOT_ENOUGH_SATIETY");
         assertThat(towerService.get(withLunch).onExpedition()).isTrue();
@@ -384,9 +368,9 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         User empty = newUser(0, 100);
         towerService.depart(empty, null);
         pass(MIN);
-        towerService.clearMap(empty); // 65
+        towerService.clearMap(empty);
         pass(MIN);
-        TowerService.View v = towerService.clearMap(empty); // 30, 가방 빔
+        TowerService.View v = towerService.clearMap(empty);
         assertThat(v.result().mapCleared()).isTrue();
         assertThat(v.result().endReason()).isEqualTo(TowerService.SATIETY_EMPTY);
         assertThat(v.onExpedition()).isFalse();
@@ -431,7 +415,7 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         towerService.clearMap(user, runId, 1, 1);
 
         pass(60 * 60);
-        TowerService.View v = towerService.clearMap(user, runId, 1, 2); // 만료가 먼저다: 거절이 아니라 귀가로 알린다
+        TowerService.View v = towerService.clearMap(user, runId, 1, 2);
         assertThat(v.result().endReason()).isEqualTo(TowerService.TIME_UP);
         assertThat(v.result().mapCleared()).isFalse();
         assertThat(v.onExpedition()).isFalse();
@@ -454,17 +438,17 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
         User user = newUser(0, 100);
         String id = user.getTossUserId();
         String bearer = "Bearer " + tokens.issue(id);
-        String legacy = "{\"tossUserId\":\"" + id + "\"}"; // 지금 운영 앱이 보내는 모양
+        String legacy = "{\"tossUserId\":\"" + id + "\"}";
 
         String runId = com.jayway.jsonpath.JsonPath.read(call(bearer, "/api/tower/depart", legacy)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.onExpedition").value(true))
                 .andExpect(jsonPath("$.runId").isString())
                 .andExpect(jsonPath("$.secondsUntilClear").value(MIN))
-                .andExpect(jsonPath("$.mapsPerFloor").value(5))          // 예전 필드는 그대로
+                .andExpect(jsonPath("$.mapsPerFloor").value(5))
                 .andExpect(jsonPath("$.expeditionSecondsLeft").value(3600))
                 .andExpect(jsonPath("$.openFloorCap").value(17))
-                .andExpect(jsonPath("$.faction").value("nature-spirits")) // 층 데이터(M-0)는 필드만 더한다
+                .andExpect(jsonPath("$.faction").value("nature-spirits"))
                 .andExpect(jsonPath("$.wheel").value(1))
                 .andExpect(jsonPath("$.rescueNpcIds[0]").value("ns-hamster"))
                 .andExpect(jsonPath("$.rescueNpcIds[1]").value("ns-woodpecker"))
@@ -472,7 +456,7 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.currentMapMonsters.swarm").value(0))
                 .andExpect(jsonPath("$.currentMapMonsters.boss").value(0))
                 .andExpect(jsonPath("$.currentMapMonsters.provisional").value(true))
-                .andExpect(jsonPath("$.recommendedBp").doesNotExist())   // 전투력 숫자는 싣지 않는다
+                .andExpect(jsonPath("$.recommendedBp").doesNotExist())
                 .andExpect(jsonPath("$.battlePower").doesNotExist())
                 .andExpect(jsonPath("$.bp").doesNotExist())
                 .andReturn().getResponse().getContentAsString(), "$.runId");
@@ -502,9 +486,9 @@ class ClearMapValidationTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.secondsUntilClear").value(MIN));
 
         pass(MIN);
-        call(bearer, "/api/tower/clear-map", legacy).andExpect(status().isOk()) // 예전 앱 요청도 시간만 지나면 통과한다
+        call(bearer, "/api/tower/clear-map", legacy).andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentMap").value(3))
-                .andExpect(jsonPath("$.result.expeditionEnded").value(true))    // 포만감 30, 가방 빔
+                .andExpect(jsonPath("$.result.expeditionEnded").value(true))
                 .andExpect(jsonPath("$.runId").value(nullValue()))
                 .andExpect(jsonPath("$.secondsUntilClear").value(nullValue()));
     }

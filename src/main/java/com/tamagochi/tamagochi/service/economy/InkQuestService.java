@@ -21,13 +21,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 잉크 퀘스트 (economy.quest.enabled, 표는 economy/quests.json). 세기는 모두 서버가 한다:
- * 오늘의 퀘스트는 하루 칸(daily_play)의 오늘 줄, 주간은 그 주 월요일 ~ 일요일 줄의 합, ATTEND 는 그 주의 출석 도장 수.
- * 날짜 · 주는 서버 시계의 한국 날짜다. 날(주)이 바뀌면 못 받은 보상은 사라진다 (그 기간의 세기가 다시 0이다).
- * 받기는 quest_claim 에 INSERT IGNORE (유저 · 퀘스트 · 기간 고유) → 1줄이면 지급 키 quest-{유저}-{기간}-{퀘스트} 로 준다.
- * 화가 회원 2배는 없다.
- */
 @Slf4j
 @Service
 public class InkQuestService {
@@ -48,10 +41,9 @@ public class InkQuestService {
         this.pointService = pointService;
         this.rules = rules;
         this.clock = clock;
-        this.book = InkQuestCatalog.book();   // 서버가 뜰 때 읽는다. 잘못된 파일이면 뜨지 않는다
+        this.book = InkQuestCatalog.book();
     }
 
-    /** count 는 min(need, 센 수) */
     public record QuestView(String id, String emoji, String title, int count, int need, int ink, boolean done, boolean claimed, String go) {}
 
     public record Board(List<QuestView> daily, List<QuestView> weekly) {}
@@ -68,7 +60,6 @@ public class InkQuestService {
         return (q.period() == Period.DAILY ? today : monday(today)).toString();
     }
 
-    /** 오늘 · 이번 주의 센 수 (한 번 읽고 여러 퀘스트가 같이 쓴다) */
     private record Tally(DailyPlayService.Counts today, DailyPlayService.Counts week, int attendWeek, int dailyDone) {}
 
     private Tally tally(long userId, LocalDate today) {
@@ -79,7 +70,7 @@ public class InkQuestService {
         Tally partial = new Tally(day, week, attend, 0);
         int done = 0;
         for (Quest q : book.daily()) {
-            if (q.metric() != Metric.DAILY_DONE && raw(q, partial) >= q.need()) done++;   // 받았는지는 안 본다
+            if (q.metric() != Metric.DAILY_DONE && raw(q, partial) >= q.need()) done++;
         }
         return new Tally(day, week, attend, done);
     }
@@ -95,7 +86,6 @@ public class InkQuestService {
         };
     }
 
-    /** 지금 목록. 표에 쓰지 않는다 */
     @Transactional(readOnly = true)
     public Board board(long userId) {
         LocalDate today = LocalDate.now(clock);
@@ -114,7 +104,6 @@ public class InkQuestService {
         }).toList();
     }
 
-    /** 끝낸 퀘스트의 잉크를 받는다. 받은 잉크를 돌려준다 */
     @Transactional
     public int claim(User user, String questId) {
         if (!rules.questEnabled()) throw new CodedException("QUEST_OFF", "아직 열리지 않았어요.");
@@ -129,7 +118,6 @@ public class InkQuestService {
         return q.ink();
     }
 
-    /** 끝냈고 아직 안 받은 퀘스트 수 (홈의 빨간 점) */
     public static int claimable(Board board) {
         return (int) (board.daily().stream().filter(v -> v.done() && !v.claimed()).count()
                 + board.weekly().stream().filter(v -> v.done() && !v.claimed()).count());

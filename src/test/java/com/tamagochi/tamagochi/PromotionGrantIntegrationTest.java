@@ -40,10 +40,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * grant 모드에서 트레이닝 한 판이 커밋된 뒤 다른 스레드에서 토스 지급이 일어나 GRANTED가 되는지,
- * 앱 전체 연결(이벤트 → 리스너 → 지급 서비스)로 확인한다. 토스 API는 목으로 대신한다.
- */
 @SpringBootTest(properties = {
         "tamagotchi.promotion.mode=grant",
         "tamagotchi.promotion.code=TEST_CODE"
@@ -114,7 +110,6 @@ class PromotionGrantIntegrationTest {
                                 + "\",\"clickCount\":85,\"idempotencyKey\":\"k-" + System.nanoTime() + "\"}")))
                 .andExpect(status().isOk());
 
-        // 사용자 키는 우리 ID에서 toss_ 를 뗀 값, 프로모션 코드와 금액(2원)을 맞게 보낸다
         verify(tossApi, timeout(5000)).execute(eq(userId.substring("toss_".length())), eq("TEST_CODE"), eq("KEY-1"), eq(2));
 
         PromotionGrant grant = awaitStatus(PromotionGrantStatus.GRANTED);

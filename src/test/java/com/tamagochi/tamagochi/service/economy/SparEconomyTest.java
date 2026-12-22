@@ -34,7 +34,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
-/** 가벼운 스파링을 켰을 때 (권하는 숫자: 한 판에 2씩, 하루 30판) */
 @SpringBootTest(properties = {
         "economy.spar.light-cost=2",
         "economy.spar.light-rounds-per-day=30"})
@@ -62,10 +61,10 @@ class SparEconomyTest {
         when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         reset(membershipService);
-        clock.now = Instant.parse("2026-12-02T03:00:00Z");   // 12:00 KST
+        clock.now = Instant.parse("2026-12-02T03:00:00Z");
         user = userService.createUser("toss_spar_eco_" + System.nanoTime(), "스파링");
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
-                .hunger(20).strength(80).build());   // 포만감 80 · 파워 80
+                .hunger(20).strength(80).build());
     }
 
     private Tamagotchi reload() { return tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow(); }
@@ -92,7 +91,7 @@ class SparEconomyTest {
         assertThat(100 - t.getHunger()).isEqualTo(78);
         assertThat(t.getStrength()).isEqualTo(78);
         assertThat(t.fatigue()).isEqualTo(Tamagotchi.FATIGUE_TRAINING);
-        assertThat(r.getReward()).isEqualTo(2 + 10 / 5);   // 낙서 다음 단계(CHILD) 2 + 탭 5번마다 1
+        assertThat(r.getReward()).isEqualTo(2 + 10 / 5);
         assertThat(ink() - before).isEqualTo(r.getReward());
         assertThat(r.getCost()).isEqualTo(2);
         assertThat(r.getLightLeft()).isEqualTo(29);
@@ -142,7 +141,7 @@ class SparEconomyTest {
         assertThat(tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime()).getCost()).isEqualTo(10);
 
         TrainingSession next = tamagotchiService.startTraining(user, null);
-        clock.setKst("2026-12-03T00:00:30");   // 결과를 낸 순간의 날짜로 센다
+        clock.setKst("2026-12-03T00:00:30");
         TrainingResult r = tamagotchiService.training(user, next.getId(), 10, "k-" + System.nanoTime());
         assertThat(r.getCost()).isEqualTo(2);
         assertThat(r.getLightLeft()).isEqualTo(29);

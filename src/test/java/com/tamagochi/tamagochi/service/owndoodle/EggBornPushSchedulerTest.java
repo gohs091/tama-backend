@@ -24,7 +24,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 알에서 깨어난 끄적이가 기다린다는 알림: 누구에게 가고 누구에게 안 가는지 (보내는 규칙 자체는 PushServiceTest) */
 class EggBornPushSchedulerTest {
 
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 17, 14, 0);

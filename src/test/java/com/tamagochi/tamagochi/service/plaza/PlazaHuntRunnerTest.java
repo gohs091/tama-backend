@@ -42,8 +42,8 @@ class PlazaHuntRunnerTest {
         CountDownLatch release = new CountDownLatch(1);
         when(service.hunt(anyLong(), anyString(), anyBoolean())).thenAnswer(inv -> { release.await(5, TimeUnit.SECONDS); return null; });
         PlazaHuntRunner small = new PlazaHuntRunner(service, plaza, PlazaHuntRunner.boundedExecutor("plaza-hunt-test", 1));
-        small.kill(1, "a", false, r -> { });   // 실행 중
-        small.kill(1, "a", false, r -> { });   // 큐 한 칸
+        small.kill(1, "a", false, r -> { });
+        small.kill(1, "a", false, r -> { });
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> small.kill(1, "a", false, r -> { }))
                 .isInstanceOf(java.util.concurrent.RejectedExecutionException.class);
         release.countDown();

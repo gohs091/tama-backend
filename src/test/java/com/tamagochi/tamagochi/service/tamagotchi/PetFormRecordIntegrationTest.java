@@ -47,10 +47,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 실제 앱(메모리 DB)에서 진화가 일어나는 길마다 pet_form 에 한 줄이 남는지 본다: 요청 → 커밋 → 기록용 실행기 → 테이블.
- * 저장은 다른 스레드에서 하므로 줄이 나타날 때까지 잠깐 기다린다. Redis 는 흉내.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -92,7 +88,7 @@ class PetFormRecordIntegrationTest {
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         tossUserId = "toss_form_" + System.nanoTime();
         user = userService.createUser(tossUserId, "모습");
-        giveInk(100_000);   // 진화에는 검은 잉크가 든다 (EvolutionInk): 이 테스트는 기록만 본다
+        giveInk(100_000);
         bearer = "Bearer " + tokens.issue(tossUserId);
     }
 
@@ -104,14 +100,12 @@ class PetFormRecordIntegrationTest {
         return Tamagotchi.builder().evolutionStage(stage).hunger(40).strength(60);
     }
 
-    /** 진화 가능 구간에 들어선 낙서. 잉크 칸 셋이 차 있다 */
     private static Tamagotchi.TamagotchiBuilder babyInZone() {
         return pet(EvolutionStage.BABY).level(LevelRules.zoneStart(EvolutionStage.BABY)).exp(3).stageStartLevel(LevelRules.START_LEVEL)
                 .pendingExp(0).weightDg(101).might(27).faction("ns")
                 .inkMain("white-tiger").inkFamily1("family.beast").inkFamily2("rabbit");
     }
 
-    /** 진화 가능 구간의 마지막 레벨에서, 경험치 1만 더 받으면 저절로 진화하는 낙서 */
     private static Tamagotchi.TamagotchiBuilder babyAboutToEvolve() {
         return pet(EvolutionStage.BABY).level(LevelRules.zoneEnd(EvolutionStage.BABY)).exp(LevelRules.ZONE_EXP_PER_LEVEL - 1)
                 .stageStartLevel(LevelRules.START_LEVEL).pendingExp(0).weightDg(LevelRules.START_WEIGHT_DG).might(5).inkMain("rabbit");
@@ -124,7 +118,6 @@ class PetFormRecordIntegrationTest {
         return rows(petId);
     }
 
-    /** 지금까지 넣은 기록이 모두 저장될 때까지 기다린다: 실행기는 스레드 하나라, 표시 줄 하나가 나타나면 앞의 것은 다 끝났다 */
     private void drain() {
         Tamagotchi marker = Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build();
         marker.hatch();
@@ -182,7 +175,7 @@ class PetFormRecordIntegrationTest {
         assertThat(f.getEffectRoll()).isBetween(0.0, 1.0);
         assertThat(f.getEffectPick()).isBetween(0.0, 1.0);
         Tamagotchi after = tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow();
-        assertThat(after.getInkMain()).isNull();   // 진화는 원래대로 칸을 비운다
+        assertThat(after.getInkMain()).isNull();
         assertThat(after.legendGlow()).isTrue();
     }
 
@@ -201,7 +194,7 @@ class PetFormRecordIntegrationTest {
         assertThat(f.getInkMain()).isEqualTo("rabbit");
         assertThat(f.getInkGrade()).isEqualTo("COMMON");
         assertThat(f.getLevel()).isEqualTo(LevelRules.zoneEnd(EvolutionStage.BABY) + 1);
-        assertThat(f.getStrength()).isEqualTo(50);   // 트레이닝이 파워 10을 쓴 뒤에 진화했다
+        assertThat(f.getStrength()).isEqualTo(50);
         assertThat(f.getMight()).isGreaterThan(5);
     }
 

@@ -13,7 +13,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FarmTest {
 
     private final Instant t0 = Instant.parse("2026-11-10T01:00:00Z");
-    // 곁다리 퀘스트가 있는 날과 없는 날
     private final LocalDate sideDay = LocalDate.ofEpochDay(20_400);
     private final LocalDate plainDay = LocalDate.ofEpochDay(20_401);
 
@@ -57,15 +56,12 @@ class FarmTest {
         farm.plant(0, "blueberry", t0);
         farm.addWater(Duration.ofHours(1), t0);
         assertThat(farm.waterSeconds(t0)).isEqualTo(3600);
-        // 물 1시간 동안 2시간어치, 그 뒤 1시간은 그대로 → 3시간
         Instant t1 = t0.plus(Duration.ofHours(2));
         farm.settle(t1);
         assertThat(farm.plot(0).getGrown()).isEqualTo(Duration.ofHours(3).toSeconds());
         assertThat(farm.waterSeconds(t1)).isZero();
-        // 남은 1시간: 물 30분이면 30분 만에
         farm.addWater(Duration.ofMinutes(30), t1);
         assertThat(farm.remainingSeconds(0, t1)).isEqualTo(Duration.ofMinutes(30).toSeconds());
-        // 물은 8시간까지만
         farm.addWater(Duration.ofHours(20), t1);
         assertThat(farm.waterSeconds(t1)).isEqualTo(FarmCatalog.WATER_MAX.toSeconds());
     }
@@ -88,7 +84,6 @@ class FarmTest {
         assertThat(farm.ripe(0)).isTrue();
         assertThat(farm.bonusReady(plainDay)).isFalse();
 
-        // 다음 날이면 처음부터
         assertThat(farm.questCount(Quest.MEAT, plainDay.plusDays(1))).isZero();
         assertThat(farm.questClaimed(Quest.MEAT, plainDay.plusDays(1))).isFalse();
     }

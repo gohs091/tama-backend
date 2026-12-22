@@ -19,10 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 그림 보강하기 API 연결: 기본 설정의 앱(스위치 켬, S3 꺼짐)을 다른 테스트와 같이 쓴다 (앱을 새로 띄우지 않는다).
- * S3 가 꺼져 있으면 서버에 그림이 없다: 받기는 editable=false · NO_IMAGE, 저장은 400 RETOUCH_NO_IMAGE. 계산 · 검사는 RetouchServiceTest
- */
 class RetouchApiTest extends TowerLunchTestSupport {
 
     static final ObjectMapper JSON = new ObjectMapper();

@@ -11,8 +11,6 @@ import java.time.ZoneId;
 
 @Configuration
 public class AppConfig {
-
-    /** 날짜 기준(하루 상한 등)은 한국 시간이다. 테스트에서는 고정 시계로 바꿔 쓴다. */
     @Bean
     public Clock clock() {
         return Clock.system(ZoneId.of("Asia/Seoul"));

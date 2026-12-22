@@ -15,6 +15,5 @@ public interface DuelLeagueEntryRepository extends JpaRepository<DuelLeagueEntry
 
     Optional<DuelLeagueEntry> findByLeagueIdAndUserId(Long leagueId, Long userId);
 
-    /** 내 신청 (새것부터) */
     List<DuelLeagueEntry> findByUserIdOrderByIdDesc(Long userId, Pageable page);
 }

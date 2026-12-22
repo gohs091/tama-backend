@@ -12,7 +12,7 @@ class AdventureRulesTest {
         assertThat(AdventureRules.pickedInk(20, true)).isEqualTo(2);
         assertThat(AdventureRules.pickedInk(60, true)).isEqualTo(6);
         assertThat(AdventureRules.pickedInk(180, true)).isEqualTo(18);
-        assertThat(AdventureRules.pickedInk(240, true)).isEqualTo(19); // 4분째부터 1분에 +1
+        assertThat(AdventureRules.pickedInk(240, true)).isEqualTo(19);
     }
 
     @Test
@@ -32,7 +32,6 @@ class AdventureRulesTest {
 
     @Test
     void endsWhenNextMinuteWouldDropBelowReserve() {
-        // 잔액 30, 보너스 없음: 1분마다 -2 +1 → 순 -1. 10분 뒤 20, 11분째에 19가 되므로 10분에서 멈춘다
         AdventureRules.Progress p = AdventureRules.progress(60 * 60, 0, 1080, false, 30);
         assertThat(p.ended()).isEqualTo(AdventureRules.EndReason.LOW_INK);
         assertThat(p.minutes()).isEqualTo(10);

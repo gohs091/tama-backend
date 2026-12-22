@@ -32,9 +32,7 @@ public class TamagotchiController {
     private final com.tamagochi.tamagochi.service.quest.StarterQuestService starterQuestService;
     private final com.tamagochi.tamagochi.service.usage.UsageRecorder usageRecorder;
 
-    /** 진화 달성 보상(스케치 10원·완성작 50원). 보상 기록이 실패해도 진화 응답은 그대로 돌려준다 */
     private void rewardEvolution(User user, Tamagotchi tamagotchi) {
-        // 첫걸음 퀘스트 "진화시키기" (직접 고른 진화·구간 끝 자동 진화 모두 여기를 지난다)
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.EVOLVE);
         try {
             evolutionPromotionService.onEvolved(user, tamagotchi.getEvolutionStage());
@@ -43,14 +41,12 @@ public class TamagotchiController {
         }
     }
 
-    /** 삐져서 나간 끄적이를 오늘 달랜다 (하루 한 번). 답의 sootheCount · soothedOn 으로 얼마나 달랬는지 안다 */
     @PostMapping("/soothe")
     public ResponseEntity<?> soothe(@RequestBody CreateTamagotchiRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
         return ResponseEntity.ok(TamagotchiResponse.from(tamagotchiService.soothe(user)));
     }
 
-    /** 삐진 끄적이를 데려온다 (via=ad: 광고를 보고 바로. 아니면 사흘 달랬어야 한다). 거절: NOT_SULKING · NOT_SOOTHED */
     @PostMapping("/come-back")
     public ResponseEntity<?> comeBack(@RequestBody CreateTamagotchiRequest request, @RequestParam(name = "via", required = false) String via) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -64,14 +60,11 @@ public class TamagotchiController {
         return ResponseEntity.ok(TamagotchiResponse.from(tamagotchi));
     }
 
-    /** 오늘 남은 다시 그리기 횟수 */
-    /** 진화 후보 다시 그리기 남은 횟수 */
     @GetMapping("/candidate-redraw/{tossUserId}")
     public ResponseEntity<?> candidateRedrawStatus(@PathVariable String tossUserId) {
         return ResponseEntity.ok(redrawService.candidateStatus(userIdentity.resolve(tossUserId)));
     }
 
-    /** 진화 후보 다시 그리기 한 번 쓰기 (쓴 뒤 앱이 새 후보를 그린다) */
     @PostMapping("/candidate-redraw")
     public ResponseEntity<?> candidateRedraw(@RequestBody EvolveRequest request) {
         return ResponseEntity.ok(redrawService.candidateRedraw(userIdentity.resolve(request.getTossUserId())));
@@ -82,7 +75,6 @@ public class TamagotchiController {
         return ResponseEntity.ok(redrawService.status(userIdentity.resolve(tossUserId)));
     }
 
-    /** 갓 태어난 끄적이가 마음에 안 들면 알로 되돌린다 (하루 2번). 응답은 남은 횟수 */
     @PostMapping("/redraw")
     public ResponseEntity<?> redraw(@RequestBody EvolveRequest request) {
         return ResponseEntity.ok(redrawService.redraw(userIdentity.resolve(request.getTossUserId())));
@@ -103,7 +95,6 @@ public class TamagotchiController {
         private String starterId;
     }
 
-    /** 지금 알을 스타팅 끄적이로 정하고 바로 깨운다 (그리기 대신 만난 아이: 알을 두드리지 않는다). 알일 때만 된다. 응답의 starterId 로 앱이 그림을 채운다 */
     @PostMapping("/starter")
     public ResponseEntity<?> starter(@RequestBody StarterRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -117,7 +108,6 @@ public class TamagotchiController {
         private String name;
     }
 
-    /** 지금 키우는 끄적이 이름 짓기·바꾸기 (1~10글자, 다른 끄적이와 같아도 된다) */
     @PostMapping("/name")
     public ResponseEntity<?> rename(@RequestBody RenameRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -135,13 +125,10 @@ public class TamagotchiController {
     @lombok.NoArgsConstructor
     static class FacingRequest {
         private String tossUserId;
-        /** 폰이 알고 있는 방향 (left | right | front). 모르면 비운다 */
         private String facing;
-        /** 폰이 방향을 모를 때 분석할 지금 단계 그림 (없으면 서버에 저장된 그림으로 분석한다) */
         private String imageBase64;
     }
 
-    /** 지금 단계 그림이 바라보는 쪽이 서버에 없으면 채운다 (폰이 아는 값, 없으면 그림 분석). 이미 있으면 그대로 돌려준다 */
     @PostMapping("/facing")
     public ResponseEntity<?> fillFacing(@RequestBody FacingRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -166,13 +153,12 @@ public class TamagotchiController {
         return ResponseEntity.ok(TamagotchiResponse.from(tamagotchi));
     }
 
-    /** 광고를 본 뒤, 마지막 훈련으로 받을 수 있게 된 진화 게이지를 받는다 (광고 1번 = 훈련 1번의 게이지) */
     @PostMapping("/evo-gauge/claim")
     public ResponseEntity<?> claimEvoGauge(@RequestBody EvolveRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
         com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage before = tamagotchiService.getByUserId(user.getId()).getEvolutionStage();
         Tamagotchi after = evolutionGaugeClaimService.claim(user);
-        if (after.getEvolutionStage() != before) rewardEvolution(user, after); // 구간 끝을 넘겨 저절로 진화했을 때도 진화 보상
+        if (after.getEvolutionStage() != before) rewardEvolution(user, after);
         return ResponseEntity.ok(TamagotchiResponse.from(after));
     }
 
@@ -185,10 +171,6 @@ public class TamagotchiController {
         return ResponseEntity.ok(TamagotchiResponse.from(tamagotchi));
     }
 
-    /**
-     * 앱이 폰 저장소가 지워진 걸 발견했는데 서버에도 원본 그림이 없어 되살릴 수 없을 때 부른다.
-     * 앱은 문의를 안내하고, 운영자는 이 로그를 유저 코드로 찾아 확인한다.
-     */
     @PostMapping("/local-missing")
     public ResponseEntity<?> localMissing(@RequestBody EvolveRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -199,10 +181,6 @@ public class TamagotchiController {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * 원본 그림을 data URL로 돌려준다. CDN에 CORS가 없어 앱이 직접 받아 데이터로 쓸 수 없으므로 서버가 대신 받는다.
-     * 폰 저장소가 지워진 앱이 원본을 되살려 다음 진화에 쓴다. 원본이 없으면 404
-     */
     @GetMapping("/sketch/{tossUserId}")
     public ResponseEntity<?> sketch(@PathVariable String tossUserId) {
         User user = userIdentity.resolve(tossUserId);
@@ -226,11 +204,6 @@ public class TamagotchiController {
         }
     }
 
-    /**
-     * 지금 단계 그림을 data URL로 돌려준다 (원본 그림과 같은 이유: CDN에 CORS가 없어 앱이 직접 받으면 주소로만 쓸 수 있다).
-     * 폰 저장소가 지워진 앱이 이 그림으로 되살린다. 예전에 S3에 올라간 낙서 그림은 구멍을 채우기 전 그림이라 여기서 채워서 준다
-     * (스케치·완성작은 몸 안 틈이 진짜 배경일 수 있어 그대로 준다). 그림이 없으면 404
-     */
     @GetMapping("/stage-image/{tossUserId}")
     public ResponseEntity<?> stageImage(@PathVariable String tossUserId) {
         User user = userIdentity.resolve(tossUserId);
@@ -260,9 +233,6 @@ public class TamagotchiController {
     private static final java.net.http.HttpClient SKETCH_HTTP = java.net.http.HttpClient.newBuilder()
             .connectTimeout(java.time.Duration.ofSeconds(5)).build();
 
-    /**
-     * 지금 단계 배틀 기술. 없으면 그림을 보고 정해 저장한다(단계마다 한 번). 알이거나 정하지 못하면 204 (앱은 기본 기술로 연출)
-     */
     @PostMapping("/skill")
     public ResponseEntity<?> skill(@RequestBody SkillRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -275,8 +245,8 @@ public class TamagotchiController {
     @GetMapping("/{tossUserId}")
     public ResponseEntity<?> get(@PathVariable String tossUserId) {
         User user = userIdentity.resolve(tossUserId);
-        pushService.seen(user.getId());   // 지금 앱을 보고 있다: 알림을 보내지 않는다
-        usageRecorder.visited(user.getId());   // 일별 접속 기록 (하루에 한 줄). 실패해도 조회는 그대로다
+        pushService.seen(user.getId());
+        usageRecorder.visited(user.getId());
 
         Tamagotchi tamagotchi = tamagotchiService.getByUserId(user.getId());
         return ResponseEntity.ok(TamagotchiResponse.from(tamagotchi));
@@ -325,11 +295,10 @@ public class TamagotchiController {
                 request.getIdempotencyKey()
         );
         Tamagotchi after = tamagotchiService.getByUserId(user.getId());
-        if (after.getEvolutionStage() != before) rewardEvolution(user, after); // 구간 끝을 넘겨 저절로 진화했을 때도 진화 보상
+        if (after.getEvolutionStage() != before) rewardEvolution(user, after);
         return ResponseEntity.ok(result);
     }
 
-    /** 한 판만큼 회복 (고기·알약 각각 최대 4개, 먹인 만큼만 잉크) */
     @PostMapping("/recover")
     public ResponseEntity<?> recover(@RequestBody PillRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());

@@ -28,11 +28,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 끄적랜드 모험. 잉크통처럼 서버 시계로 시간을 재고, 앱을 닫아도 이어진다.
- * 모험 중에는 잉크를 바로 빼지 않고 지금까지의 소모·줍기를 계산해 보여 주다가, 끝날 때 한 번에 정산한다.
- * 잉크 발견은 정해진 탐험 시간에 일어나며, 발견하는 즉시 보관함에 넣는다.
- */
 @Service
 @RequiredArgsConstructor
 public class AdventureService {
@@ -45,7 +40,6 @@ public class AdventureService {
     private final TamagotchiRepository tamagotchiRepository;
     private final Clock clock;
 
-    /** homeRegionId: 도감에서 이 잉크가 들어가는 구역 (계열 잉크는 null) */
     public record InkView(String id, String emoji, String name, String grade, String family, String familyName, String homeRegionId) {
         public static InkView of(LandCatalog.Ink ink) {
             String familyName = LandCatalog.family(ink.family()).map(LandCatalog.Family::name).orElse(null);
@@ -54,13 +48,8 @@ public class AdventureService {
         }
     }
 
-    /** 이번 모험에서 찾은 잉크와, 시작 후 몇 초에 찾았는지 (화면에서 발견 알림을 띄울 때 쓴다) */
     public record Found(InkView ink, int atSeconds) {}
 
-    /**
-     * 모험 상태. 모험 중이면 지금까지의 시간·소모·줍기와 이번에 찾은 잉크를, 끝났으면 마지막 결과를 담는다.
-     * balance는 이번 모험의 소모·줍기까지 반영한 잔액이다. endedNow는 이번 호출에서 끝나 정산했는지다.
-     */
     public record Status(boolean running, String regionId, String regionName, int elapsedSeconds, int maxMinutes,
                          int spentInk, int pickedInk, int balance, int costPerMinute,
                          int progressPercent, int foundCount, int totalCount, List<Found> found,
@@ -110,7 +99,6 @@ public class AdventureService {
         return running(user, adventure, live(user, adventure));
     }
 
-    /** 멈추기. 지금까지 다 채운 분만큼 탐험을 저장하고 잉크를 정산한다 */
     @Transactional
     public Status stop(User user) {
         Adventure adventure = adventureRepository.findByUserId(user.getId()).orElse(null);
@@ -120,7 +108,6 @@ public class AdventureService {
         return idle(user, adventure, true);
     }
 
-    /** 로컬 개발 전용: 잉크를 쓰지 않고 구역을 minutes분 탐험한 것으로 치고 그만큼 발견한다 */
     @Transactional
     public void devExplore(User user, String regionId, int minutes) {
         LandCatalog.Region region = LandCatalog.region(regionId)
@@ -131,7 +118,6 @@ public class AdventureService {
         discover(user, region, progress.getExploredMinutes());
     }
 
-    /** 지금 시각 기준으로 계산한 이번 모험 (아직 저장하지 않은 값) */
     private record Live(int seconds, AdventureRules.Progress progress, int spent, int picked, int balanceBefore) {
         int net() { return picked - spent; }
     }
@@ -142,7 +128,6 @@ public class AdventureService {
         int balance = wallet(user).getBalance();
         AdventureRules.Progress progress = AdventureRules.progress(elapsed, adventure.getExploredAtStart(),
                 region.totalMinutes(), adventure.isBonus(), balance);
-        // 끝났으면 끝난 시점까지만, 아니면 지금까지(줍기는 초 단위, 소모는 다 채운 분 단위)
         int seconds = progress.ended() != null ? progress.minutes() * 60 : elapsed;
         int spent = AdventureRules.spentInk(progress.minutes(), adventure.getExploredAtStart());
         int picked = AdventureRules.pickedInk(seconds, adventure.isBonus());
@@ -152,7 +137,6 @@ public class AdventureService {
 
     private void finish(User user, Adventure adventure, Live live, AdventureRules.EndReason reason) {
         int net = live.net();
-        // 같은 모험을 두 번 정산하지 않도록 모험마다 고정 키를 쓴다
         String key = "adventure-" + user.getId() + "-" + adventure.getStartedAt().toEpochMilli();
         if (net > 0) pointService.earnPoint(user, net, key);
         if (net < 0) pointService.usePoint(user, -net, key);
@@ -161,7 +145,6 @@ public class AdventureService {
         tamagotchiRepository.findActiveByUserId(user.getId()).ifPresent(p -> p.setAdventuring(false));
     }
 
-    /** 누적 탐험 시간까지 발견된 잉크 중 보관함에 없는 것을 넣는다 */
     private void discover(User user, LandCatalog.Region region, int exploredMinutes) {
         Set<String> owned = ownedInkIds(user);
         Instant now = clock.instant();

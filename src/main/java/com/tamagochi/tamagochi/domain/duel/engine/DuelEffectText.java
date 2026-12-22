@@ -2,15 +2,10 @@ package com.tamagochi.tamagochi.domain.duel.engine;
 
 import java.util.Map;
 
-/**
- * 고유 효과의 한 줄 문장 (화면용. 판정은 이 글을 보지 않는다). 프론트 src/duel/dev/effectText.ts 를 옮긴 것이고 낱말은 모두 임시다.
- * 효과 후보 표(ink-effect-draft.json)의 text 와 같은 글이 나오는지 DuelEffectTextTest 가 후보 전부로 맞춰 본다.
- */
 public final class DuelEffectText {
 
     private DuelEffectText() {}
 
-    /** 잉크 계열 28가지의 화면 이름 */
     static final Map<String, String> INK_FAMILY_LABELS = DuelRules.nullSafe(Map.ofEntries(
             Map.entry("beast", "짐승"), Map.entry("fish", "물고기"), Map.entry("insect", "곤충"), Map.entry("scale", "비늘"), Map.entry("reptile", "파충류"),
             Map.entry("shadow", "그림자"), Map.entry("tentacle", "촉수"), Map.entry("ice", "서리"), Map.entry("marine", "바다짐승"), Map.entry("steel", "강철"),
@@ -18,7 +13,6 @@ public final class DuelEffectText {
             Map.entry("heraldry", "문장"), Map.entry("stardust", "별가루"), Map.entry("spirit", "정령"), Map.entry("crustacean", "껍데기"), Map.entry("primate", "원숭이"),
             Map.entry("plant", "풀"), Map.entry("flower", "꽃"), Map.entry("engine", "엔진"), Map.entry("clockwork", "태엽"), Map.entry("electric", "번개"),
             Map.entry("wind", "바람"), Map.entry("cosmic", "우주"), Map.entry("sweet", "달콤이")));
-    /** 집 구역의 화면 이름 (프론트 data/characterTags.ts 의 FACTION_LABELS 의 name) */
     static final Map<String, String> REGION_LABELS = DuelRules.nullSafe(Map.ofEntries(
             Map.entry("nature-spirits", "정령의 숲"), Map.entry("deep-savers", "깊은 바다"), Map.entry("nightmare-soldiers", "유령의집"),
             Map.entry("wind-guardians", "계곡"), Map.entry("metal-empire", "기계 왕국"), Map.entry("virus-busters", "기사들의 성"),
@@ -32,7 +26,6 @@ public final class DuelEffectText {
     private static final Map<String, String> RATIO_WORDS = DuelRules.nullSafe(Map.of("1/3", "3분의 1", "1/2", "절반", "2/3", "3분의 2"));
     private static final Map<String, String> STAGE_WORDS = DuelRules.nullSafe(Map.of("doodle", "낙서", "sketch", "스케치", "complete", "완성작", "up", "나보다 더 자란"));
 
-    /** 마지막 글자의 받침 번호 (0이면 받침 없음, 8이면 ㄹ). 한글이 아니면 0 */
     static int jong(String word) {
         if (word == null || word.isEmpty()) return 0;
         char c = word.charAt(word.length() - 1);
@@ -71,7 +64,6 @@ public final class DuelEffectText {
         return v == null ? d : v;
     }
 
-    /** 효과 한 줄 (가방 화면 · 듀얼 화면의 상세) */
     public static String text(DuelFx f) {
         String x = nz(f.x());
         switch (f.t()) {
@@ -145,12 +137,10 @@ public final class DuelEffectText {
         }
     }
 
-    /** 상세에만 붙이는 덧말 (없으면 빈 글) */
     public static String more(DuelFx f) {
         return f.is("thorns") || f.is("counter") ? "상대 하트가 1은 남아요" : "";
     }
 
-    /** 효과가 켜지려면 가방에 있어야 하는 스티커 (단짝 스티커 · 이름이 정해진 스티커 키우기 · 스티커 태우기). 없으면 null */
     public static String needs(DuelFx f) {
         if ((f.is("sticker-buddy") || f.is("sticker-boost") || f.is("sticker-burn")) && f.sticker() != null && !f.sticker().isEmpty() && !"any".equals(f.sticker())) {
             return f.sticker();

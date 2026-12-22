@@ -72,16 +72,16 @@ class MeetBattleServiceTest {
         hello(guest);
         assertThat(host.last("intro")).isNotNull();
         now.addAndGet(MeetBattleRules.INTRO_MS);
-        captured(false).run(); // 연출 끝 → 카운트다운
+        captured(false).run();
         assertThat(guest.last("countdown")).isNotNull();
         now.addAndGet(MeetBattleRules.COUNTDOWN_MS);
-        captured(false).run(); // 카운트다운 끝 → 대결
+        captured(false).run();
     }
 
     @Test
     void 방을_만들면_QR_코드를_받고_친구가_그_코드로_들어온다() {
         service.create(host, 1L);
-        assertThat(code()).matches("\\d{6}"); // 친구가 바로 입력할 수 있는 숫자 6자리
+        assertThat(code()).matches("\\d{6}");
 
         service.join(guest, 2L, code().toLowerCase());
 
@@ -95,7 +95,6 @@ class MeetBattleServiceTest {
         when(recorder.nickname(2L)).thenReturn("영희");
         service.create(host, 1L);
         service.join(guest, 2L, code());
-        // 화면이 닉네임을 보내도 무시하고 서버 값을 쓴다
         service.onMessage(host, "{\"t\":\"hello\",\"profile\":{\"image\":\"data:image/png;base64,AA\",\"name\":\"뭉치\",\"nickname\":\"가짜\"}}");
 
         JsonNode foe = guest.last("room").path("foe").path("profile");
@@ -173,7 +172,7 @@ class MeetBattleServiceTest {
         String first = code();
         now.addAndGet(5 * 60_000);
         service.sweep();
-        assertThat(code()).isEqualTo(first);                      // 초대 주소·불러 준 코드가 그대로 통한다
+        assertThat(code()).isEqualTo(first);
 
         service.join(guest, 2L, first);
         assertThat(guest.last("error")).isNull();

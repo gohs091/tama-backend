@@ -17,7 +17,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** 탑 원정 중에는 가방에 챙긴 도시락만 먹을 수 있다: 집에서 포만감을 채우는 먹이기는 거절한다 */
 class ExpeditionFeedingTest extends TowerLunchTestSupport {
 
     @Autowired TamagotchiService tamagotchiService;
@@ -88,7 +87,7 @@ class ExpeditionFeedingTest extends TowerLunchTestSupport {
         User full = newUser(0, 100);
         int fullInk = ink(full);
         towerService.depart(full, null);
-        tamagotchiService.recover(full, key()); // 포만감이 가득이라 알약 4개만
+        tamagotchiService.recover(full, key());
         assertThat(pet(full).satiety()).isEqualTo(100);
         assertThat(pet(full).getStrength()).isEqualTo(92);
         assertThat(ink(full)).isEqualTo(fullInk - 20);

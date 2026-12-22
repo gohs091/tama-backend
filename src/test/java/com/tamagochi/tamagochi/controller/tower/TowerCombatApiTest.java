@@ -18,7 +18,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 전투 데이터 읽기 주소(H-2): 끄적이 기본 수치·층별 몬스터·스킬·보조, 그리고 예전 탑 응답이 그대로인지 */
 class TowerCombatApiTest extends TowerLunchTestSupport {
 
     @Autowired MockMvc mvc;
@@ -35,7 +34,6 @@ class TowerCombatApiTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.provisional").value(true))
                 .andExpect(jsonPath("$.monsters.length()").value(TowerMonsterCatalog.monsters().byFloor().size()));
 
-        // 몬스터: 파일에서 읽은 값 그대로
         for (int i = 0; i < 2; i++) {
             FloorMonsters m = TowerMonsterCatalog.floor(i + 1).orElseThrow();
             String at = "$.monsters[" + i + "]";
@@ -47,7 +45,6 @@ class TowerCombatApiTest extends TowerLunchTestSupport {
                     .andExpect(jsonPath(at + ".boss.hp").value(m.boss().hp()))
                     .andExpect(jsonPath(at + ".boss.attack").value(m.boss().attack()));
         }
-        // 정한 숫자(임시)도 한 번 못 박아 둔다
         res.andExpect(jsonPath("$.monsters[0].normal.hp").value(100))
                 .andExpect(jsonPath("$.monsters[0].normal.attack").value(24))
                 .andExpect(jsonPath("$.monsters[0].swarm.hp").value(30))
@@ -58,7 +55,6 @@ class TowerCombatApiTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.monsters[1].boss.hp").value(564))
                 .andExpect(jsonPath("$.monsters[1].boss.attack").value(42));
 
-        // 끄적이 기본 수치 (임시)
         res.andExpect(jsonPath("$.player.provisional").value(true))
                 .andExpect(jsonPath("$.player.source").value("prototype"))
                 .andExpect(jsonPath("$.player.note").isNotEmpty())
@@ -86,7 +82,6 @@ class TowerCombatApiTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.player.defeat.losesAnything").value(false))
                 .andExpect(jsonPath("$.player.damageFormula").isNotEmpty());
 
-        // 스킬·보조: 파일 내용 그대로
         res.andExpect(jsonPath("$.skills.provisional").value(true))
                 .andExpect(jsonPath("$.skills.skills.length()").value(9))
                 .andExpect(jsonPath("$.skills.skills[0].id").value("fire"))
@@ -99,7 +94,6 @@ class TowerCombatApiTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.supports.supports[0].prototypeValues.extraShots").value(2))
                 .andExpect(jsonPath("$.supports.slots.rows.length()").value(3));
 
-        // 전투력 숫자는 어디에도 없다
         res.andExpect(jsonPath("$..bp").isEmpty())
                 .andExpect(jsonPath("$..recommendedBp").isEmpty())
                 .andExpect(jsonPath("$..battlePower").isEmpty());

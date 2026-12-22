@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** /api/today: 모양, 조회는 아무것도 주거나 쓰지 않는다, 도장 · 받기, 본인만 */
 class TodayApiTest extends TodayTestBase {
 
     @Autowired MockMvc mvc;
@@ -84,18 +83,18 @@ class TodayApiTest extends TodayTestBase {
                 .andExpect(jsonPath("$.quests.daily[0].go").value("plaza"))
                 .andExpect(jsonPath("$.quests.daily[4].go").value(nullValue()))
                 .andExpect(jsonPath("$.quests.weekly", hasSize(3)))
-                .andExpect(jsonPath("$.quests.dailyResetInSeconds").value(12 * 3600))   // 12:00 KST → 자정까지
-                .andExpect(jsonPath("$.quests.weeklyResetInSeconds").value(4 * 86400 + 12 * 3600))   // 수요일 12:00 → 월요일 0시
+                .andExpect(jsonPath("$.quests.dailyResetInSeconds").value(12 * 3600))
+                .andExpect(jsonPath("$.quests.weeklyResetInSeconds").value(4 * 86400 + 12 * 3600))
                 .andExpect(jsonPath("$.play.hunts").value(0))
-                .andExpect(jsonPath("$.play.huntLightLeft").value(0))   // 사냥 · 스파링은 지금 동작 (기본 설정)
-                .andExpect(jsonPath("$.play.huntInk").value(5))   // 잉크 주머니에 넣는 양
+                .andExpect(jsonPath("$.play.huntLightLeft").value(0))
+                .andExpect(jsonPath("$.play.huntInk").value(5))
                 .andExpect(jsonPath("$.play.painterDoubleLeft").value(0))
                 .andExpect(jsonPath("$.play.spars").value(0))
                 .andExpect(jsonPath("$.play.sparLightLeft").value(0))
                 .andExpect(jsonPath("$.play.sparLightCost").value(10));
 
         assertThat(ink()).isEqualTo(before);
-        assertThat(wallets.findByUserId(user.getId()).orElseThrow().getVisitRewardAt()).isEqualTo(visitBefore);   // 접속 보상을 받지 않았다
+        assertThat(wallets.findByUserId(user.getId()).orElseThrow().getVisitRewardAt()).isEqualTo(visitBefore);
         assertThat(dailyPlayRepository.findByUserIdAndPlayDate(user.getId(), LocalDate.parse("2026-12-02"))).isEmpty();
         assertThat(stampRepository.findFirstByUserIdOrderByStampDateDesc(user.getId())).isEmpty();
         assertThat(claimRepository.findByUserIdAndPeriodIn(user.getId(), java.util.List.of("2026-12-02", "2026-11-30"))).isEmpty();
@@ -132,7 +131,7 @@ class TodayApiTest extends TodayTestBase {
     @Test
     void 끝낸_퀘스트를_받는다() throws Exception {
         played("2026-12-02", 30, 0, 0);
-        getToday().andExpect(jsonPath("$.claimable").value(2))   // 도장 1 + 사냥 30
+        getToday().andExpect(jsonPath("$.claimable").value(2))
                 .andExpect(jsonPath("$.quests.daily[0].done").value(true))
                 .andExpect(jsonPath("$.play.hunts").value(30));
         postJson("/api/today/quests/d-spar-3/claim").andExpect(status().isBadRequest())

@@ -17,15 +17,9 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.LocalDate;
 
-/**
- * 완성작 트레이닝 결과에 따른 프로모션 대상 판정과 기록.
- * mode=off 이면 아무것도 하지 않고, record 이면 대상 여부를 판정해 기록만 남긴다(실제 지급은 아직 연동 전).
- */
 @Service
 @Slf4j
 public class PromotionService {
-
-    /** off: 판정 안 함 / record: 대상 여부를 판정해 기록만 함 / grant: 기록하고 토스 포인트를 실제로 지급 */
     public enum Mode { OFF, RECORD, GRANT }
 
     private final PromotionGrantRepository repository;
@@ -49,23 +43,19 @@ public class PromotionService {
         return mode != Mode.OFF;
     }
 
-    /** 하루 상한에 세지 않도록 먼 과거 날짜를 쓰는 관리자 테스트 지급용 날짜 */
     static final LocalDate TEST_GRANT_DATE = LocalDate.of(1970, 1, 1);
 
-    /** 관리자 테스트 지급 한 건을 기록한다 (트레이닝과 무관, 하루 상한에 세지 않음). 지급은 호출한 쪽이 시작한다. */
     @Transactional
     public PromotionGrant recordTest(User user, int amount) {
         return repository.save(new PromotionGrant(user, "admin-test-" + PromotionGrant.shortRandomId(),
                 TEST_GRANT_DATE, 0, 0, amount));
     }
 
-    /** 관리자 테스트 지급 한 건(진화 보상용 코드로 보낸다). 실제 진화 보상 횟수에는 세지 않는다. */
     @Transactional
     public PromotionGrant recordEvolutionTest(User user, int amount) {
         return repository.save(PromotionGrant.evolutionTest(user, TEST_GRANT_DATE, amount));
     }
 
-    /** 트레이닝 화면에 보여줄 프로모션 안내: 구간표와 오늘 남은 횟수 */
     public PromotionInfo info(User user) {
         int remaining = 0;
         if (isEnabled()) {
@@ -81,7 +71,6 @@ public class PromotionService {
                 .build();
     }
 
-    /** 이번 트레이닝(세션)의 프로모션 결과를 정한다. 꺼져 있으면 null. */
     @Transactional
     public PromotionOutcome evaluate(User user, String trainingSessionId, int clickCount) {
         if (!isEnabled()) return null;
@@ -101,7 +90,7 @@ public class PromotionService {
         int amount = PromotionRules.amountForTier(tier);
         PromotionGrant grant = repository.save(new PromotionGrant(user, trainingSessionId, today, clickCount, tier, amount));
         if (mode == Mode.GRANT) {
-            events.publishEvent(new PromotionRecordedEvent(grant.getId())); // 커밋된 뒤 지급을 시작한다
+            events.publishEvent(new PromotionRecordedEvent(grant.getId()));
         }
         log.info("프로모션 대상 기록 - userId: {}, taps: {}, tier: {}, amount: {}", user.getId(), clickCount, tier, amount);
         return outcome(PromotionOutcome.Result.RECORDED, tier, amount, remaining - 1);
