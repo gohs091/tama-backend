@@ -72,6 +72,9 @@ jobs:
             HUNT_PAINTER_DOUBLE_KILLS=${{ vars.HUNT_PAINTER_DOUBLE_KILLS }}
             SPAR_LIGHT_COST=${{ vars.SPAR_LIGHT_COST }}
             SPAR_LIGHT_ROUNDS=${{ vars.SPAR_LIGHT_ROUNDS }}
+            SPAR_RESCUE_PER_DAY=${{ vars.SPAR_RESCUE_PER_DAY }}
+            SPAR_RESCUE_WIN_INK=${{ vars.SPAR_RESCUE_WIN_INK }}
+            SPAR_RESCUE_LOSE_INK=${{ vars.SPAR_RESCUE_LOSE_INK }}
             ATTENDANCE_ENABLED=${{ vars.ATTENDANCE_ENABLED }}
             INK_QUEST_ENABLED=${{ vars.INK_QUEST_ENABLED }}
             IMAGE_INK_STYLE=${{ vars.IMAGE_INK_STYLE }}

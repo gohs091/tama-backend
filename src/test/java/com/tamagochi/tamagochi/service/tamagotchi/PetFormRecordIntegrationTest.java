@@ -186,7 +186,7 @@ class PetFormRecordIntegrationTest {
         TrainingSession session = tamagotchiService.startTraining(user, null);
         jdbc.update("update training_session set started_at = ? where id = ?", LocalDateTime.now(clock).minusSeconds(15), session.getId());
 
-        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime());
+        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime(), false);
 
         PetForm f = awaitRows(petId, 1).get(0);
         assertThat(f.getStage()).isEqualTo("CHILD");

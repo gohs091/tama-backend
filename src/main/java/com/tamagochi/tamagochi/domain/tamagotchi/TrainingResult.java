@@ -31,4 +31,8 @@ public class TrainingResult {
     private Integer cost;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Integer lightLeft;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean rescued;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer rescueLeft;
 }

@@ -147,7 +147,7 @@ class PetGrowRecordIntegrationTest {
         TrainingSession session = tamagotchiService.startTraining(user, null);
         jdbc.update("update training_session set started_at = ? where id = ?", LocalDateTime.now(clock).minusSeconds(15), session.getId());
 
-        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime());
+        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime(), false);
 
         PetGrowDay row = today(petId);
         assertThat(row.getTrainings()).isEqualTo(1);
@@ -211,7 +211,7 @@ class PetGrowRecordIntegrationTest {
         assertThat(huntService.hunt(user.getId(), enemy(), false).ok()).isTrue();
         TrainingSession session = tamagotchiService.startTraining(user, null);
         jdbc.update("update training_session set started_at = ? where id = ?", LocalDateTime.now(clock).minusSeconds(15), session.getId());
-        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime());
+        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime(), false);
         post("/api/tamagotchi/feed", "f1");
         post("/api/tamagotchi/pill", "p1");
 

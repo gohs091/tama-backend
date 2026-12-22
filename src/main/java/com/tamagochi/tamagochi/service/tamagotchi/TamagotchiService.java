@@ -295,6 +295,10 @@ public class TamagotchiService {
         return session;
     }
 
+    public int rescueLeft(User user) {
+        return economyRules.rescueLeft(dailyPlayService.inlineReady() ? dailyPlayService.today(user.getId()).spars() : 0);
+    }
+
     private void requireHome(Tamagotchi tamagotchi) {
         if (tamagotchi.isBathing()) {
             throw new IllegalStateException("잉크통에 들어가 있어요. 꺼낸 뒤에 해 주세요.");
@@ -310,7 +314,7 @@ public class TamagotchiService {
     }
 
     @Transactional
-    public TrainingResult training(User user, String sessionId, int clickCount, String idempotencyKey) {
+    public TrainingResult training(User user, String sessionId, int clickCount, String idempotencyKey, boolean hero) {
         Tamagotchi tamagotchi = tamagotchiRepository.findActiveByUserId(user.getId())
                 .orElseThrow(() -> new IllegalStateException("다마고치가 존재하지 않습니다."));
 
@@ -326,7 +330,7 @@ public class TamagotchiService {
         boolean win = myPower > enemyPower;
 
         int round = 0;
-        if (economyRules.sparLightOn() && dailyPlayService.inlineReady()) round = dailyPlayService.addSpar(user.getId());
+        if ((hero || economyRules.sparLightOn()) && dailyPlayService.inlineReady()) round = dailyPlayService.addSpar(user.getId());
         else dailyPlayService.addSparLater(user.getId());
         int cost = economyRules.sparCost(round);
         tamagotchi.consumeForTraining(cost, cost);
@@ -334,19 +338,11 @@ public class TamagotchiService {
         farmService.progress(user, com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest.TRAIN, 1);
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.TRAIN);
 
-        int baseReward = switch (tamagotchi.getEvolutionStage()) {
-            case BABY -> 1;
-            case CHILD -> 2;
-            case ADULT -> 3;
-            default -> 0;
-        };
-
-        int bonusReward = taps / 5;
-        int totalReward = baseReward + bonusReward;
+        int totalReward = hero ? economyRules.rescueInk(round, win) : tapReward(tamagotchi.getEvolutionStage(), taps);
         boolean painter = membershipService.isPainter(user.getId());
         if (painter) totalReward *= 2;
 
-        pointService.earnPoint(user, totalReward, idempotencyKey + "-earn");
+        if (totalReward > 0) pointService.earnPoint(user, totalReward, idempotencyKey + "-earn");
 
         int mightBefore = tamagotchi.might();
         evolutionInk.gate(user, tamagotchi);
@@ -387,7 +383,19 @@ public class TamagotchiService {
                 .drop(drop)
                 .cost(economyRules.sparLightRoundsPerDay() > 0 ? cost : null)
                 .lightLeft(economyRules.sparLightRoundsPerDay() > 0 ? Math.max(0, economyRules.sparLightRoundsPerDay() - round) : null)
+                .rescued(hero ? economyRules.rescue(round) : null)
+                .rescueLeft(hero ? economyRules.rescueLeft(round) : null)
                 .build();
+    }
+
+    private static int tapReward(EvolutionStage stage, int taps) {
+        int base = switch (stage) {
+            case BABY -> 1;
+            case CHILD -> 2;
+            case ADULT -> 3;
+            default -> 0;
+        };
+        return base + taps / 5;
     }
 
     @Transactional

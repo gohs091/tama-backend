@@ -138,6 +138,33 @@ class TrainingFlowIntegrationTest {
     }
 
     @Test
+    @DisplayName("hero 를 보내면 시작 · 결과에 이웃 칸이 오고, 보내지 않으면 칸이 없다")
+    void heroFieldsOnlyWhenAsked() throws Exception {
+        JsonNode plain = objectMapper.readTree(startTraining().getResponse().getContentAsString());
+        assertThat(plain.has("rescueLeft")).isFalse();
+        clock.now = clock.now.plusSeconds(11);
+        submit(plain.path("sessionId").asText(), 90).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reward").value(15))
+                .andExpect(jsonPath("$.rescued").doesNotExist())
+                .andExpect(jsonPath("$.rescueLeft").doesNotExist());
+
+        JsonNode hero = objectMapper.readTree(mvc.perform(post("/api/tamagotchi/training/start")
+                        .header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tossUserId\":\"" + userId + "\",\"hero\":true}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(hero.path("rescueLeft").isInt()).isTrue();
+        clock.now = clock.now.plusSeconds(11);
+        JsonNode result = objectMapper.readTree(mvc.perform(post("/api/tamagotchi/training")
+                        .header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tossUserId\":\"" + userId + "\",\"sessionId\":\"" + hero.path("sessionId").asText()
+                                + "\",\"clickCount\":90,\"hero\":true,\"idempotencyKey\":\"k-" + System.nanoTime() + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(result.path("rescued").asBoolean()).isTrue();
+        assertThat(result.path("reward").asInt()).isEqualTo(result.path("win").asBoolean() ? 30 : 5);
+        assertThat(result.path("rescueLeft").isInt()).isTrue();
+    }
+
+    @Test
     @DisplayName("프로모션 안내는 구간표와 오늘 남은 횟수를 알려주고, 남의 ID로는 볼 수 없다")
     void promotionInfo() throws Exception {
         mvc.perform(get("/api/promotion/training/" + userId).header("Authorization", bearer))
