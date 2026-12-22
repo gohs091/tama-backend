@@ -257,6 +257,12 @@ public class PointService {
     }
 
     @Transactional
+    public void payInk(User user, int amount, String idempotencyKey) {
+        if (getWallet(user).getBalance() < amount) throw new IllegalStateException("잉크가 모자라요.");
+        usePoint(user, amount, idempotencyKey);
+    }
+
+    @Transactional
     public PointTransaction usePoint(User user, int amount, String idempotencyKey) {
         String redisKey = IDEMPOTENCY_KEY_PREFIX + idempotencyKey;
         Boolean isNew = redisTemplate.opsForValue()

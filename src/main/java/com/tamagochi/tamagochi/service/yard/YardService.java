@@ -33,7 +33,7 @@ public class YardService {
     public record View(int fruit, boolean ripe, long remainingSeconds, long growSeconds, int harvestAmount, int boostsLeft,
                        Map<String, String> slots, Map<String, Integer> props, String background, String ownFaction,
                        List<String> ownedBackgrounds, int backgroundPrice, List<PropPrice> shop, int balance, int harvested,
-                       List<YardCatalog.RoomItem> roomShop, Map<String, int[]> roomPos) {}
+                       List<YardCatalog.RoomItem> roomShop, Map<String, int[]> roomPos, int inkPerFruit) {}
 
     @Transactional
     public View get(User user) {
@@ -55,15 +55,19 @@ public class YardService {
     }
 
     @Transactional
-    public View buyProp(User user, String propId, String slot, Integer x, Integer y) {
+    public View buyProp(User user, String propId, String slot, Integer x, Integer y, boolean ink) {
         Yard yard = yard(user);
         if (slot != null && !slot.isBlank()) YardCatalog.requireFit(slot, propId);
-        yard.buyProp(propId);
+        String payKey = "yard-prop-" + user.getId() + "-" + propId + "-" + yard.owned(propId);
+        int inkPrice = YardCatalog.inkOf(YardCatalog.propPrice(propId));
+        if (ink) yard.addProp(propId);
+        else yard.buyProp(propId);
         if (slot != null && !slot.isBlank()) {
             yard.place(slot, propId);
             if (x != null && y != null) yard.moveRoom(slot, x, y);
             markRoomQuest(user, slot);
         }
+        if (ink) pointService.payInk(user, inkPrice, payKey);
         return view(user, yard, 0);
     }
 
@@ -141,6 +145,6 @@ public class YardService {
                 YardCatalog.HARVEST, yard.boostsLeft(LocalDate.now(clock)),
                 new TreeMap<>(yard.getSlots()), new TreeMap<>(yard.getProps()), yard.getBackground(), ownFaction(user),
                 owned, YardCatalog.BACKGROUND_PRICE, shop, pointService.getWallet(user).getBalance(), harvested,
-                List.copyOf(YardCatalog.ROOM_ITEMS.values()), roomPos(yard));
+                List.copyOf(YardCatalog.ROOM_ITEMS.values()), roomPos(yard), YardCatalog.INK_PER_FRUIT);
     }
 }
