@@ -271,6 +271,21 @@ public class PointService {
             throw new IllegalStateException("이미 처리된 요청입니다.");
         }
 
+        return debit(user, amount, idempotencyKey);
+    }
+
+    public boolean isRecorded(String idempotencyKey) {
+        return pointTransactionRepository.findByIdempotencyKey(idempotencyKey).isPresent();
+    }
+
+    @Transactional
+    public boolean useOnce(User user, int amount, String idempotencyKey) {
+        if (isRecorded(idempotencyKey)) return false;
+        debit(user, amount, idempotencyKey);
+        return true;
+    }
+
+    private PointTransaction debit(User user, int amount, String idempotencyKey) {
         PointWallet wallet = pointWalletRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalStateException("지갑이 존재하지 않습니다."));
         wallet.use(amount);
@@ -285,6 +300,7 @@ public class PointService {
 
         return pointTransactionRepository.save(transaction);
     }
+
     @Transactional
     public PointWallet getWallet(User user) {
         return pointWalletRepository.findByUserId(user.getId())

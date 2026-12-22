@@ -34,7 +34,12 @@ public class InvasionController {
 
     @PostMapping("/night")
     public ResponseEntity<?> night(@RequestBody InvasionRequest r) {
-        return ResponseEntity.ok(invasionService.night(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getWon()), r.getRun()));
+        return ResponseEntity.ok(invasionService.night(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getWon()), r.getRun(), Boolean.TRUE.equals(r.getCorner())));
+    }
+
+    @PostMapping("/corner-item")
+    public ResponseEntity<?> cornerItem(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.buyCornerItem(userIdentity.resolve(r.getTossUserId()), r.getRequestId()));
     }
 
     @PostMapping("/reward")

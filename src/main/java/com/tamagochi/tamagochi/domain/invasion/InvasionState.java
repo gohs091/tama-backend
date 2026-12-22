@@ -94,6 +94,12 @@ public class InvasionState {
     @Column(name = "skill_run", columnDefinition = "TEXT")
     private String skillRun;
 
+    @Column(name = "cornered")
+    private Boolean cornered;
+
+    @Column(name = "corner_items")
+    private Integer cornerItems;
+
     @Column(name = "bonus_day")
     private LocalDate bonusDay;
 
@@ -185,6 +191,9 @@ public class InvasionState {
     public boolean isOfferBonus() { return Boolean.TRUE.equals(offerBonus); }
     public boolean isManualFight() { return fightJson != null && Boolean.TRUE.equals(fightManual); }
 
+    public boolean isCornered() { return Boolean.TRUE.equals(cornered); }
+    public int cornerItemsBought() { return cornerItems == null ? 0 : cornerItems; }
+
     public Map<String, Integer> passiveLevels() {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (String p : split(passives)) {
@@ -212,6 +221,7 @@ public class InvasionState {
         this.fightKind = null;
         this.fightManual = null;
         this.skillRun = null;
+        clearCorner();
         this.bonusAt = null;
         this.bonusDay = now.toLocalDate();
         this.offerBonus = false;
@@ -305,6 +315,7 @@ public class InvasionState {
 
     public void defended(List<String> offer, int stage, boolean burstAll, LocalDateTime now) {
         closeFight(now);
+        clearCorner();
         this.phase = PICK;
         this.offer = String.join(",", offer);
         this.total++;
@@ -315,6 +326,7 @@ public class InvasionState {
 
     public void fallen(int gained, LocalDateTime now) {
         closeFight(now);
+        clearCorner();
         this.phase = FALLEN;
         this.offer = null;
         this.gained = gained;
@@ -327,10 +339,29 @@ public class InvasionState {
 
     public void captured(int gained, LocalDateTime now) {
         closeFight(now);
+        clearCorner();
         this.phase = CAPTURED;
         this.offer = null;
         this.gained = gained;
         this.stars += gained;
+    }
+
+    public void cornered(LocalDateTime nextAt, LocalDateTime now) {
+        closeFight(now);
+        this.cornered = true;
+        this.cornerItems = 0;
+        this.nextAt = nextAt;
+        this.postponed = false;
+    }
+
+    public void boughtCornerItem(LocalDateTime now) {
+        this.cornerItems = cornerItemsBought() + 1;
+        this.updatedAt = now;
+    }
+
+    private void clearCorner() {
+        this.cornered = false;
+        this.cornerItems = 0;
     }
 
     private void closeFight(LocalDateTime now) {

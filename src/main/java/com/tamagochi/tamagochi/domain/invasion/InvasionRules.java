@@ -9,6 +9,8 @@ import com.tamagochi.tamagochi.domain.sticker.StickerTier;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -63,6 +65,8 @@ public final class InvasionRules {
     private final int bonusFromHour, bonusToHour, bonusInk;
     private final int[] winInkByRank;
     private final int winInkBoss;
+    private final BigDecimal cornerStealRate;
+    private final int cornerItemPrice, cornerItemMax;
     private final List<StickerTier> bonusTiers;
     private final int windowMs, tapsBase, maxTapsPerSec;
     private final double tapsPerWeight;
@@ -151,6 +155,11 @@ public final class InvasionRules {
         winInkByRank = ints(wi.path("byRank"));
         winInkBoss = wi.path("boss").asInt(-1);
         if (winInkBoss < 0 || winInkByRank.length == 0 || java.util.Arrays.stream(winInkByRank).anyMatch(v -> v < 0)) throw bad("winInk 가 이상해요");
+        JsonNode corner = root.path("corner");
+        cornerStealRate = corner.path("stealRate").decimalValue();
+        if (cornerStealRate.signum() <= 0 || cornerStealRate.compareTo(BigDecimal.ONE) > 0) throw bad("corner.stealRate 는 0 보다 크고 1 이하여야 해요");
+        cornerItemPrice = positive(corner, "itemPrice");
+        cornerItemMax = positive(corner, "itemMax");
         bonusCardChance = bn.path("cardChance").asDouble(-1);
         bonusTiers = new ArrayList<>();
         for (JsonNode t : bn.path("cardTiers")) bonusTiers.add(StickerTier.valueOf(t.asText()));
@@ -297,6 +306,14 @@ public final class InvasionRules {
         if (isBoss(wins)) return winInkBoss;
         return winInkByRank[Math.min(winInkByRank.length - 1, rankAt(wins))];
     }
+
+    public int cornerSteal(int balance) {
+        return cornerStealRate.multiply(BigDecimal.valueOf(balance)).setScale(0, RoundingMode.FLOOR).intValueExact();
+    }
+
+    public int cornerItemPrice() { return cornerItemPrice; }
+
+    public int cornerItemMax() { return cornerItemMax; }
 
     public List<String> bonusOffer(long seed, String starterId, List<String> owned, Map<String, Integer> passiveLevels) {
         Random r = new Random(mix(seed, 909, 0, 0));
