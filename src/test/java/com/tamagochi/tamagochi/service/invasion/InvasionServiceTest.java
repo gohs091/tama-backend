@@ -266,6 +266,10 @@ class InvasionServiceTest {
         assertThat(capture(npc).phase()).isEqualTo("captured");
         assertThat(service.buyBackPrice(npc)).isNull();
         assertThatThrownBy(() -> service.buyBack(npc, "red")).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "INVASION_NOT_CAPTURED");
+        User grownNpc = starter("buy-npc-grown", EvolutionStage.CHILD, "rabbit");
+        weak(grownNpc);
+        assertThat(capture(grownNpc).phase()).isEqualTo("captured");
+        assertThat(service.buyBackPrice(grownNpc)).isNull();
 
         User u = starter("buy", EvolutionStage.EGG, null);
         OwnDoodle mine = readyDoodle(u);

@@ -1219,6 +1219,7 @@ public class Tamagotchi {
     }
 
     public int evolveInk(EvolutionStage next) {
+        if (isStarter()) return 0;
         int price = EvolutionRules.evolveInk(next);
         if (price <= 0 || this.cheapEvolveUpto == null || next == null) return price;
         EvolutionStage upto;

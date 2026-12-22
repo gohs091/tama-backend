@@ -213,8 +213,7 @@ public class InvasionService {
     }
 
     private static boolean buyable(Tamagotchi pet) {
-        if (pet.isOwnDoodle()) return true;
-        return pet.getEvolutionStage() == EvolutionStage.CHILD || pet.getEvolutionStage() == EvolutionStage.ADULT;
+        return pet.isOwnDoodle();
     }
 
     public BuyBackPrice buyBackPrice(User user) {
