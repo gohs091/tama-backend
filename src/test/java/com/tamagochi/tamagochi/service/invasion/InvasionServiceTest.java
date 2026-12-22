@@ -867,8 +867,13 @@ class InvasionServiceTest {
     void skillBattle() {
         User u = starter("skill", EvolutionStage.BABY, "rabbit");
         assertThat(service.home(u).skillRun()).isNull();
+        assertThat(service.home(u).winInk()).isEqualTo(rules.winInk(0));
+        int before = wallets.findByUserId(u.getId()).orElseThrow().getBalance();
         Home won = skillBout(u, true, RUN);
         assertThat(won).extracting(Home::phase, Home::wins, Home::fighting).containsExactly("pick", 0, false);
+        // 지켜 내면 검은 잉크를 받는다 (직급마다)
+        assertThat(won.result().ink()).isEqualTo(rules.winInk(0)).isGreaterThan(0);
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().getBalance()).isEqualTo(before + rules.winInk(0));
         assertThat(won.result()).extracting(InvasionViews.ResultView::kind, InvasionViews.ResultView::won).containsExactly("daily", true);
         assertThat(won.skillRun()).contains("\"hp\":31");
         assertThat(service.night(u, false, RUN).phase()).isEqualTo("pick");   // 열린 판이 없다: 같은 끝이 또 와도 그대로
@@ -883,6 +888,7 @@ class InvasionServiceTest {
         // 지면 잡혀가고(별을 받는다), 다시 시작하면 판이 비워진다
         Home lost = skillBout(u, false, RUN);
         assertThat(lost.phase()).isEqualTo("captured");
+        assertThat(lost.result().ink()).isZero();                              // 지면 잉크가 없다
         assertThat(lost.gained()).isGreaterThan(0);
         assertThat(service.saveRun(u, RUN).phase()).isEqualTo("captured");
         assertThat(service.restart(u, "rabbit").skillRun()).isNull();
@@ -963,6 +969,8 @@ class InvasionServiceTest {
         Home end = skillBout(u, true, RUN);
         assertThat(end.phase()).isEqualTo("fallen");
         assertThat(end.result().kind()).isEqualTo("boss");
+        assertThat(end.result().ink()).isEqualTo(rules.winInk(rules.bossAt()));
+        assertThat(rules.winInk(3)).isGreaterThan(rules.winInk(0));           // 직급이 오르면 더 받는다
         assertThat(end.bossBeaten()).isTrue();
     }
 

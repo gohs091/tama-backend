@@ -539,19 +539,24 @@ public class InvasionService {
             log.info("덤 침공 결과(기술 싸움) - user={}, {}", s.getUserId(), won ? "이김 · 잉크 " + ink : "짐");
             return new ResultView("bonus", won, ink, false);
         }
+        // 지켜 내면 검은 잉크 (직급마다. 지급 키는 판마다 다르다: 끄적이 · 그 끄적이로 치른 판 수)
+        int ink = won ? rules.winInk(s.getWins()) : 0;
+        String payKey = "invasion-win-" + s.getUserId() + "-" + s.getPetPublicId() + "-" + s.getFights();
         if (won && rules.isBoss(s.getWins()) && pet.isStarter() && !s.isBossBeaten()) {
             s.fallen(rules.stars(s.getWins(), stage, levels), now);
-            log.info("침공 결과(기술 싸움) - user={}, 사장을 이겼다 · 스타팅이 쓰러짐", s.getUserId());
-            return new ResultView("boss", true, 0, false);
+            if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, payKey);
+            log.info("침공 결과(기술 싸움) - user={}, 사장을 이겼다 · 스타팅이 쓰러짐 · 잉크 {}", s.getUserId(), ink);
+            return new ResultView("boss", true, ink, false);
         }
         if (won) {
             s.defended(List.of(), stage, false, now);
             if (run != null) s.saveSkillRun(run, now);
+            if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, payKey);
         } else {
             s.captured(rules.stars(s.getWins(), stage, levels), now);
         }
-        log.info("침공 결과(기술 싸움) - user={}, {} {} · {}", s.getUserId(), rules.rank(s.getWins()), stage, won ? "지켜 냄" : "잡혀감");
-        return new ResultView("daily", won, 0, won);
+        log.info("침공 결과(기술 싸움) - user={}, {} {} · {}", s.getUserId(), rules.rank(s.getWins()), stage, won ? "지켜 냄 · 잉크 " + ink : "잡혀감");
+        return new ResultView("daily", won, ink, won);
     }
 
     /** 앱이 보낸 판: JSON 객체여야 하고 너무 크면 안 된다. 비어 있으면 null (적지 않는다) */
@@ -622,7 +627,7 @@ public class InvasionService {
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
                 s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0,
-                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun());
+                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun(), rules.winInk(s.getWins()));
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {
