@@ -13,4 +13,5 @@ public class TrainingRequest {
     private String sessionId;
     private int clickCount;
     private String idempotencyKey;
+    private boolean hero;
 }

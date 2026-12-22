@@ -168,7 +168,7 @@ class StarterQuestServiceTest {
 
         TrainingSession session = tamagotchiService.startTraining(user, null);
         clock.now = clock.now.plusSeconds(11);
-        tamagotchiService.training(user, session.getId(), 20, key());
+        tamagotchiService.training(user, session.getId(), 20, key(), false);
         assertThat(quest(quests.get(user), StarterQuest.TRAIN).done()).isTrue();
 
         tamagotchiService.sleep(user);

@@ -104,7 +104,7 @@ class EconomyDefaultsTest {
         int before = ink();
         TrainingSession session = tamagotchiService.startTraining(user, null);
         clock.plusSeconds(11);
-        TrainingResult r = tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime());
+        TrainingResult r = tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime(), false);
         Tamagotchi t = reload();
         assertThat(100 - t.getHunger()).isEqualTo(70);
         assertThat(t.getStrength()).isEqualTo(70);
@@ -116,6 +116,21 @@ class EconomyDefaultsTest {
         JsonNode json = objectMapper.valueToTree(r);
         assertThat(json.has("cost")).isFalse();
         assertThat(json.has("lightLeft")).isFalse();
+        assertThat(json.has("rescued")).isFalse();
+        assertThat(json.has("rescueLeft")).isFalse();
         assertThat(json.has("reward")).isTrue();
+    }
+
+    @Test
+    void 가벼운_스파링을_꺼도_구할_이웃의_하루_한도는_센다() {
+        assertThat(tamagotchiService.rescueLeft(user)).isEqualTo(20);
+        TrainingSession session = tamagotchiService.startTraining(user, null);
+        clock.plusSeconds(11);
+        TrainingResult r = tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime(), true);
+        assertThat(r.getRescued()).isTrue();
+        assertThat(r.getRescueLeft()).isEqualTo(19);
+        assertThat(tamagotchiService.rescueLeft(user)).isEqualTo(19);
+        assertThat(100 - reload().getHunger()).isEqualTo(70);
+        assertThat(r.getCost()).isNull();
     }
 }

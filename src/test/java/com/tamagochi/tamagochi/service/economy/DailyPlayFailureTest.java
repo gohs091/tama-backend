@@ -79,10 +79,12 @@ class DailyPlayFailureTest {
 
         int pouch() { return walletRepository.findByUserId(user.getId()).orElseThrow().pouchAmount(); }
 
-        TrainingResult spar() {
+        TrainingResult spar() { return spar(false); }
+
+        TrainingResult spar(boolean hero) {
             TrainingSession session = tamagotchiService.startTraining(user, null);
             clock.plusSeconds(11);
-            return tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime());
+            return tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime(), hero);
         }
     }
 
@@ -136,6 +138,20 @@ class DailyPlayFailureTest {
             TrainingResult s = spar();
             assertThat(100 - reload().getHunger()).isEqualTo(69);
             assertThat(reload().getStrength()).isEqualTo(69);
+            assertThat(ink() - before).isEqualTo(s.getReward());
+            dailyPlayService.awaitWrites();
+        }
+
+        @Test
+        void 판_번호를_모르면_이웃이_있는_판으로_친다() {
+            assertThat(dailyPlayService.checkInline()).isFalse();
+            assertThat(tamagotchiService.rescueLeft(user)).isEqualTo(20);
+
+            int before = ink();
+            TrainingResult s = spar(true);
+            assertThat(s.getRescued()).isTrue();
+            assertThat(s.getRescueLeft()).isEqualTo(20);
+            assertThat(s.getReward()).isEqualTo(s.isWin() ? 30 : 5);
             assertThat(ink() - before).isEqualTo(s.getReward());
             dailyPlayService.awaitWrites();
         }

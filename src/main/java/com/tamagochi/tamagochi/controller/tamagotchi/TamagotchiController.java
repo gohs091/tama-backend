@@ -280,7 +280,7 @@ public class TamagotchiController {
     public ResponseEntity<?> trainingStart(@RequestBody TrainingStartRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
         TrainingSession session = tamagotchiService.startTraining(user, request.getRematchSessionId());
-        return ResponseEntity.ok(TrainingStartResponse.of(session));
+        return ResponseEntity.ok(TrainingStartResponse.of(session, request.isHero() ? tamagotchiService.rescueLeft(user) : null));
     }
 
     @PostMapping("/training")
@@ -292,7 +292,8 @@ public class TamagotchiController {
                 user,
                 request.getSessionId(),
                 request.getClickCount(),
-                request.getIdempotencyKey()
+                request.getIdempotencyKey(),
+                request.isHero()
         );
         Tamagotchi after = tamagotchiService.getByUserId(user.getId());
         if (after.getEvolutionStage() != before) rewardEvolution(user, after);

@@ -94,7 +94,7 @@ class HuntEconomyTest {
 
     @Test
     void 설정이_그대로_읽힌다() {
-        assertThat(rules).isEqualTo(new EconomyRules(5, 100, 3, 5, 1000, 100, 10, 0, false, false));
+        assertThat(rules).isEqualTo(new EconomyRules(5, 100, 3, 5, 1000, 100, 10, 0, 20, 30, 5, false, false));
     }
 
     @Test

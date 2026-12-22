@@ -8,4 +8,5 @@ import lombok.NoArgsConstructor;
 public class TrainingStartRequest {
     private String tossUserId;
     private String rematchSessionId;
+    private boolean hero;
 }

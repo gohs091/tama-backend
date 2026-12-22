@@ -1,13 +1,16 @@
 package com.tamagochi.tamagochi.service.economy;
 
+import com.tamagochi.tamagochi.domain.tamagotchi.BattleRules;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.tamagotchi.TrainingResult;
 import com.tamagochi.tamagochi.domain.tamagotchi.TrainingSession;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.repository.economy.DailyPlayRepository;
+import com.tamagochi.tamagochi.repository.point.PointTransactionRepository;
 import com.tamagochi.tamagochi.repository.point.PointWalletRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
+import com.tamagochi.tamagochi.repository.tamagotchi.TrainingSessionRepository;
 import com.tamagochi.tamagochi.service.membership.PainterMembershipService;
 import com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService;
 import com.tamagochi.tamagochi.service.user.UserService;
@@ -48,6 +51,8 @@ class SparEconomyTest {
     @Autowired UserService userService;
     @Autowired TamagotchiRepository tamagotchiRepository;
     @Autowired PointWalletRepository walletRepository;
+    @Autowired PointTransactionRepository transactionRepository;
+    @Autowired TrainingSessionRepository sessionRepository;
     @Autowired DailyPlayRepository dailyPlayRepository;
     @Autowired DailyPlayService dailyPlayService;
     @Autowired EconomyTestClock clock;
@@ -74,8 +79,20 @@ class SparEconomyTest {
     private TrainingResult spar(int taps) {
         TrainingSession session = tamagotchiService.startTraining(user, null);
         clock.plusSeconds(11);
-        return tamagotchiService.training(user, session.getId(), taps, "k-" + System.nanoTime());
+        return tamagotchiService.training(user, session.getId(), taps, "k-" + System.nanoTime(), false);
     }
+
+    private TrainingResult heroSpar(boolean win, String key) {
+        TrainingSession session = tamagotchiService.startTraining(user, null);
+        session.setEnemy(new BattleRules.Enemy(session.getEnemyKey(), 1, win ? 0 : 100_000, 0, 0, 900));
+        sessionRepository.save(session);
+        clock.plusSeconds(11);
+        TrainingResult r = tamagotchiService.training(user, session.getId(), 10, key, true);
+        assertThat(r.isWin()).isEqualTo(win);
+        return r;
+    }
+
+    private TrainingResult heroSpar(boolean win) { return heroSpar(win, "k-" + System.nanoTime()); }
 
     private void alreadySparred(int n) {
         LocalDate day = LocalDate.now(clock);
@@ -109,6 +126,61 @@ class SparEconomyTest {
     }
 
     @Test
+    void 히어로가_이기면_이웃이_이긴_잉크를_지면_진_잉크를_준다() {
+        int before = ink();
+        assertThat(tamagotchiService.rescueLeft(user)).isEqualTo(20);
+        TrainingResult won = heroSpar(true);
+        assertThat(won.getRescued()).isTrue();
+        assertThat(won.getReward()).isEqualTo(30);
+        assertThat(won.getRescueLeft()).isEqualTo(19);
+        assertThat(tamagotchiService.rescueLeft(user)).isEqualTo(19);
+        TrainingResult lost = heroSpar(false);
+        assertThat(lost.getRescued()).isTrue();
+        assertThat(lost.getReward()).isEqualTo(5);
+        assertThat(lost.getRescueLeft()).isEqualTo(18);
+        assertThat(ink() - before).isEqualTo(35);
+        assertThat(won.getCost()).isEqualTo(2);
+    }
+
+    @Test
+    void 하루_한도를_넘으면_잉크만_멈추고_경험치는_그대로_오른다() {
+        alreadySparred(19);
+        assertThat(tamagotchiService.rescueLeft(user)).isEqualTo(1);
+        TrainingResult last = heroSpar(true);
+        assertThat(last.getRescued()).isTrue();
+        assertThat(last.getRescueLeft()).isZero();
+        assertThat(tamagotchiService.rescueLeft(user)).isZero();
+
+        int before = ink();
+        int expBefore = reload().exp();
+        String key = "k-" + System.nanoTime();
+        TrainingResult over = heroSpar(true, key);
+        assertThat(over.getRescued()).isFalse();
+        assertThat(over.getRescueLeft()).isZero();
+        assertThat(over.getReward()).isZero();
+        assertThat(ink()).isEqualTo(before);
+        assertThat(transactionRepository.findByIdempotencyKey(key + "-earn")).isEmpty();
+        assertThat(over.getExpGain()).isPositive().isEqualTo(last.getExpGain());
+        assertThat(reload().exp()).isEqualTo(expBefore + over.getExpGain());
+    }
+
+    @Test
+    void 이웃이_주는_잉크도_화가_회원은_두_배다() {
+        when(membershipService.isPainter(user.getId())).thenReturn(true);
+        int before = ink();
+        assertThat(heroSpar(true).getReward()).isEqualTo(60);
+        assertThat(heroSpar(false).getReward()).isEqualTo(10);
+        assertThat(ink() - before).isEqualTo(70);
+    }
+
+    @Test
+    void 히어로가_아니면_이웃_칸이_비어_있다() {
+        TrainingResult r = spar(10);
+        assertThat(r.getRescued()).isNull();
+        assertThat(r.getRescueLeft()).isNull();
+    }
+
+    @Test
     void 서른한_판째부터는_예전처럼_열씩_준다() {
         alreadySparred(29);
         TrainingResult r30 = spar(10);
@@ -126,7 +198,7 @@ class SparEconomyTest {
     void 너무_일찍_낸_결과는_거절되고_세지_않는다() {
         TrainingSession session = tamagotchiService.startTraining(user, null);
         clock.plusSeconds(2);
-        assertThatThrownBy(() -> tamagotchiService.training(user, session.getId(), 10, "k-early"))
+        assertThatThrownBy(() -> tamagotchiService.training(user, session.getId(), 10, "k-early", false))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(dailyPlayService.today(user.getId()).spars()).isZero();
         assertThat(100 - reload().getHunger()).isEqualTo(80);
@@ -138,11 +210,11 @@ class SparEconomyTest {
         alreadySparred(30);
         TrainingSession session = tamagotchiService.startTraining(user, null);
         clock.setKst("2026-12-02T23:59:40");
-        assertThat(tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime()).getCost()).isEqualTo(10);
+        assertThat(tamagotchiService.training(user, session.getId(), 10, "k-" + System.nanoTime(), false).getCost()).isEqualTo(10);
 
         TrainingSession next = tamagotchiService.startTraining(user, null);
         clock.setKst("2026-12-03T00:00:30");
-        TrainingResult r = tamagotchiService.training(user, next.getId(), 10, "k-" + System.nanoTime());
+        TrainingResult r = tamagotchiService.training(user, next.getId(), 10, "k-" + System.nanoTime(), false);
         assertThat(r.getCost()).isEqualTo(2);
         assertThat(r.getLightLeft()).isEqualTo(29);
         assertThat(dailyPlayRepository.spars(user.getId(), LocalDate.parse("2026-12-02"))).isEqualTo(31);

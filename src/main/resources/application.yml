@@ -156,6 +156,9 @@ economy:
   spar:
     light-cost: ${SPAR_LIGHT_COST:10}                             # 가벼운 스파링 한 판의 포만감 · 파워
     light-rounds-per-day: ${SPAR_LIGHT_ROUNDS:0}                  # 하루 이만큼까지 가벼운 스파링. 넘으면 예전 값(10). 0이면 늘 예전 값
+    rescue-per-day: ${SPAR_RESCUE_PER_DAY:20}                     # 트레이닝(hero)에서 하루에 구할 이웃 수. 넘으면 잉크만 멈추고 트레이닝은 계속. 0이면 이웃 없음
+    rescue-win-ink: ${SPAR_RESCUE_WIN_INK:30}                     # 이웃이 있는 판을 이기면 받는 잉크 (화가 회원 2배)
+    rescue-lose-ink: ${SPAR_RESCUE_LOSE_INK:5}                    # 이웃이 있는 판을 지면 받는 잉크 (화가 회원 2배)
   attendance:
     enabled: ${ATTENDANCE_ENABLED:false}                          # 출석 도장 (/api/today). 표는 economy/attendance.json
   quest:

@@ -40,6 +40,9 @@ class ProdDefaultsTest {
         EXPECTED.put("HUNT_PAINTER_DOUBLE_KILLS", "100");
         EXPECTED.put("SPAR_LIGHT_COST", "2");
         EXPECTED.put("SPAR_LIGHT_ROUNDS", "30");
+        EXPECTED.put("SPAR_RESCUE_PER_DAY", "20");
+        EXPECTED.put("SPAR_RESCUE_WIN_INK", "30");
+        EXPECTED.put("SPAR_RESCUE_LOSE_INK", "5");
         EXPECTED.put("ATTENDANCE_ENABLED", "true");
         EXPECTED.put("INK_QUEST_ENABLED", "true");
         EXPECTED.put("STICKER_ENABLED", "true");
@@ -93,7 +96,7 @@ class ProdDefaultsTest {
 
     @Test
     void 그_값으로_앱이_뜨고_다_켜진다() {
-        assertThat(rules).isEqualTo(new EconomyRules(5, 100, 3, 5, 1000, 100, 2, 30, true, true));
+        assertThat(rules).isEqualTo(new EconomyRules(5, 100, 3, 5, 1000, 100, 2, 30, 20, 30, 5, true, true));
         assertThat(rules.huntLightOn()).isTrue();
         assertThat(rules.sparLightOn()).isTrue();
         assertThat(dailyPlayService.inlineReady()).isTrue();
