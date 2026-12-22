@@ -55,6 +55,11 @@ public class FarmController {
         return ResponseEntity.ok(farmService.adWater(userIdentity.resolve(r.getTossUserId())));
     }
 
+    @PostMapping("/close")
+    public ResponseEntity<?> close(@RequestBody FarmRequest r) {
+        return ResponseEntity.ok(farmService.close(userIdentity.resolve(r.getTossUserId())));
+    }
+
     private static int plot(FarmRequest r) {
         if (r.getPlot() == null) throw new IllegalArgumentException("밭을 골라 주세요.");
         return r.getPlot();

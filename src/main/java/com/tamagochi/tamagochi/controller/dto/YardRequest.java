@@ -12,4 +12,5 @@ public class YardRequest {
     private String background;
     private Integer x;
     private Integer y;
+    private Boolean ink;
 }

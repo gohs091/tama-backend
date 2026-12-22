@@ -132,6 +132,22 @@ public class Farm {
         return FarmCatalog.crop(p.getCrop()).fruit();
     }
 
+    public record Cleared(int fruit, int seedInk) {}
+
+    public Cleared clearAll(Instant now) {
+        settle(now);
+        int fruit = 0, seedInk = 0;
+        for (int i = 0; i < FarmCatalog.PLOTS; i++) {
+            FarmPlot p = plot(i);
+            if (p.getCrop() == null) continue;
+            Crop crop = FarmCatalog.crop(p.getCrop());
+            if (ripe(i)) fruit += crop.fruit();
+            else seedInk += crop.seedCost();
+            plots.put(i, p.cleared());
+        }
+        return new Cleared(fruit, seedInk);
+    }
+
     public int unlockPrice() {
         int opened = open.size() - FarmCatalog.INITIAL_OPEN.size();
         return opened < FarmCatalog.UNLOCK_PRICES.size() ? FarmCatalog.UNLOCK_PRICES.get(opened) : -1;

@@ -32,7 +32,7 @@ public class YardController {
 
     @PostMapping("/prop/buy")
     public ResponseEntity<?> buyProp(@RequestBody YardRequest request) {
-        return ResponseEntity.ok(yardService.buyProp(userIdentity.resolve(request.getTossUserId()), request.getPropId(), request.getSlot(), request.getX(), request.getY()));
+        return ResponseEntity.ok(yardService.buyProp(userIdentity.resolve(request.getTossUserId()), request.getPropId(), request.getSlot(), request.getX(), request.getY(), Boolean.TRUE.equals(request.getInk())));
     }
 
     @PostMapping("/place")
