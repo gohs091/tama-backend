@@ -17,11 +17,6 @@ import java.util.zip.GZIPInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 프론트 판정과 맞춰 보기: 기대값 파일(reference-duels-40.json, 프론트 main 67d1c12 의 src/duel/dev/__fixtures__/reference-duels.json 과 같은 파일)의 388판을
- * 서버 판정으로 돌려 턴 목록(두뇌가 고른 모습 · 스티커 · 까닭 · 기록 글 · 턴 플레이어 · 켠 순서(넘김 포함) · 받아친 수까지)이 한 줄도 다르지 않은지 본다.
- * 규칙 숫자를 바꾸면 프론트 계산판으로 기대값을 새로 만들어 이 파일을 바꾼다.
- */
 class DuelReferenceTest {
 
     static final ObjectMapper OM = new ObjectMapper();
@@ -43,7 +38,6 @@ class DuelReferenceTest {
         return OM.convertValue(n, JudgePlayer.class);
     }
 
-    /** 숫자를 값으로만 비교한다 (8 과 8.0 은 같다) */
     static JsonNode norm(JsonNode n) {
         if (n.isNumber()) {
             double d = n.asDouble();
@@ -64,7 +58,6 @@ class DuelReferenceTest {
         return n;
     }
 
-    /** 처음 다른 자리 (없으면 null) */
     static String firstDiff(String path, JsonNode a, JsonNode b) {
         if (a.equals(b)) return null;
         if (a.isObject() && b.isObject()) {
@@ -115,10 +108,6 @@ class DuelReferenceTest {
         assertThat(same).isEqualTo(388);
     }
 
-    /**
-     * 화면이 받는 모양(DuelMatch: 칸 상태 · 일어난 일 · 효과 문장까지)도 같다. 기대값은 같은 388판을 프론트 judgeDuel 로 돌린 것
-     * (reference-matches-40.json.gz: 이름 '나' · '상대', 그림 없음, id 는 dev-판번호-가방-가방. 프론트 src/duel/dev 를 esbuild 로 묶어 node 로 돌리고 gzip -9 한 것)
-     */
     @Test
     void 화면이_받는_모양도_프론트_judgeDuel_과_같다() {
         JsonNode cases = ref.get("cases");
@@ -140,7 +129,6 @@ class DuelReferenceTest {
         assertThat(diffs).as("다른 판 %d개", diffs.size()).isEmpty();
     }
 
-    /** 맞춰 보기가 헛돌지 않는지: 판 번호(운)를 바꾸면 기대값과 달라지는 판이 있다 */
     @Test
     void 판_번호를_바꾸면_달라진다() {
         int changed = 0;
@@ -165,7 +153,6 @@ class DuelReferenceTest {
         assertThat(rule.get("discountFrom").asInt()).isEqualTo(DuelRules.DISCOUNT_FROM);
         assertThat(norm(rule.get("guardLeak"))).isEqualTo(norm(OM.valueToTree(DuelRules.GUARD_LEAK)));
         assertThat(norm(rule.get("lp"))).isEqualTo(norm(OM.valueToTree(DuelRules.LOST_POINTS.get("even"))));
-        // 스티커 표: 칸마다 (passive 는 계산판이 1, 서버는 true)
         List<String> ids = new ArrayList<>();
         rule.get("cards").fieldNames().forEachRemaining(ids::add);
         assertThat(ids).containsExactlyInAnyOrderElementsOf(DuelRules.CARDS.keySet());
@@ -186,7 +173,6 @@ class DuelReferenceTest {
             assertThat(c.sk()).as(id).isEqualTo(want.has("sk") ? want.get("sk").asText() : null);
             assertThat(c.kind()).as(id).isEqualTo(want.has("kind") ? want.get("kind").asText() : null);
         }
-        // 작전 · 두뇌
         for (String plan : DuelRules.PLAN_NAMES) {
             assertThat(norm(rule.get("plans").get(plan))).as(plan).isEqualTo(norm(OM.valueToTree(DuelRules.PLANS.get(plan))));
         }
@@ -196,7 +182,6 @@ class DuelReferenceTest {
                 brain.get("top").asInt()})
                 .containsExactly(DuelRules.BRAIN_FOE_ON, DuelRules.BRAIN_UNKNOWN, DuelRules.BRAIN_KILL, DuelRules.BRAIN_SECOND, DuelRules.BRAIN_KEEP,
                         DuelRules.BRAIN_POISON, DuelRules.BRAIN_RUST, DuelRules.BRAIN_CURSE, DuelRules.BRAIN_RAMP, DuelRules.BRAIN_TOP);
-        // 고유 효과
         JsonNode fx = rule.get("fx");
         assertThat(fx.get("low").asInt()).isEqualTo(DuelRules.FX_LOW);
         assertThat(fx.get("coinSalt").asInt()).isEqualTo(DuelRules.FX_COIN_SALT);
@@ -237,7 +222,6 @@ class DuelReferenceTest {
                 assertThat(norm(OM.valueToTree(st.inkFam()))).isEqualTo(norm(p.get("inkFam")));
                 assertThat(norm(OM.valueToTree(st.inkRegion()))).isEqualTo(norm(p.get("inkRegion")));
                 assertThat(st.inkMatch()).isEqualTo(p.path("inkMatch").asInt(0));
-                // 잃는 하트 · 진화 값: 판정이 채우는 식 (lp · evoCost 를 비우면 같은 값이 나온다)
                 ObjectNode bare = ((ObjectNode) p.deepCopy());
                 bare.remove("lp");
                 bare.remove("evoCost");

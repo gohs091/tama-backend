@@ -11,7 +11,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 기본 무기 구매·장착: 열매 정가, 맨손/장착 피해, 겹친 요청에서 열매가 두 번 빠지지 않음 */
 class GearServiceTest extends TowerLunchTestSupport {
 
     @Autowired GearService gearService;
@@ -44,7 +43,7 @@ class GearServiceTest extends TowerLunchTestSupport {
         assertThat(bought.fruit()).isEqualTo(5);
         assertThat(fruit(user)).isEqualTo(5);
         assertThat(bought.owned()).containsExactly("wooden-brush");
-        assertThat(bought.equippedWeaponId()).isNull(); // 산 것만으로는 안 낀다
+        assertThat(bought.equippedWeaponId()).isNull();
         assertThat(bought.attacks().meleeDamage()).isEqualTo(25);
         assertThat(bought.catalog().get(0).owned()).isTrue();
         assertThat(bought.catalog().get(0).canBuy()).isFalse();
@@ -55,7 +54,7 @@ class GearServiceTest extends TowerLunchTestSupport {
         assertThat(equipped.attacks().meleeDamage()).isEqualTo(25);
         assertThat(equipped.attacks().rangedDamage()).isEqualTo(11);
         assertThat(equipped.catalog().get(0).equipped()).isTrue();
-        assertThat(equipped.fruit()).isEqualTo(5); // 끼기는 열매를 쓰지 않는다
+        assertThat(equipped.fruit()).isEqualTo(5);
     }
 
     @Test
@@ -80,7 +79,7 @@ class GearServiceTest extends TowerLunchTestSupport {
         assertThat(bare.equippedWeaponId()).isNull();
         assertThat(bare.attacks().meleeDamage()).isEqualTo(25);
         assertThat(bare.attacks().rangedDamage()).isEqualTo(11);
-        assertThat(bare.owned()).hasSize(2); // 벗어도 가진 것은 그대로다
+        assertThat(bare.owned()).hasSize(2);
     }
 
     @Test
@@ -146,7 +145,7 @@ class GearServiceTest extends TowerLunchTestSupport {
 
         View other = gearService.devGive(user, "wooden-brush");
         assertThat(other.owned()).containsExactlyInAnyOrder("feather-nib", "wooden-brush");
-        assertThat(other.equippedWeaponId()).isEqualTo("feather-nib"); // 이미 끼던 것은 유지
+        assertThat(other.equippedWeaponId()).isEqualTo("feather-nib");
         assertThat(other.fruit()).isEqualTo(10);
     }
 

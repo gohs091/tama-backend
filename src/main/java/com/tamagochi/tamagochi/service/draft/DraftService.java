@@ -42,23 +42,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 오늘의 드래프트 (draft-api-note.md): 하루 런 · 계책 고르기 · 상대 고르기 · 직접 두는 판 · 보상.
- * - 고르기: 칸마다 서버가 세 장을 낸다 (DraftRules.offer: 날짜 씨앗 · 칸 · 몸 · 고른 것). 앱이 보낸 것이 그 셋 중 하나인지 보고 한 장씩 저장한다.
- *   다섯째에 그 순간의 끄적이 + 계책 다섯을 저장본으로 굳혀 상대 풀에 넣는다.
- * - 상대: 가방을 마친 다른 사람의 런 (나 아님 · 이 런에서 만난 런 아님), 그 사람 승수가 내 승수와 가까운 것. 오늘 것이 없으면 최근 며칠. 없으면 409 NO_FOE (만들어 낸 상대 없음).
- * - 판: 씨앗 + 두 저장본 + 내 수 목록만 저장하고, 수가 올 때마다 DuelManual 로 처음부터 다시 돌려 내 차례에서 멈춘다. 상대 쪽은 끄적이 두뇌.
- * - 판 끝 → 내 런에만 승패 (상대 런은 그대로). 5승 또는 2패면 런 끝, 보상은 받기 요청으로 한 번만.
- * 한 런의 일(고르기 · 판 열기 · 수 · 보상)은 런 줄을 잠그고 차례로 한다.
- * 듀얼(tamagotchi.duel.enabled)과 드래프트(tamagotchi.draft.enabled)가 둘 다 켜져 있을 때만 만들어진다.
- */
 @Slf4j
 @Service
 @ConditionalOnProperty(name = {"tamagotchi.duel.enabled", "tamagotchi.draft.enabled"}, havingValue = "true")
 public class DraftService {
 
     static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-    /** 드래프트 가방의 작전 (사람 쪽은 직접 두므로 쓰지 않고, 남의 판에서 내 가방을 두뇌가 둘 때 쓴다) */
     static final String PLAN = "allin";
     static final int FOE_PAGE = 30;
 
@@ -69,7 +58,7 @@ public class DraftService {
     private final UserRepository users;
     private final PointService points;
     private final DraftRules rules;
-    private volatile Clock clock;   // 테스트만 useClock 으로 바꾼다
+    private volatile Clock clock;
     private final TransactionTemplate tx;
     private final int runsPerDay;
 
@@ -92,7 +81,6 @@ public class DraftService {
         return LocalDateTime.now(clock);
     }
 
-    /** 테스트가 시계를 바꿔 끼운다 */
     Clock clock() {
         return clock;
     }
@@ -100,8 +88,6 @@ public class DraftService {
     void useClock(Clock clock) {
         this.clock = clock;
     }
-
-    // ── 오늘 ──
 
     public Today today(User user) {
         return tx.execute(st -> {
@@ -140,20 +126,16 @@ public class DraftService {
         return open.isEmpty() ? null : open.get(0);
     }
 
-    /** 지금 끄적이로 드래프트를 못 하는 까닭 (되면 null): NO_PET · EGG */
     private String petWhy(User user) {
         DuelViews.Profile p = profiles.profile(user);
         if (DuelFighters.me(p, DuelInkTable.get()) != null) return null;
         return p.why() != null ? p.why() : "EGG";
     }
 
-    // ── 런 열기 ──
-
     public Run start(User user) {
         try {
             return tx.execute(st -> runView(startRun(user)));
         } catch (DataIntegrityViolationException e) {
-            // 같은 사람이 동시에 두 번 열었다: 먼저 열린 런을 준다
             return tx.execute(st -> {
                 DraftRun open = openRun(user.getId());
                 if (open == null) throw new CodedException("NO_RUNS_LEFT", "오늘 드래프트를 다 했어요.");
@@ -182,8 +164,6 @@ public class DraftService {
         return saved;
     }
 
-    // ── 고르기 ──
-
     public Run pick(User user, Long runId, Integer n, String card) {
         return tx.execute(st -> {
             DraftRun run = lockMine(user, runId);
@@ -205,7 +185,6 @@ public class DraftService {
         });
     }
 
-    /** 가방을 마쳤다: 그 순간의 끄적이 + 계책 다섯을 저장본으로 굳힌다 */
     private void seal(User user, DraftRun run, LocalDateTime now) {
         DuelViews.Profile p = profiles.profile(user);
         DuelFighters.Me me = DuelFighters.me(p, DuelInkTable.get());
@@ -221,8 +200,6 @@ public class DraftService {
         run.bagDone(write(new DuelInput(petId, name, me.grown(), player, looks)), petId, me.grown(), now);
         log.info("드래프트 가방 완성 - user: {}, run: {}, picks: {}", user.getId(), run.getId(), run.getPicks());
     }
-
-    // ── 판 열기 ──
 
     public Game game(User user, Long runId) {
         return tx.execute(st -> {
@@ -245,7 +222,6 @@ public class DraftService {
         });
     }
 
-    /** 상대 고르기: 오늘 → 최근 며칠. 승수가 가장 가까운 것들 가운데 운으로 하나 (없으면 null) */
     DraftRun pickFoe(DraftRun run) {
         List<Long> met = run.metList();
         met.add(run.getId());
@@ -268,8 +244,6 @@ public class DraftService {
         return out;
     }
 
-    // ── 판 보기 · 한 수 ──
-
     public Game view(User user, Long gameId) {
         return tx.execute(st -> {
             DraftGame g = mineGame(user, gameId);
@@ -281,7 +255,6 @@ public class DraftService {
 
     public Game move(User user, Long gameId, Integer k, String move) {
         return tx.execute(st -> {
-            // 런을 먼저 잠그고 판을 읽는다 (같은 판에 수가 둘 겹치면 뒤의 것은 앞의 것이 적은 수를 본다)
             Long runId = gameId == null ? null : games.runIdOf(gameId, user.getId()).orElse(null);
             if (runId == null) throw new CodedException("NOT_FOUND", "판을 찾을 수 없어요.");
             DraftRun run = runs.lockById(runId).orElseThrow();
@@ -297,7 +270,7 @@ public class DraftService {
             if (g.done()) throw new CodedException("GAME_DONE", "이미 끝난 판이에요.");
             Sides s = sides(g);
             DuelManual.State before = play(g, s, moves);
-            if (before.done()) {   // 수를 받기 전에 이미 끝나 있다 (끝을 적지 못한 판): 지금 적는다
+            if (before.done()) {
                 finish(g, run, before);
                 throw new CodedException("GAME_DONE", "이미 끝난 판이에요.");
             }
@@ -356,8 +329,6 @@ public class DraftService {
                 st.eventsFrom(eventsFrom == null ? -1 : eventsFrom), runView(run));
     }
 
-    // ── 보상 ──
-
     public RewardResult reward(User user, Long runId, String requestId) {
         if (requestId == null || requestId.isBlank() || requestId.length() > 64) throw new CodedException("BAD_REQUEST_ID", "요청 번호가 없어요.");
         String rid = requestId.trim();
@@ -373,8 +344,6 @@ public class DraftService {
             return new RewardResult(run.getId(), ink, red, false);
         });
     }
-
-    // ── 모양 ──
 
     private DraftRun lockMine(User user, Long runId) {
         if (runId == null) throw new CodedException("NOT_FOUND", "드래프트를 찾을 수 없어요.");

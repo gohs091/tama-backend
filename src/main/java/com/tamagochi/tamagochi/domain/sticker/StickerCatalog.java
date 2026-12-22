@@ -22,14 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 스티커 34장(resources/duel/stickers.json)과 스티커 봉지 표(resources/duel/sticker-packs.json, 설계 3판).
- * 확률 화면이 보여 주는 표와 실제 뽑기(StickerPackRoller)가 모두 {@link #chance} 하나에서 나온다: 표시와 실제가 어긋날 수 없다.
- * 잉크 · 붉은 잉크 · 봉지 쿠폰 어느 것으로 뜯어도 같은 봉지, 같은 표다(값만 다르다: 뽑기는 값을 모른다).
- *
- * 값은 모두 이 두 파일에 있다. 밑줄(_)로 시작하는 칸은 설명이라 읽지 않는다. 깨진 값은 로딩에서 예외를 던진다.
- * 테스트(StickerCatalogTest)가 지금 파일을 읽어 본다.
- */
 public final class StickerCatalog {
 
     static final String STICKERS = "/duel/stickers.json";
@@ -39,40 +31,28 @@ public final class StickerCatalog {
     public static final Set<String> BODIES = Set.of("NONE", "HUMAN", "QUAD", "DINO", "TANK", "LEGLESS", "FLY");
     public static final Set<String> FACTIONS = Set.of("jt", "ns", "me", "ds");
 
-    /** 봉지 값을 내는 것 셋과 표의 칸 이름. 화면에 보이는 순서 */
     private static final Map<String, PackPay> PRICE_KEYS = Map.of("ink", PackPay.INK, "redInk", PackPay.RED_INK, "coupon", PackPay.COUPON);
     public static final List<PackPay> PAY_ORDER = List.of(PackPay.COUPON, PackPay.INK, PackPay.RED_INK);
 
-    /** 스티커 한 장. cost 는 연필심, body 는 몸 전용(없으면 null), faction 은 진영 할인(없으면 null) */
     public record Sticker(String id, String name, String emoji, StickerTier tier, int cost, String group, String body, String faction) {}
 
-    /** 등급의 화면 이름과 그림 (표의 tiers) */
     public record Tier(StickerTier id, String name, String emoji) {}
 
-    /** 천장: after 봉지 동안 tier 가 한 번도 안 나왔으면 다음 봉지의 slot 번째 장(1부터)은 꼭 tier */
     public record Pity(StickerTier tier, int after, int slot) {}
 
-    /**
-     * 운이 있는 봉지 하나. contents 는 뽑는 풀(스티커 표의 순서), tierOdds 는 한 장마다의 등급 확률(합 1).
-     * price 는 값을 내는 것마다의 한 봉지 값(없는 것은 그것으로 팔지 않는다), inkDailyCap 은 잉크로 하루(한국 날짜)에 뜯을 수 있는 봉지 수
-     * (null 이면 상한 없음), multi 는 한 번에 뜯을 수 있는 봉지 수들(예: 1 · 5. 값은 정확히 그 배수)
-     */
     public record Pack(String id, String name, String emoji, int size, boolean noRepeat, Map<StickerTier, BigDecimal> tierOdds,
                        Pity pity, Map<PackPay, Integer> price, Integer inkDailyCap, List<Integer> multi, List<Sticker> contents) {
         public boolean contains(String stickerId) {
             return contents.stream().anyMatch(s -> s.id().equals(stickerId));
         }
 
-        /** 이것으로 내는 한 봉지 값 (팔지 않으면 null) */
         public Integer priceOf(PackPay pay) {
             return price.get(pay);
         }
     }
 
-    /** 첫 선물: 스티커와 봉지마다의 쿠폰 (수첩을 처음 열 때 한 번) */
     public record Starter(List<Sticker> stickers, Map<String, Integer> coupons) {}
 
-    /** 겹친 스티커가 되는 별가루(dupe)와 별가루로 바꾸는 값(cost). 등급 넷 모두 */
     public record DustRules(String name, Map<StickerTier, Integer> dupe, Map<StickerTier, Integer> cost) {
         public int dupeOf(StickerTier tier) {
             return dupe.getOrDefault(tier, 0);
@@ -83,11 +63,6 @@ public final class StickerCatalog {
         }
     }
 
-    /**
-     * 광장 사냥의 덤 (한 마리마다 따로 굴린다): couponChance 로 couponPack 의 쿠폰 한 장(하루 couponDailyCap 장까지),
-     * stickerChance 로 stickerFrom 봉지의 한 장씩 확률로 스티커 한 장(하루 stickerDailyCap 장까지). 상한이 0 이면 그 덤은 주지 않는다.
-     * 실제로 굴리는지는 설정(tamagotchi.sticker.hunt-enabled, 기본 false)이 정한다: 꺼져 있으면 확률은 0 이다
-     */
     public record HuntRules(BigDecimal couponChance, String couponPack, int couponDailyCap,
                             BigDecimal stickerChance, String stickerFrom, int stickerDailyCap) {}
 
@@ -117,9 +92,6 @@ public final class StickerCatalog {
         this.hunt = hunt;
     }
 
-    // ── 읽기
-
-    /** 저장소의 두 파일을 읽는다 */
     public static StickerCatalog load() {
         ObjectMapper om = new ObjectMapper();
         return parse(read(om, STICKERS), read(om, PACKS));
@@ -134,9 +106,7 @@ public final class StickerCatalog {
         }
     }
 
-    /** load 와 테스트가 같이 쓴다. 깨진 값은 예외를 던진다 */
     public static StickerCatalog parse(JsonNode stickersRoot, JsonNode packsRoot) {
-        // 스티커
         requireObject(stickersRoot, "stickers.json");
         requireKnownFields(stickersRoot, Set.of("stickers"), "stickers.json");
         JsonNode list = required(stickersRoot, "stickers", "stickers.json");
@@ -149,7 +119,6 @@ public final class StickerCatalog {
             stickers.add(s);
         }
 
-        // 봉지 표
         String where = "sticker-packs.json";
         requireObject(packsRoot, where);
         requireKnownFields(packsRoot, Set.of("version", "changedAt", "tiers", "packs", "starter", "dust", "hunt"), where);
@@ -179,8 +148,6 @@ public final class StickerCatalog {
                 Collections.unmodifiableMap(byId), List.copyOf(packs), Collections.unmodifiableMap(packById), starter, dust, hunt);
     }
 
-    // ── 묻기
-
     public int version() { return version; }
     public LocalDate changedAt() { return changedAt; }
     public List<Sticker> stickers() { return stickers; }
@@ -201,7 +168,6 @@ public final class StickerCatalog {
         return id == null ? Optional.empty() : Optional.ofNullable(packById.get(id.trim()));
     }
 
-    /** 이 스티커가 들어 있는 봉지들 (표의 순서). 선물에만 있는 스티커는 비었다 */
     public List<Pack> packsContaining(String stickerId) {
         return packs.stream().filter(p -> p.contains(stickerId)).toList();
     }
@@ -210,27 +176,20 @@ public final class StickerCatalog {
         return starter.stickers().stream().anyMatch(s -> s.id().equals(stickerId));
     }
 
-    /** 봉지에서 이 등급의 스티커가 몇 장인가 */
     public static int tierCount(Pack pack, StickerTier tier) {
         return (int) pack.contents().stream().filter(s -> s.tier() == tier).count();
     }
 
-    /** 봉지에서 한 장이 이 등급일 확률 (등급 표). 없는 등급이면 0 */
     public static BigDecimal tierChance(Pack pack, StickerTier tier) {
         return pack.tierOdds().getOrDefault(tier, BigDecimal.ZERO);
     }
 
-    /**
-     * 봉지의 한 장이 이 스티커일 확률 (한 장씩 확률) = 등급 확률 ÷ 그 등급의 장 수.
-     * 화면의 표와 StickerPackRoller 가 모두 이것을 쓴다. 풀에 없으면 0
-     */
     public static BigDecimal chance(Pack pack, Sticker sticker) {
         if (!pack.contains(sticker.id())) return BigDecimal.ZERO;
         int n = tierCount(pack, sticker.tier());
         return tierChance(pack, sticker.tier()).divide(BigDecimal.valueOf(n), MathContext.DECIMAL64);
     }
 
-    /** 0 ~ 1 의 확률을 화면 글자로: 0.046 → "4.6%", 0.0115 → "1.15%", 0.4 → "40%" (끝나는 소수는 반올림하지 않는다. 안 끝나면 넷째 자리까지) */
     public static String percent(BigDecimal chance) {
         BigDecimal p = chance.multiply(BigDecimal.valueOf(100));
         if (p.stripTrailingZeros().scale() > 4) p = p.setScale(4, RoundingMode.HALF_UP);
@@ -238,8 +197,6 @@ public final class StickerCatalog {
         if (p.scale() < 0) p = p.setScale(0);
         return p.toPlainString() + "%";
     }
-
-    // ── 한 줄씩
 
     private static Sticker sticker(JsonNode n, String where) {
         requireObject(n, where);
@@ -288,7 +245,6 @@ public final class StickerCatalog {
         boolean noRepeat = !n.has("noRepeat") || bool(n, "noRepeat", where);
         Map<PackPay, Integer> price = payInts(required(n, "price", where), where + ".price");
         if (price.isEmpty()) throw new IllegalStateException(where + " 의 price 가 비었어요");
-        // null 이나 0 이면 상한 없음
         Integer inkDailyCap = n.has("inkDailyCap") && !n.get("inkDailyCap").isNull() ? nonNegativeInt(n, "inkDailyCap", where) : null;
         if (inkDailyCap != null && inkDailyCap == 0) inkDailyCap = null;
         if (inkDailyCap != null && !price.containsKey(PackPay.INK)) throw new IllegalStateException(where + " 의 inkDailyCap 은 잉크 값이 있을 때만 둬요");
@@ -325,7 +281,7 @@ public final class StickerCatalog {
                 if (!listed.add(s.id())) throw new IllegalStateException(where + " 에 같은 계책이 두 번 있어요: " + s.id());
             }
         }
-        List<Sticker> pool = all.stream().filter(s -> listed.contains(s.id())).toList();   // 풀은 스티커 표의 순서로
+        List<Sticker> pool = all.stream().filter(s -> listed.contains(s.id())).toList();
         for (StickerTier t : odds.keySet()) {
             if (pool.stream().noneMatch(s -> s.tier() == t)) throw new IllegalStateException(where + " 에 " + t + " 등급 계책이 하나도 없어요");
         }
@@ -348,7 +304,6 @@ public final class StickerCatalog {
                 List.copyOf(multi), pool);
     }
 
-    /** {"ink": 150, "redInk": 1, "coupon": 1} → 값을 내는 것마다의 한 봉지 값 (모두 0 보다 큰 정수) */
     private static Map<PackPay, Integer> payInts(JsonNode n, String where) {
         requireObject(n, where);
         Map<PackPay, Integer> out = new EnumMap<>(PackPay.class);
@@ -362,7 +317,6 @@ public final class StickerCatalog {
         return Collections.unmodifiableMap(out);
     }
 
-    /** 등급 확률: 0 보다 크고 합이 1 (오차 1e-9) */
     private static Map<StickerTier, BigDecimal> tierOdds(JsonNode n, String where) {
         requireObject(n, where);
         Map<StickerTier, BigDecimal> out = new EnumMap<>(StickerTier.class);
@@ -420,7 +374,6 @@ public final class StickerCatalog {
         return new DustRules(name, Collections.unmodifiableMap(dupe), Collections.unmodifiableMap(cost));
     }
 
-    /** 등급 넷이 다 있어야 한다 */
     private static Map<StickerTier, Integer> tierInts(JsonNode n, String where, boolean positive) {
         requireObject(n, where);
         requireKnownFields(n, Set.of("BASIC", "STAR", "SHINY", "RAINBOW"), where);
@@ -451,8 +404,6 @@ public final class StickerCatalog {
         return c;
     }
 
-    // ── 칸 읽기
-
     private static StickerTier tierId(String raw, String where) {
         try {
             return StickerTier.valueOf(raw);
@@ -465,7 +416,6 @@ public final class StickerCatalog {
         if (n == null || !n.isObject()) throw new IllegalStateException(where + " 는 객체여야 해요");
     }
 
-    /** 모르는 칸이 있으면 거절한다. 밑줄(_)로 시작하는 칸은 설명이라 넘어간다 */
     private static void requireKnownFields(JsonNode n, Set<String> known, String where) {
         for (Iterator<String> it = n.fieldNames(); it.hasNext(); ) {
             String f = it.next();

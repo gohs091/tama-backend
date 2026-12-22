@@ -20,7 +20,7 @@ class PixelSnapTest {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Random rnd = new Random(1);
         for (int y = 200; y < 800; y++) for (int x = 200; x < 800; x++) {
-            int v = 100 + rnd.nextInt(80);                    // 자글자글한 보라 점
+            int v = 100 + rnd.nextInt(80);
             img.setRGB(x, y, 0xFF000000 | (v << 16) | (40 << 8) | (v + 50));
         }
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -32,10 +32,10 @@ class PixelSnapTest {
         for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) {
             int p = out.getRGB(x, y);
             if ((p >>> 24) != 0) colors.add(p);
-            int gx = x / cell * cell, gy = y / cell * cell;           // 같은 칸은 같은 색
+            int gx = x / cell * cell, gy = y / cell * cell;
             assertThat(p).isEqualTo(out.getRGB(gx, gy));
         }
         assertThat(colors.size()).isLessThanOrEqualTo(PixelSnap.MAX_COLORS);
-        assertThat(out.getRGB(10, 10) >>> 24).isZero();               // 배경은 투명
+        assertThat(out.getRGB(10, 10) >>> 24).isZero();
     }
 }

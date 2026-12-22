@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
-/** 생존 규칙(tamagotchi.vitals.*). 시간 경과 틱과 "곧 떠나요" 알림이 같은 값을 쓴다 */
 @Configuration
 public class VitalsConfig {
 

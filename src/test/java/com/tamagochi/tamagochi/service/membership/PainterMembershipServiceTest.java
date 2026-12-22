@@ -28,7 +28,7 @@ class PainterMembershipServiceTest {
 
     static final String WEEK = "sub.p7f.mw56h3ji.8ad5fe2662";
     static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-    final Clock clock = Clock.fixed(Instant.parse("2026-11-07T03:00:00Z"), SEOUL); // 12:00 KST
+    final Clock clock = Clock.fixed(Instant.parse("2026-11-07T03:00:00Z"), SEOUL);
     final LocalDateTime now = LocalDateTime.now(clock);
 
     final List<PainterMembership> saved = new ArrayList<>();
@@ -91,7 +91,7 @@ class PainterMembershipServiceTest {
         assertThat(service.isPainter(1L)).isFalse();
         verify(pet).revokeMemberSleepImages();
 
-        service.onWebhook(om.readTree("{\"eventType\":\"callback.registration_verification\"}")); // 등록 확인은 그냥 받는다
+        service.onWebhook(om.readTree("{\"eventType\":\"callback.registration_verification\"}"));
     }
 
     @Test
@@ -111,7 +111,7 @@ class PainterMembershipServiceTest {
     @DisplayName("자는 모습: 예전에 잉크로 산 끄적이는 그대로, 회원으로 만든 것만 환불 때 거둔다")
     void memberSleepImages() {
         Tamagotchi legacy = Tamagotchi.builder().evolutionStage(EvolutionStage.CHILD).hunger(20).strength(80).build();
-        legacy.markSleepImage(EvolutionStage.BABY); // 예전 행: 잉크로만 살 수 있었다
+        legacy.markSleepImage(EvolutionStage.BABY);
         assertThat(legacy.isSleepImagePaidByInk()).isTrue();
         legacy.revokeMemberSleepImages();
         assertThat(legacy.hasSleepImage(EvolutionStage.BABY)).isTrue();

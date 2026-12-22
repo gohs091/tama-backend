@@ -5,10 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * 제한 시간이 지난 원정을 접는다. 앱을 열지 않은 사람도 집으로 돌아가 있게 한다
- * (앱을 연 사람은 TowerService·ExpeditionGuard가 그때 바로 접는다).
- */
 @Component
 @RequiredArgsConstructor
 @Slf4j

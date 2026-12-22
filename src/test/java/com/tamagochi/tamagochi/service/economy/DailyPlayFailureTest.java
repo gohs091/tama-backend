@@ -38,17 +38,11 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 하루 칸(daily_play)이 죽었을 때 (표가 없다, 문장이 안 돈다): 기본 설정이면 사냥 · 스파링 · 먹이기가 예전 규칙으로 끝까지 간다.
- * 가벼운 사냥 · 스파링을 켰을 때는 서버가 뜰 때의 점검(DailyPlayService.checkInline)이 실패하니 이 서버는 가벼운 사냥 · 스파링을 끄고
- * 예전 규칙으로 끝까지 간다. 점검을 통과한 뒤 도는 중에 문장이 죽으면 그 한 마리 · 한 판은 지급과 함께 되돌려지고,
- * TRIP_AFTER 번 잇달아 실패하면 예전 규칙으로 넘어간다.
- */
 class DailyPlayFailureTest {
 
     abstract static class Broken {
         @MockitoBean StringRedisTemplate redisTemplate;
-        @MockitoBean DailyPlayRepository dailyPlayRepository;   // 모든 문장이 실패하는 하루 칸
+        @MockitoBean DailyPlayRepository dailyPlayRepository;
 
         @Autowired HuntService huntService;
         @Autowired TamagotchiService tamagotchiService;
@@ -76,7 +70,7 @@ class DailyPlayFailureTest {
             clock.now = Instant.parse("2026-12-02T03:00:00Z");
             user = userService.createUser("toss_dp_broken_" + System.nanoTime(), "하루칸고장");
             tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
-                    .hunger(20).strength(80).build());   // 포만감 80 · 파워 80
+                    .hunger(20).strength(80).build());
         }
 
         Tamagotchi reload() { return tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow(); }
@@ -106,7 +100,7 @@ class DailyPlayFailureTest {
             assertThat(r.ink()).isEqualTo(5);
             assertThat(r.satiety()).isEqualTo(79);
             assertThat(r.power()).isEqualTo(79);
-            assertThat(ink()).isEqualTo(before);   // 사냥 잉크는 주머니로
+            assertThat(ink()).isEqualTo(before);
             assertThat(pouch()).isEqualTo(5);
 
             TrainingResult s = spar();
@@ -116,7 +110,7 @@ class DailyPlayFailureTest {
 
             tamagotchiService.feed(user, "feed-" + System.nanoTime());
             assertThat(100 - reload().getHunger()).isGreaterThan(69);
-            dailyPlayService.awaitWrites();   // 실패한 쓰기는 로그만 남고 밖으로 안 나온다
+            dailyPlayService.awaitWrites();
         }
     }
 
@@ -128,7 +122,6 @@ class DailyPlayFailureTest {
 
         @Test
         void 점검이_실패하면_사냥_스파링이_예전_규칙으로_끝까지_간다() {
-            // 서버가 뜰 때(ApplicationReadyEvent)의 점검을 고장 난 하루 칸으로 다시 돌린다 (목은 컨텍스트가 뜬 뒤에 고장 난다)
             assertThat(dailyPlayService.checkInline()).isFalse();
             assertThat(dailyPlayService.inlineReady()).isFalse();
 
@@ -136,15 +129,15 @@ class DailyPlayFailureTest {
             HuntResult r = huntService.hunt(user.getId(), enemy, false);
             assertThat(r.ok()).isTrue();
             assertThat(r.ink()).isEqualTo(5);
-            assertThat(r.satiety()).isEqualTo(79);     // 가벼운 사냥(다섯 마리에 1)이 아니라 예전 규칙: 매 마리 1씩
+            assertThat(r.satiety()).isEqualTo(79);
             assertThat(r.power()).isEqualTo(79);
             assertThat(ink()).isEqualTo(before);
 
             TrainingResult s = spar();
-            assertThat(100 - reload().getHunger()).isEqualTo(69);   // 가벼운 판(2)이 아니라 예전 값 10
+            assertThat(100 - reload().getHunger()).isEqualTo(69);
             assertThat(reload().getStrength()).isEqualTo(69);
             assertThat(ink() - before).isEqualTo(s.getReward());
-            dailyPlayService.awaitWrites();   // 커밋 뒤 세기도 실패하지만 로그만 남는다
+            dailyPlayService.awaitWrites();
         }
     }
 
@@ -157,16 +150,14 @@ class DailyPlayFailureTest {
 
         @Test
         void 도는_중에_세기가_잇달아_실패하면_예전_규칙으로_넘어간다() {
-            // 점검이 통과하는 하루 칸
             doReturn(1).when(dailyPlayRepository).bumpHunts(anyLong(), any(), anyInt(), any());
             doReturn(1).when(dailyPlayRepository).bumpSpars(anyLong(), any(), anyInt(), any());
             doReturn(1).when(dailyPlayRepository).hunts(anyLong(), any());
             doReturn(1).when(dailyPlayRepository).spars(anyLong(), any());
             assertThat(dailyPlayService.checkInline()).isTrue();
             assertThat(dailyPlayService.inlineReady()).isTrue();
-            assertThat(huntService.hunt(user.getId(), enemy, false).satiety()).isEqualTo(80);   // 가벼운 사냥: 첫 마리는 안 꺼진다
+            assertThat(huntService.hunt(user.getId(), enemy, false).satiety()).isEqualTo(80);
 
-            // 그 뒤 문장이 죽는다: 한 마리씩 지급과 함께 되돌려지다가 TRIP_AFTER 번째에 예전 규칙으로 넘어간다
             RuntimeException dead = new InvalidDataAccessResourceUsageException("Lock wait timeout exceeded");
             doThrow(dead).when(dailyPlayRepository).bumpHunts(anyLong(), any(), anyInt(), any());
             doThrow(dead).when(dailyPlayRepository).bumpSpars(anyLong(), any(), anyInt(), any());
@@ -180,12 +171,12 @@ class DailyPlayFailureTest {
             HuntResult r = huntService.hunt(user.getId(), enemy, false);
             assertThat(r.ok()).isTrue();
             assertThat(r.ink()).isEqualTo(5);
-            assertThat(r.satiety()).isEqualTo(79);   // 예전 규칙: 매 마리 1씩
+            assertThat(r.satiety()).isEqualTo(79);
             assertThat(ink()).isEqualTo(before);
             assertThat(pouch()).isEqualTo(10);
             int satiety = 100 - reload().getHunger();
             spar();
-            assertThat(100 - reload().getHunger()).isEqualTo(satiety - 10);   // 예전 값
+            assertThat(100 - reload().getHunger()).isEqualTo(satiety - 10);
             dailyPlayService.awaitWrites();
         }
     }

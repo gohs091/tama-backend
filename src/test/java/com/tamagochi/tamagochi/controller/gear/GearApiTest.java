@@ -16,7 +16,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 기본 무기 API: 목록·구매·장착, 전투력 숫자 없음, 예전 탑 전투 카탈로그는 그대로 */
 class GearApiTest extends TowerLunchTestSupport {
 
     @Autowired MockMvc mvc;

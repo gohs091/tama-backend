@@ -8,15 +8,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TamagotchiEvolutionTest {
 
-    private static final int BABY_ZONE = 6;   // 낙서 진화 가능 구간 Lv.6~10 (고정)
+    private static final int BABY_ZONE = 6;
     private static final int BABY_END = 10;
-    private static final int CHILD_ZONE = 26; // 스케치 진화 가능 구간 Lv.26~30 (고정)
+    private static final int CHILD_ZONE = 26;
     private static final int CHILD_END = 30;
-    // 레벨이 생기기 전 행을 옮길 때만 쓰는 예전 간격
     private static final int OLD_BABY_SPAN = LevelRules.zoneSpan(EvolutionStage.BABY);
     private static final int OLD_CHILD_SPAN = LevelRules.zoneSpan(EvolutionStage.CHILD);
 
-    // hunger는 0=포만감 최대. 포만감 = 100 - hunger
     private static Tamagotchi pet(EvolutionStage stage, int satiation, int strength, int poop) {
         return Tamagotchi.builder()
                 .evolutionStage(stage)
@@ -26,7 +24,6 @@ class TamagotchiEvolutionTest {
                 .build();
     }
 
-    /** 갓 태어난 낙서 (Lv.1에서 시작, 컨디션은 원하는 값으로) */
     private static Tamagotchi newBaby(int satiation, int strength, int poop) {
         return Tamagotchi.builder()
                 .evolutionStage(EvolutionStage.BABY)
@@ -36,7 +33,6 @@ class TamagotchiEvolutionTest {
                 .build();
     }
 
-    /** 레벨을 target까지 올린다 */
     private static void levelTo(Tamagotchi p, int target) {
         while (p.level() < target) p.addExp(p.expToNext() - p.exp());
     }
@@ -69,7 +65,7 @@ class TamagotchiEvolutionTest {
         assertThat(p.level()).isEqualTo(1);
         assertThat(p.expToNext()).isEqualTo(30);
 
-        p.addExp(75); // Lv.1→2에 30, Lv.2→3에 40, 5 남음
+        p.addExp(75);
 
         assertThat(p.level()).isEqualTo(3);
         assertThat(p.exp()).isEqualTo(5);
@@ -99,12 +95,12 @@ class TamagotchiEvolutionTest {
         levelTo(p, BABY_ZONE - 1);
         assertThatThrownBy(p::evolveIfReady).isInstanceOf(IllegalStateException.class).hasMessageContaining("Lv." + BABY_ZONE);
 
-        levelTo(p, BABY_ZONE + 2); // 구간에서 더 키워도 그대로 낙서다
+        levelTo(p, BABY_ZONE + 2);
         assertThat(p.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
 
         p.evolveIfReady();
         assertThat(p.getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
-        assertThat(p.level()).isEqualTo(BABY_ZONE + 2); // 레벨은 진화해도 이어진다
+        assertThat(p.level()).isEqualTo(BABY_ZONE + 2);
     }
 
     @Test
@@ -138,7 +134,7 @@ class TamagotchiEvolutionTest {
         assertThat(p.getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
         levelTo(p, CHILD_END + 1);
         assertThat(p.getEvolutionStage()).isEqualTo(EvolutionStage.ADULT);
-        levelTo(p, CHILD_END + 5); // 완성작은 더 진화하지 않는다
+        levelTo(p, CHILD_END + 5);
         assertThat(p.getEvolutionStage()).isEqualTo(EvolutionStage.ADULT);
     }
 
@@ -151,21 +147,6 @@ class TamagotchiEvolutionTest {
             p.evolveIfReady();
             assertThat(p.getEvolutionStage()).isEqualTo(EvolutionStage.CHILD);
         }
-    }
-
-    @Test
-    @DisplayName("진화 후보 다시 그리기는 구간에서만, 하루 정해진 횟수까지 쓸 수 있다")
-    void candidateRedrawLimit() {
-        java.time.LocalDate today = java.time.LocalDate.of(2026, 11, 7);
-        Tamagotchi p = newBaby(80, 80, 0);
-        assertThatThrownBy(() -> p.useCandidateRedraw(today, 2)).hasMessageContaining("진화할 수 있을 때");
-        levelTo(p, BABY_ZONE);
-        p.useCandidateRedraw(today, 2);
-        p.useCandidateRedraw(today, 2);
-        assertThat(p.candidateRedrawsLeft(today, 2)).isZero();
-        assertThatThrownBy(() -> p.useCandidateRedraw(today, 2)).hasMessageContaining("오늘은");
-        assertThat(p.candidateRedrawsLeft(today.plusDays(1), 2)).isEqualTo(2); // 다음 날 다시 채워진다
-        assertThat(p.candidateRedrawsLeft(today, 5)).isEqualTo(3);              // 회원(하루 5번)이면 남은 수가 늘어난다
     }
 
     @Test
@@ -211,15 +192,15 @@ class TamagotchiEvolutionTest {
     @DisplayName("광고로 받으면 기본 경험치만큼 더 오르고(2배) 대기는 비워진다. 승리 보너스는 2배에 들어가지 않는다")
     void claimDoublesBaseOnly() {
         Tamagotchi p = newBaby(80, 80, 0);
-        Tamagotchi.TrainingGain gain = p.train(10, true); // 기본 5 + 승리 보너스 3
+        Tamagotchi.TrainingGain gain = p.train(10, true);
 
         assertThat(gain.exp()).isEqualTo(8);
         assertThat(gain.winBonus()).isEqualTo(3);
         assertThat(p.wins()).isEqualTo(1);
-        assertThat(p.claimExp()).isZero(); // 레벨은 오르지 않았다
+        assertThat(p.claimExp()).isZero();
         assertThat(p.exp()).isEqualTo(13);
         assertThat(p.pendingExp()).isZero();
-        p.claimExp(); // 한 번 받으면 다시 받을 것이 없다
+        p.claimExp();
         assertThat(p.exp()).isEqualTo(13);
     }
 
@@ -236,11 +217,8 @@ class TamagotchiEvolutionTest {
     @Test
     @DisplayName("스파링 전투력은 위력이 가장 크게 좌우한다: 위력이 두 배면 탭이 적어도 이긴다")
     void mightDominatesBattle() {
-        // 위력 100·탭 15 vs 위력 40·탭 40 (컨디션·운 같음)
         assertThat(BattleRules.power(100, 15, 70, 1000)).isGreaterThan(BattleRules.power(40, 40, 70, 1000));
-        // 위력이 같으면 탭이 많은 쪽이 이긴다
         assertThat(BattleRules.power(60, 35, 70, 1000)).isGreaterThan(BattleRules.power(60, 20, 70, 1000));
-        // 운은 비슷한 판을 뒤집을 수 있다
         assertThat(BattleRules.power(60, 30, 70, 1100)).isGreaterThan(BattleRules.power(60, 34, 70, 950));
     }
 
@@ -286,7 +264,7 @@ class TamagotchiEvolutionTest {
         levelTo(p, BABY_END);
         assertThat(p.expToNext()).isEqualTo(LevelRules.ZONE_EXP_PER_LEVEL);
 
-        p.evolveIfReady(); // 스케치가 되면 다시 오르는 곡선, 구간에 들어서면 다시 고정
+        p.evolveIfReady();
         assertThat(p.expToNext()).isEqualTo(LevelRules.expToNext(BABY_END));
         levelTo(p, CHILD_ZONE);
         assertThat(p.expToNext()).isEqualTo(LevelRules.ZONE_EXP_PER_LEVEL);
@@ -329,12 +307,12 @@ class TamagotchiEvolutionTest {
         Tamagotchi baby = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(20).strength(80)
                 .evoGauge(7).pendingEvoGain(2).build();
         assertThat(baby.level()).isEqualTo(1 + OLD_BABY_SPAN * 7 / 10);
-        assertThat(baby.pendingExp()).isEqualTo(2 * LevelRules.EXP_PER_STAR); // 대기 게이지 2칸 = 별 2개만큼
+        assertThat(baby.pendingExp()).isEqualTo(2 * LevelRules.EXP_PER_STAR);
         assertThat(baby.might()).isEqualTo(LevelRules.mightForLevel(baby.level()));
 
         Tamagotchi fullBaby = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(20).strength(80)
                 .evoGauge(10).build();
-        assertThat(fullBaby.isInEvolutionZone()).isTrue(); // 게이지가 가득이던 낙서는 바로 고를 수 있다
+        assertThat(fullBaby.isInEvolutionZone()).isTrue();
 
         Tamagotchi child = Tamagotchi.builder().evolutionStage(EvolutionStage.CHILD).hunger(20).strength(80)
                 .evoGauge(30).build();
@@ -355,6 +333,6 @@ class TamagotchiEvolutionTest {
         levelTo(p, BABY_ZONE);
         assertThat(p.legacyEvoGauge()).isEqualTo(10);
         p.train(40, false);
-        assertThat(p.legacyPendingEvoGain()).isEqualTo(1); // 8 → 1칸
+        assertThat(p.legacyPendingEvoGain()).isEqualTo(1);
     }
 }

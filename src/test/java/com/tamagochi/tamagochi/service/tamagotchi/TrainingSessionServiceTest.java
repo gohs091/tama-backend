@@ -21,8 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TrainingSessionServiceTest {
-
-    /** 테스트에서 시간을 직접 움직이는 시계 */
     static class MutableClock extends Clock {
         Instant now = Instant.parse("2026-10-26T03:00:00Z");
 

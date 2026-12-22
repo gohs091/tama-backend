@@ -9,7 +9,7 @@ class TugMatchTest {
     @Test
     void 사람_손으로_낼_수_없는_연타는_버린다() {
         TugMatch m = new TugMatch(0);
-        m.addTaps(true, 50, 1000); // 1초에 50번
+        m.addTaps(true, 50, 1000);
         assertThat(m.hostTaps()).isEqualTo(MeetBattleRules.MAX_TAPS_PER_SECOND + MeetBattleRules.TAP_BURST);
     }
 

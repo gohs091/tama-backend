@@ -31,7 +31,6 @@ public class PointController {
     private final VisitRewardService visitRewardService;
     private final InkPouchService inkPouchService;
 
-    /** 접속 보상: 4시간마다 앱에 들어오면 잉크 100. 아직이면 받지 않고 남은 시간만 알려준다 */
     @PostMapping("/visit-reward")
     public ResponseEntity<?> visitReward(@RequestBody VisitRewardRequest request) {
         return ResponseEntity.ok(visitRewardService.claim(userIdentity.resolve(request.getTossUserId())));
@@ -49,19 +48,16 @@ public class PointController {
         return ResponseEntity.ok(PointTransactionResponse.from(transaction));
     }
 
-    /** 광고 보상을 지금 받을 수 있는지, 다음까지 몇 초인지, 오늘 몇 번 남았는지 */
     @GetMapping("/ad-reward/{tossUserId}")
     public ResponseEntity<?> adRewardStatus(@PathVariable String tossUserId) {
         return ResponseEntity.ok(pointService.adRewardStatus(userIdentity.resolve(tossUserId)));
     }
 
-    /** 잉크 주머니: 사냥으로 쌓인 양 · 상한 · 광고 정산 배수 · 오늘 남은 광고 · 다음 광고 시각 */
     @GetMapping("/pouch/{tossUserId}")
     public ResponseEntity<?> pouch(@PathVariable String tossUserId) {
         return ResponseEntity.ok(inkPouchService.view(userIdentity.resolve(tossUserId)));
     }
 
-    /** 잉크 주머니 정산. 그대로 받거나 광고를 보고 3배로. 막히면 code(POUCH_EMPTY · AD_COOLDOWN · AD_DAILY_LIMIT · AD_SHORT_WATCH)와 함께 400 */
     @PostMapping("/pouch/settle")
     public ResponseEntity<?> settlePouch(@RequestBody PouchSettleRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -78,7 +74,6 @@ public class PointController {
         return ResponseEntity.ok(PointTransactionResponse.from(transaction));
     }
 
-    /** 붉은 잉크로 검은 잉크를 바꾼다. 바꾼 뒤의 두 잔액을 돌려준다 */
     @PostMapping("/exchange")
     public ResponseEntity<?> exchange(@RequestBody ExchangeInkRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());

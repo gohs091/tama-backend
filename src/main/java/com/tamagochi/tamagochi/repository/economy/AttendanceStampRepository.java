@@ -11,10 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-/** 출석 도장. 줄은 INSERT IGNORE 로만 만든다: 같은 날 두 번 와도(연타 · 두 기기) 한 줄만 남고, 바뀐 줄 수로 내가 찍었는지 안다 */
 public interface AttendanceStampRepository extends JpaRepository<AttendanceStamp, Long> {
-
-    /** 그 유저의 가장 늦은 도장 */
     Optional<AttendanceStamp> findFirstByUserIdOrderByStampDateDesc(Long userId);
 
     long countByUserIdAndStampDateBetween(Long userId, LocalDate from, LocalDate to);

@@ -11,10 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
-/**
- * 토스 앱에서 받은 일회용 코드를 토스 서버에서 사용자 식별키(anonKey)로 교환해 로그인시킨다.
- * 사용자 ID는 클라이언트가 보낸 값이 아니라 이 교환 결과로만 정해진다.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -40,13 +36,11 @@ public class TossAuthService {
         }
         String anonKey = extractAnonKey(tossClient.post(EXCHANGE_PATH, Map.of("code", code)));
         String tossUserId = userIdFromAnonKey(anonKey);
-        // 유저 코드·닉네임이 없는 유저(처음이거나 예전 유저)는 여기서 채운다. 로그에는 유저 번호·코드만 남긴다
         var user = userProfileService.ensureProfile(userService.createUser(tossUserId, tossUserId));
         log.info("로그인 - user={}, code={}", user.getId(), user.getUserCode());
         return new LoginResult(tossUserId, tokenService.issue(tossUserId), tokenService.getTtlSeconds());
     }
 
-    /** 기존 사용자 ID 형식(toss_해시)을 유지한다. 토스가 주는 익명키는 SDK getAnonymousKey의 hash와 같은 값이다. */
     static String userIdFromAnonKey(String anonKey) {
         return "toss_" + anonKey;
     }

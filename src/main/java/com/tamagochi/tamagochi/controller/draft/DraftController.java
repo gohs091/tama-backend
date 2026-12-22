@@ -13,10 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 오늘의 드래프트 (draft-api-note.md): 오늘 · 런 열기 · 계책 고르기 · 판 열기 · 판 보기 · 한 수 · 보상.
- * 듀얼(tamagotchi.duel.enabled)과 드래프트(tamagotchi.draft.enabled)가 둘 다 켜져 있을 때만 만들어진다 (아니면 404).
- */
 @RestController
 @RequestMapping("/api/duel/draft")
 @RequiredArgsConstructor
@@ -61,7 +57,6 @@ public class DraftController {
         return ResponseEntity.ok(draftService.reward(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getRequestId()));
     }
 
-    /** 409: 지금 상태와 함께 (PICK_MISMATCH + run · MOVE_MISMATCH + game · NO_FOE + run) */
     @ExceptionHandler(DraftConflict.class)
     public ResponseEntity<?> conflict(DraftConflict e) {
         Map<String, Object> body = new LinkedHashMap<>();

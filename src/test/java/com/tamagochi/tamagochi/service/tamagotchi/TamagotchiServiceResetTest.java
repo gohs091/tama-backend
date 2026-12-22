@@ -43,7 +43,7 @@ class TamagotchiServiceResetTest {
                 .hunger(64).strength(38)
                 .babyImageBase64("baby").childImageBase64("child")
                 .poopCount(8)
-                .deadAt(LocalDateTime.of(2026, 10, 23, 21, 0)) // 예전 규칙으로 떠난 행 (이제 새로 생기지 않는다)
+                .deadAt(LocalDateTime.of(2026, 10, 23, 21, 0))
                 .build();
         return pet;
     }
@@ -63,8 +63,8 @@ class TamagotchiServiceResetTest {
         assertThat(result.getPoopCount()).isZero();
         assertThat(result.getHunger()).isEqualTo(Tamagotchi.INITIAL_HUNGER);
         assertThat(result.getStrength()).isEqualTo(Tamagotchi.INITIAL_STRENGTH);
-        assertThat(result.getFaction()).isEqualTo("dragons-roar"); // 팩션 유지
-        assertThat(result.getBabyImageBase64()).isNull();          // 이전 이미지 제거
+        assertThat(result.getFaction()).isEqualTo("dragons-roar");
+        assertThat(result.getBabyImageBase64()).isNull();
         assertThat(result.getChildImageBase64()).isNull();
         verify(repository, never()).delete(any());
         verify(repository, never()).save(any());
@@ -137,7 +137,7 @@ class TamagotchiServiceResetTest {
     @Test
     @DisplayName("깨운 횟수 열이 생기기 전의 행: 이미 깨어난 끄적이가 다시 시작하면 다음 알은 붉은 잉크가 든다")
     void legacyRow_alreadyHatched_nextEggCosts() {
-        Tamagotchi pet = deadPet();   // 스케치 단계, hatchCount 없음
+        Tamagotchi pet = deadPet();
         when(repository.findActiveByUserId(1L)).thenReturn(Optional.of(pet));
         assertThat(pet.hatchCount()).isEqualTo(1);
 

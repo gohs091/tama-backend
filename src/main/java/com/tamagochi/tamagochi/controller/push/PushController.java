@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 끄적이 알림 동의. 앱이 토스 알림 동의 창의 결과를 알려 준다 */
 @RestController
 @RequestMapping("/api/push")
 @RequiredArgsConstructor
@@ -44,13 +43,12 @@ public class PushController {
         return ResponseEntity.ok(Map.of("agreed", user.isPushAgreed()));
     }
 
-    /** agreed: true·false, 아직 묻지 않았으면 null */
     @GetMapping("/agreement/{tossUserId}")
     public ResponseEntity<?> get(@PathVariable String tossUserId) {
         User user = userIdentity.resolve(tossUserId);
         Map<String, Object> out = new HashMap<>();
         out.put("agreed", user.getPushAgreed());
-        out.put("agreementCode", pushService.agreementCode());   // 동의 창을 띄울 캠페인 코드
+        out.put("agreementCode", pushService.agreementCode());
         return ResponseEntity.ok(out);
     }
 }

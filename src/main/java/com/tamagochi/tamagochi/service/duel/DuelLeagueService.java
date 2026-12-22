@@ -42,15 +42,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 매일 대회 (duel-pvp-api-note.md 4장). 신청 · 취소 · 오늘 상태 · 결과, 그리고 출발과 계산.
- * - 대회 날 = 다음에 오는 밤 9시(한국 시각)의 날짜. 그날 신청을 세다가 정원({@link #CAP})이 차는 순간이나 밤 9시가 되면 출발한다.
- *   정원이 차서 일찍 출발하면 그날 다음 회차를 새로 받는다.
- * - 출발(한 트랜잭션): 신청마다 그 순간의 끄적이 + 가방을 저장본으로 뜬다. 나갈 수 있는 사람이 2명 아래면 CANCELLED(TOO_FEW), 아니면 RUNNING.
- * - 계산(한 트랜잭션): 저장본으로 대회 전체를 계산해(DuelLeaguePlan) 판 기록 · 대진 · 순위를 한꺼번에 적고 DONE. 실패하면 다 되돌아가 RUNNING 으로 남는다.
- * - 서버가 다시 시작해도: 30초마다 때가 된 OPEN 은 출발시키고 RUNNING 은 다시 계산한다. 대회 줄을 잠그고 상태를 보고 하므로 두 번 돌지 않는다 (서버 한 대).
- * 보상은 없다 (순위만 남긴다). 듀얼(tamagotchi.duel.enabled)과 대회(tamagotchi.duel.league-enabled)가 둘 다 켜져 있을 때만 만들어진다 (아니면 밤 9시에도 아무것도 돌지 않는다).
- */
 @Slf4j
 @Service
 @ConditionalOnProperty(name = {"tamagotchi.duel.enabled", "tamagotchi.duel.league-enabled"}, havingValue = "true")
@@ -59,7 +50,6 @@ public class DuelLeagueService {
     public static final int CAP = 32;
     public static final LocalTime START = LocalTime.of(21, 0);
     static final int RECENT = 5;
-    /** 계산이 이만큼 연달아 실패하면 FAILED 로 둔다 (서버가 다시 시작하면 다시 센다) */
     static final int MAX_TRIES = 3;
 
     private final DuelLeagueRepository leagues;
@@ -67,14 +57,13 @@ public class DuelLeagueService {
     private final DuelLeagueGameRepository games;
     private final UserRepository users;
     private final DuelMatchBook book;
-    private volatile Clock clock;   // 테스트만 useClock 으로 바꾼다
+    private volatile Clock clock;
     private final TransactionTemplate tx;
     private final ExecutorService runner;
     private final SecureRandom random = new SecureRandom();
     private final Map<Long, Integer> tries = new ConcurrentHashMap<>();
     private final PointService pointService;
     private final PointWalletRepository wallets;
-    /** 우승 보상: 우승자 한 명에게 검은 잉크 · 붉은 잉크 (0 이면 그 잉크는 주지 않는다) */
     private final int prizeInk, prizeRedInk;
 
     @Autowired
@@ -111,7 +100,6 @@ public class DuelLeagueService {
         }
     }
 
-    /** 테스트: 시계를 옮긴다 (스프링 문맥을 새로 띄우지 않으려고. 운영은 부르지 않는다) */
     void useClock(Clock clock) {
         this.clock = clock;
     }
@@ -120,7 +108,6 @@ public class DuelLeagueService {
         return clock;
     }
 
-    /** 지금 신청하면 들어가는 대회 날: 밤 9시 전이면 오늘, 지나면 내일 */
     static LocalDate leagueDay(LocalDateTime now) {
         return now.toLocalTime().isBefore(START) ? now.toLocalDate() : now.toLocalDate().plusDays(1);
     }
@@ -129,9 +116,6 @@ public class DuelLeagueService {
         return LocalDateTime.now(clock);
     }
 
-    // ── 오늘 상태 · 신청 · 취소
-
-    /** 신청 받는 대회 가운데 내가 들어갈 곳: 그날 OPEN 이고 자리가 남은 가장 앞 회차 (없으면 빈 값) */
     private Optional<DuelLeague> current(LocalDate day) {
         for (DuelLeague l : leagues.findByLeagueDayOrderByRoundNoAsc(day)) {
             if (l.open() && entries.countByLeagueId(l.getId()) < l.getCap()) return Optional.of(l);
@@ -139,7 +123,6 @@ public class DuelLeagueService {
         return Optional.empty();
     }
 
-    /** 내가 신청해 둔(아직 출발 안 한) 대회의 내 신청 */
     private Optional<DuelLeagueEntry> myOpenEntry(Long userId) {
         for (DuelLeagueEntry e : entries.findByUserIdOrderByIdDesc(userId, PageRequest.of(0, RECENT))) {
             if (leagues.findById(e.getLeagueId()).map(DuelLeague::open).orElse(false)) return Optional.of(e);
@@ -174,7 +157,6 @@ public class DuelLeagueService {
 
     private enum Entered { ENTERED, FULL, ALREADY, RETRY }
 
-    /** 신청 (이미 했으면 그대로). 이 신청으로 정원이 차면 곧바로 출발 · 계산을 시작한다 (뒤에서) */
     public LeagueToday enter(User user) {
         DuelMatchBook.Ready ready = book.ready(user);
         if (!ready.ok()) throw new CodedException(ready.need(), needMessage(ready.need()));
@@ -189,7 +171,6 @@ public class DuelLeagueService {
         throw new IllegalStateException("대회 신청이 몰려 받지 못했어요. 잠시 뒤에 다시 해 주세요.");
     }
 
-    /** 자리가 남은 OPEN 대회 (없으면 다음 회차를 만든다. 동시에 만들면 한쪽은 null → 다시) */
     private Long openLeagueId(LocalDate day) {
         Long id = tx.execute(s -> current(day).map(DuelLeague::getId).orElse(null));
         if (id != null) return id;
@@ -214,7 +195,6 @@ public class DuelLeagueService {
         return count + 1 >= l.getCap() ? Entered.FULL : Entered.ENTERED;
     }
 
-    /** 신청 취소 (출발 전까지) */
     public LeagueToday cancel(User user) {
         Boolean done = tx.execute(s -> {
             DuelLeagueEntry e = myOpenEntry(user.getId()).orElse(null);
@@ -236,18 +216,14 @@ public class DuelLeagueService {
         };
     }
 
-    // ── 출발 · 계산
-
-    /** 뒤에서 출발 · 계산 (정원이 찼을 때) */
     private void kick(Long leagueId) {
         try {
             runner.execute(() -> runDue(leagueId));
-        } catch (RuntimeException e) {   // 큐가 넘침: 30초마다 도는 쪽이 한다
+        } catch (RuntimeException e) {
             log.warn("대회 출발을 넣지 못함 (다음 점검에서 한다) - league: {}", leagueId, e);
         }
     }
 
-    /** 30초마다: 때가 된 OPEN 은 출발, RUNNING 은 계산, 못 준 우승 보상은 지급 (서버가 다시 시작했을 때 남은 것도) */
     @Scheduled(fixedDelayString = "${tamagotchi.duel.league-sweep-ms:30000}", initialDelayString = "${tamagotchi.duel.league-sweep-initial-ms:20000}")
     public void sweep() {
         try {
@@ -259,7 +235,6 @@ public class DuelLeagueService {
         }
     }
 
-    /** 이 대회의 할 일: 때가 됐으면 출발, 출발했으면 계산. 몇 번을 불러도 한 번만 된다 */
     public synchronized void runDue(Long leagueId) {
         try {
             tx.executeWithoutResult(s -> departTx(leagueId));
@@ -284,16 +259,10 @@ public class DuelLeagueService {
         payPrize(leagueId);
     }
 
-    /** 지급 키: 대회 번호로 고정 (다시 불려도 · 서버가 다시 시작해도 한 번만) */
     static String prizeKey(Long leagueId, boolean redInk) {
         return "league-prize-" + leagueId + (redInk ? "-red" : "-ink");
     }
 
-    /**
-     * 우승 보상 지급 (대회가 DONE 으로 적힌 뒤 따로 한 트랜잭션). 줄 것(PENDING)이 있을 때만:
-     * 받는 사람이 없거나(탈퇴) 지갑이 없으면 로그만 남기고 SKIPPED. 지급은 PointService.earnOnce 로 대회 번호 키에 한 번만.
-     * 실패하면 다 되돌아가 PENDING 으로 남고 30초 점검이 다시 한다. 예외를 던지지 않는다.
-     */
     public synchronized void payPrize(Long leagueId) {
         try {
             tx.executeWithoutResult(s -> payPrizeTx(leagueId));
@@ -324,12 +293,10 @@ public class DuelLeagueService {
         log.info("대회 우승 보상 - league: {}, user: {}, 검은 잉크 {}, 붉은 잉크 {}", leagueId, user.getId(), l.getPrizeInk(), l.getPrizeRedInk());
     }
 
-    /** 출발만 (테스트: 출발 뒤에 가방을 바꿔도 대회에 안 쓰이는지 본다) */
     synchronized void departOnly(Long leagueId) {
         tx.executeWithoutResult(s -> departTx(leagueId));
     }
 
-    /** 출발: 정원이 찼거나 마감이 지났으면 신청마다 저장본을 뜬다 */
     private void departTx(Long leagueId) {
         DuelLeague l = leagues.lockById(leagueId).orElse(null);
         if (l == null || !l.open()) return;
@@ -354,7 +321,6 @@ public class DuelLeagueService {
         log.info("대회 출발 - league: {}, {}명, {}", leagueId, no, by);
     }
 
-    /** 계산: 저장본으로 대회 전체를 두고 판 기록 · 대진 · 순위를 한꺼번에 적는다 */
     private void playTx(Long leagueId) {
         DuelLeague l = leagues.lockById(leagueId).orElse(null);
         if (l == null || !DuelLeague.RUNNING.equals(l.getStatus())) return;
@@ -387,14 +353,11 @@ public class DuelLeagueService {
         for (DuelLeaguePlan.Standing s : o.standings()) {
             in.get(s.player()).result(s.wins(), s.losses(), s.byes(), s.diff(), s.swissRank(), s.seed(), o.rankOf(s.player()));
         }
-        l.prize(in.get(o.ranking()[0]).getId(), prizeInk, prizeRedInk);   // 우승자가 정해졌다: 지급은 이 트랜잭션이 끝난 뒤 payPrize
+        l.prize(in.get(o.ranking()[0]).getId(), prizeInk, prizeRedInk);
         l.finish(now);
         log.info("대회 끝 - league: {}, {}명, {}판", leagueId, n, o.games().stream().filter(g -> !g.bye()).count());
     }
 
-    // ── 결과
-
-    /** 대회 결과 (없으면 빈 값). 아무나 볼 수 있다: 순위 · 대진만 (가방은 없다) */
     public Optional<LeagueResult> result(long leagueId, Long userId) {
         return tx.execute(s -> resultTx(leagueId, userId));
     }

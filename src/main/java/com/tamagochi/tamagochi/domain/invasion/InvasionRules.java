@@ -23,15 +23,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/**
- * 침공의 규칙 표 (resources/invasion/invasion-rules.json) 와 셈.
- * <p>
- * 전투는 자동 + 연타 응원 (2026-12-04 주인 확정): 한 판 = 한 번 맞붙기. 양쪽에 기본 숫자가 있고(키운 단계 · 악당의 직급),
- * 응원카드는 터지면 "+숫자" 하나만 한다. 내 카드는 응원 시간 동안 두드린 만큼 차례로 터지고, 악당은 정해진 때에 제 카드를 쓴다.
- * 시간이 끝났을 때 숫자가 큰 쪽이 이긴다. 같으면 지켜 낸 것이다. 운은 없다. 앱의 src/invasion/cheer.ts 와 같은 셈이다.
- * <p>
- * 값은 모두 표에 있다. 깨진 값은 로딩에서 예외를 던진다 (InvasionRulesTest 가 지금 파일을 읽어 본다).
- */
 public final class InvasionRules {
 
     static final String RESOURCE = "/invasion/invasion-rules.json";
@@ -40,54 +31,29 @@ public final class InvasionRules {
     private static final Set<String> METRICS = Set.of("total", "bestCards", "bestStreak", "stage", "perfect", "learned");
     private static final Map<StickerTier, String> GRADE = Map.of(StickerTier.BASIC, "c", StickerTier.STAR, "u", StickerTier.SHINY, "r", StickerTier.RAINBOW, "sr");
 
-    /** 부서: 생김새(앱의 그림)와 싸우는 버릇(카드를 쓰는 때)을 정한다 */
     public record Dept(String id, String name, String pace, List<String> cards, BattleSkill skill) {}
 
-    /** 패시브 한 노드. before: 같은 가지의 앞 노드 (맨 앞이면 null) */
     public record Passive(String id, String branch, List<Integer> costs, String before) {}
 
     public record Quest(String id, String name, String metric, int arg, int goal, int ink) {}
 
-    /**
-     * 응원카드 한 장: 터지면 plus 를 더한다. grade 는 화면의 테두리 색 (c · u · r · sr).
-     * kind 는 성질 (fast 빠름 · turn 역전 · heavy 마무리). behind: 터지는 순간 내 기세가 악당보다 낮을 때 더하는 숫자 (역전만 plus 보다 크다).
-     * weight: 게이지에서 차지하는 몫 (무거울수록 많이 두드려야 터진다)
-     */
     public record Card(String id, String name, int plus, String grade, String kind, int behind, int weight) {}
 
-    /** 성질 하나: 등급의 숫자에 mul 을 곱한다. behindMul 은 밀릴 때의 배수 (없으면 0) */
     public record Kind(String id, double mul, double behindMul, int weight) {}
 
-    /** 성질의 차례: 카드는 이 차례로 터진다 */
     public static final List<String> KINDS = List.of("fast", "turn", "heavy");
 
-    /** 악당의 카드: 응원 시간이 시작되고 at(ms) 뒤에 쓴다 */
     public record FoeCard(String id, String name, int plus, int at) {}
 
-    /**
-     * 맞붙을 판의 숫자 (맞서기를 누른 순간 굳힌다: 그 뒤에 진화하거나 패시브를 찍어도 이 판은 그대로다).
-     * stage · foeStage: 서는 모습 (0 ~ 2). cards 는 터지는 순서 (성질 차례 → 작은 숫자부터). fullTaps 는 카드를 다 터뜨리는 데 드는 연타 수.
-     * myBase 는 판에 쓰는 내 기본 숫자. fullBase 는 아프지 않았다면의 숫자 (단계 + 소화), sick 이면 myBase 가 그보다 작다
-     */
     public record Fight(String deptId, int stage, int foeStage, int myBase, int foeBase, List<Card> cards, List<FoeCard> foeCards, int windowMs, int fullTaps,
                         int fullBase, boolean sick, List<Act> acts) {}
 
-    /**
-     * 한 합 (세 합으로 나눈 판). mine · foe: 이 합에 터지는 내 카드 · 악당이 쓰는 카드의 번호 (cards · foeCards 의 차례).
-     * 내 카드가 없는 합은 두드리지 않고 지나간다 (windowMs · fullTaps 가 0). name: 1합 · 2합 · 결판
-     */
     public record Act(String name, List<Integer> mine, List<Integer> foe, int windowMs, int fullTaps) {}
 
-    /** 내 기본 숫자가 어디서 오나: 단계 + 소화 = full, 아프면 깎여서 base */
     public record Power(int stageBase, int digestPlus, int full, int base, boolean sick) {}
 
-    /**
-     * 패시브의 값 (앱이 이것으로 드는 별 · 설명 글의 숫자를 보여 준다: 값은 이 표 한 곳에만 둔다).
-     * costs: 패시브마다 단계별로 드는 별. toughMs · vigorPct · quickTaps · latePct: 단계 하나마다의 크기. firstCount: 처음 카드 수
-     */
     public record PassiveRule(Map<String, List<Integer>> costs, int toughMs, int vigorPct, int quickTaps, int latePct, int firstCount) {}
 
-    /** 판의 끝: 터뜨린 카드 수 · 양쪽 숫자 · 지켜 냈는지 */
     public record Result(int burst, int myPow, int foePow, boolean won) {}
 
     private final StickerCatalog catalog;
@@ -95,7 +61,6 @@ public final class InvasionRules {
     private final int soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds, manualGraceSeconds;
     private final double foeAccel, bonusChance, bonusChancePerLate, bonusCardChance;
     private final int bonusFromHour, bonusToHour, bonusInk;
-    /** 기술 싸움으로 지켜 냈을 때의 잉크: 직급마다 · 사장 */
     private final int[] winInkByRank;
     private final int winInkBoss;
     private final List<StickerTier> bonusTiers;
@@ -129,7 +94,6 @@ public final class InvasionRules {
         }
     }
 
-    /** 깨진 값은 예외를 던진다 */
     public InvasionRules(JsonNode root, StickerCatalog catalog) {
         this.catalog = catalog;
         try {
@@ -295,13 +259,10 @@ public final class InvasionRules {
         return m;
     }
 
-    // ── 때 ──
-
     public int soonSeconds() { return soonSeconds; }
     public int postponeSeconds() { return postponeSeconds; }
     public int fightGraceSeconds() { return fightGraceSeconds; }
 
-    /** 기술 싸움(차례마다 고르는 판)을 끝내지 않고 둘 수 있는 시간 */
     public int manualGraceSeconds() { return manualGraceSeconds; }
     public int maxCards() { return maxCards; }
     public List<Dept> depts() { return depts; }
@@ -314,40 +275,29 @@ public final class InvasionRules {
         return new PassiveRule(costs, toughMs, vigorPct, quickTaps, latePct, firstCount);
     }
 
-    /**
-     * 다음 침공 시각. 하루에 한 번, dailyAt 에 온다: 지금부터 soonSeconds 넘게 남은 가장 가까운 dailyAt
-     * (7시 50분에 막 깨어난 끄적이에게 10분 뒤에 쳐들어오지 않게: 그런 날은 내일 온다).
-     * intervalSeconds 가 0 보다 크면 그만큼 뒤에 온다 (로컬 · 테스트에서 짧게 돌려 볼 때. 밤에 걸리면 아침으로 민다)
-     */
     public LocalDateTime nextInvasion(LocalDateTime now, int intervalSeconds) {
         if (intervalSeconds > 0) return afterQuiet(now.plusSeconds(intervalSeconds));
         LocalDateTime at = now.toLocalDate().atTime(dailyAt);
         return at.isAfter(now.plusSeconds(soonSeconds)) ? at : at.plusDays(1);
     }
 
-    /** 덤 침공이 그날 오는 시각 (안 오는 날은 null). 같은 사람 · 같은 날이면 같은 답 */
     public LocalDateTime bonusAt(long userId, LocalDate day, Map<String, Integer> passiveLevels) {
         Random r = new Random(mix(userId, day.toEpochDay(), 4242, 0));
         if (r.nextDouble() >= bonusChance + bonusChancePerLate * level(passiveLevels, "late")) return null;
         return day.atTime(bonusFromHour, 0).plusMinutes(r.nextInt((bonusToHour - bonusFromHour) * 60));
     }
 
-    /** 덤 침공에 오는 부서 (그날의 것) */
     public Dept bonusDept(long userId, LocalDate day) {
         return depts.get(new Random(mix(userId, day.toEpochDay(), 4243, 0)).nextInt(depts.size()));
     }
 
     public int bonusInk() { return bonusInk; }
 
-    /** 기술 싸움으로 이번 침공을 지켜 내면 받는 검은 잉크 (지켜 낸 횟수로 직급을 본다. 표보다 직급이 많으면 마지막 값) */
     public int winInk(int wins) {
         if (isBoss(wins)) return winInkBoss;
         return winInkByRank[Math.min(winInkByRank.length - 1, rankAt(wins))];
     }
 
-    /**
-     * 덤 침공을 이겼을 때 고를 높은 등급 카드 (없으면 빈 목록: 이번에는 잉크만). cardChance 로 열리고, 높은 등급에서만 뽑는다. 몸에 맞고 안 가진 것만
-     */
     public List<String> bonusOffer(long seed, String starterId, List<String> owned, Map<String, Integer> passiveLevels) {
         Random r = new Random(mix(seed, 909, 0, 0));
         if (r.nextDouble() >= bonusCardChance) return List.of();
@@ -360,16 +310,11 @@ public final class InvasionRules {
         return List.copyOf(pool.subList(0, Math.min(offer + level(passiveLevels, "wide"), pool.size())));
     }
 
-    /** 악당의 기본 숫자: 지켜 낼수록 세지고, 갈수록 가파르다 */
     public int foeBase(int wins) {
         int w = Math.max(0, wins);
         return foeStart + (int) Math.round(foePerWin * w + foeAccel * w * w);
     }
 
-    /**
-     * 밤에는 침공이 오지 않는다 (2026-12-03 주인과 정함). 끄적이를 재운 시간이 아니라 사람이 자는 시각이 기준이다:
-     * 재운 동안 안 오게 하면 계속 재워 두고 침공을 피할 수 있다. 밤에 걸린 시각은 아침으로 민다 (한국 시각)
-     */
     public LocalDateTime afterQuiet(LocalDateTime at) {
         int h = at.getHour();
         if (h < quietFrom && h >= quietTo) return at;
@@ -377,18 +322,10 @@ public final class InvasionRules {
         return h >= quietFrom ? wake.plusDays(1) : wake;
     }
 
-    // ── 악당 ──
-
-    /**
-     * 직급의 자리 (0 인턴 … 마지막 사장). 하루에 한 명씩, 직급 차례로 부서 셋이 한 번씩 온다
-     * (2026-12-11 주인: "인턴 순서대로 나오고 그다음 직급 순서대로 나오는 게 좋겠다"): 수거부 · 영업부 · 연구소 인턴, 사원 셋 … 이사 셋(21명), 22번째에 사장.
-     * 악당 모습은 직급을 따르니 부서가 바뀌어도 다시 낙서로 돌아가지 않는다. 세기는 지켜 낸 횟수로 계속 오른다
-     */
     public int rankAt(int wins) {
         return wins >= bossAt() ? ranks.size() - 1 : Math.max(0, wins) / depts.size();
     }
 
-    /** 한 부서에서 오는 사람 수 (인턴 … 사장 바로 아래) */
     private int perDept() {
         return ranks.size() - 1;
     }
@@ -397,23 +334,19 @@ public final class InvasionRules {
         return ranks.get(rankAt(wins));
     }
 
-    /** 사장이 오는 때 (지켜 낸 횟수): 부서마다 인턴 … 이사가 다 온 뒤 */
     public int bossAt() {
         return perDept() * depts.size();
     }
 
-    /** 이번 침공에 사장이 온다 */
     public boolean isBoss(int wins) {
         return wins >= bossAt();
     }
 
-    /** 악당이 서는 모습 (0 낙서 · 1 스케치 · 2 완성작): 직급으로 정한다 (인턴 낙서 · 사원 · 대리 스케치 · 과장부터 완성작) */
     public int foeStage(int wins) {
         int r = rankAt(wins);
         return r >= foeGrownAt[1] ? 2 : r >= foeGrownAt[0] ? 1 : 0;
     }
 
-    /** 이번 침공의 부서: 직급마다 표의 차례(수거부 → 영업부 → 연구소)로 한 번씩. 사장 뒤로는 마지막 부서 (사장전은 deptId "boss" 로 따로 선다) */
     public Dept dept(long userId, int runs, int wins) {
         return wins >= bossAt() ? depts.get(depts.size() - 1) : depts.get(Math.max(0, wins) % depts.size());
     }
@@ -429,9 +362,6 @@ public final class InvasionRules {
         return x ^ (x >>> 31);
     }
 
-    // ── 카드 ──
-
-    /** 내 응원카드: 등급의 숫자에 성질의 배수를 곱한다 */
     public Card card(String id) {
         StickerCatalog.Sticker s = catalog.sticker(id).orElseThrow(() -> bad("모르는 카드: " + id));
         Kind k = kindOf.get(id);
@@ -440,48 +370,37 @@ public final class InvasionRules {
         return new Card(s.id(), s.name(), p, GRADE.get(s.tier()), k.id(), behind, k.weight());
     }
 
-    /** 침공이 아는 응원카드인가 (카드 표에 있고 성질이 정해져 있다) */
     public boolean knows(String id) {
         return id != null && kindOf.containsKey(id) && catalog.sticker(id).isPresent();
     }
 
-    /** 카드의 세기: 터질 때 더할 수 있는 가장 큰 숫자 (역전 카드는 밀릴 때의 숫자. 침공이 길어질수록 늘 밀린 채로 터진다) */
     public int strength(String id) {
         Card c = card(id);
         return Math.max(c.plus(), c.behind());
     }
 
-    /** 가진 카드 가운데 가장 약한 것: 세기가 가장 작은 카드 (같으면 먼저 가진 것). 빈 목록이면 null */
     public String weakest(List<String> cards) {
         String out = null;
         for (String c : cards) if (out == null || strength(c) < strength(out)) out = c;
         return out;
     }
 
-    /** 그 카드의 성질 (fast · turn · heavy) */
     public String kind(String id) {
         Kind k = kindOf.get(id);
         if (k == null) throw bad("모르는 카드: " + id);
         return k.id();
     }
 
-    /** 악당이 쓰는 카드의 숫자: 등급의 숫자 × foeMul (성질은 보지 않는다) */
     private int foePlus(StickerCatalog.Sticker s) {
         return (int) Math.round(plus.get(s.tier()) * foeMul);
     }
 
-    /** 처음 가진 카드: 앞의 firstCount 장 + 패시브 '준비물' 단계만큼 */
     public List<String> firstCards(Map<String, Integer> passiveLevels) {
         return firstCards.subList(0, Math.min(firstCards.size(), firstCount + level(passiveLevels, "kit")));
     }
 
-    /**
-     * 지켜 낸 뒤 고를 카드: 등급을 하나 굴리고, 성질마다(빠름 · 역전 · 마무리) 그 등급에서 한 장씩 뽑는다 (그 등급에 없으면 가까운 등급에서).
-     * 숫자가 같은 세 장이 아니라 성질이 다른 세 장이라, 고를 까닭이 있다. 몸에 맞고 안 가진 것만. 더 고를 수 있으면(넓은 눈) 남은 것에서 채운다.
-     * 같은 seed 면 같은 카드가 나온다 (고르기 전에 다시 들어와도 같은 세 장)
-     */
     public List<String> offer(long seed, String starterId, List<String> owned, Map<String, Integer> passiveLevels) {
-        Random r = new Random(mix(seed, 303, 0, 0)); // 이웃한 씨앗(판 번호가 하나 다른 것)끼리 첫 숫자가 닮지 않게 섞는다
+        Random r = new Random(mix(seed, 303, 0, 0));
         String body = starterBody.get(starterId);
         int luck = level(passiveLevels, "luck");
         double x = r.nextDouble();
@@ -493,7 +412,7 @@ public final class InvasionRules {
         }
         final int at = rolled.ordinal();
         List<StickerTier> near = new ArrayList<>(List.of(TIERS));
-        near.sort(Comparator.comparingInt(t -> Math.abs(t.ordinal() - at))); // 같은 거리면 낮은 등급부터 (정렬이 차례를 지킨다)
+        near.sort(Comparator.comparingInt(t -> Math.abs(t.ordinal() - at)));
         List<String> out = new ArrayList<>(), rest = new ArrayList<>();
         Set<String> kindsLeft = new HashSet<>(KINDS);
         for (StickerTier t : near) {
@@ -507,22 +426,18 @@ public final class InvasionRules {
                 else rest.add(id);
             }
         }
-        out.sort(Comparator.comparingInt(id -> KINDS.indexOf(kindOf.get(id).id()))); // 화면에는 늘 빠름 · 역전 · 마무리 차례로
+        out.sort(Comparator.comparingInt(id -> KINDS.indexOf(kindOf.get(id).id())));
         int n = offer + level(passiveLevels, "wide");
         out.addAll(rest);
         return List.copyOf(out.subList(0, Math.min(n, out.size())));
     }
 
-    // ── 패시브 ──
-
-    /** 그 패시브의 단계 (모르는 것 · 넘친 값은 깎는다) */
     public int level(Map<String, Integer> levels, String id) {
         Passive p = passives.get(id);
         if (p == null || levels == null) return 0;
         return Math.max(0, Math.min(p.costs().size(), levels.getOrDefault(id, 0)));
     }
 
-    /** 다음 단계에 드는 별 (다 배웠거나 모르는 것이면 null) */
     public Integer nextCost(Map<String, Integer> levels, String id) {
         Passive p = passives.get(id);
         if (p == null) return null;
@@ -530,7 +445,6 @@ public final class InvasionRules {
         return lv >= p.costs().size() ? null : p.costs().get(lv);
     }
 
-    /** 배울 수 있나: 다 배우지 않았고, 앞 노드를 한 단계라도 배웠고, 별이 넉넉하다 */
     public boolean canLearn(Map<String, Integer> levels, int stars, String id) {
         Integer cost = nextCost(levels, id);
         if (cost == null) return false;
@@ -538,21 +452,16 @@ public final class InvasionRules {
         return (before == null || level(levels, before) > 0) && stars >= cost;
     }
 
-    /** 지금까지 쓴 별 (되돌리면 이만큼 돌아온다) */
     public int spentStars(Map<String, Integer> levels) {
         int n = 0;
         for (Passive p : passives.values()) for (int i = 0; i < level(levels, p.id()); i++) n += p.costs().get(i);
         return n;
     }
 
-    /** 잡혀갈 때 받는 별 */
     public int stars(int wins, int stage, Map<String, Integer> passiveLevels) {
         return starBase + starPerWin * wins + (stage >= 2 ? starAdult : 0) + level(passiveLevels, "star");
     }
 
-    // ── 판 ──
-
-    /** 내 기본 숫자: 단계의 숫자(패시브 '기운' 포함) + 소화한 양 × digestRate. 아프면 sickMul 을 곱한다 */
     public Power power(int stage, int digested, boolean sick, Map<String, Integer> passiveLevels) {
         int st = Math.max(0, Math.min(2, stage));
         int stageBase = (int) Math.round(myBase[st] * (1 + level(passiveLevels, "vigor") * vigorPct / 100.0));
@@ -561,12 +470,10 @@ public final class InvasionRules {
         return new Power(stageBase, digestPlus, full, sick ? (int) Math.round(full * sickMul) : full, sick);
     }
 
-    /** 맞붙을 판을 짠다 (소화한 것 없이 건강한 끄적이로) */
     public Fight fight(Dept dept, int stage, int wins, List<String> owned, Map<String, Integer> passiveLevels) {
         return fight(dept, stage, wins, owned, passiveLevels, 0, false);
     }
 
-    /** 맞붙을 판을 짠다. owned: 가진 카드. stage: 내 단계 (0 ~ 2). digested: 소화한 양. sick: 아프다(낫는 중 포함) */
     public Fight fight(Dept dept, int stage, int wins, List<String> owned, Map<String, Integer> passiveLevels, int digested, boolean sick) {
         int st = Math.max(0, Math.min(2, stage));
         Power power = power(st, digested, sick, passiveLevels);
@@ -578,7 +485,6 @@ public final class InvasionRules {
             foe.add(new FoeCard(c.id(), c.name(), foePlus(c), foeAt(dept.pace(), i, foeCount, window)));
         }
         List<Card> mine = new ArrayList<>(owned.stream().map(this::card).toList());
-        // 성질 차례로 터진다 (빠름 → 역전 → 마무리), 같은 성질은 작은 숫자부터 (같은 숫자는 가진 차례)
         mine.sort(Comparator.comparingInt((Card c) -> KINDS.indexOf(c.kind())).thenComparingInt(Card::plus));
         int weight = mine.stream().mapToInt(Card::weight).sum();
         int taps = (int) Math.round(tapsBase + tapsPerWeight * weight) - level(passiveLevels, "quick") * quickTaps;
@@ -587,11 +493,6 @@ public final class InvasionRules {
                 acts(mine, foeCount, dept.pace(), level(passiveLevels, "tough") * toughMs, level(passiveLevels, "quick") * quickTaps));
     }
 
-    /**
-     * 카드를 합으로 나눈다 (프론트 cheer.ts 의 makeActs): 빠름은 첫 합, 역전은 둘째 합, 마무리는 셋째 합. 악당의 카드는 버릇대로
-     * (early 앞의 두 합 · late 뒤의 두 합 · 그 밖 고르게). 내 카드도 악당 카드도 없는 합은 뺀다: 카드가 적은 판은 합도 적다. 마지막 합의 이름이 결판.
-     * moreMs · fewerTaps: 패시브(긴 응원 · 빠른 손)가 합마다 늘려 주는 시간 · 줄여 주는 연타 (연타는 그 합의 카드 수 밑으로는 줄지 않는다)
-     */
     List<Act> acts(List<Card> cards, int foeCount, String pace, int moreMs, int fewerTaps) {
         List<Act> out = new ArrayList<>();
         for (int a = 0; a < 3; a++) {
@@ -616,7 +517,6 @@ public final class InvasionRules {
         return List.copyOf(named);
     }
 
-    /** 악당의 i 번째(0부터) 카드가 몇째 합(0 ~ 2)에 나오나 */
     static int foeActOf(String pace, int i, int n) {
         int at = switch (pace) {
             case "early" -> i * 2 / n;
@@ -626,7 +526,6 @@ public final class InvasionRules {
         return Math.min(2, at);
     }
 
-    /** 악당이 i 번째(0부터) 카드를 쓰는 때 (응원 시간 안의 ms): 버릇에 따라 초반 · 막판 · 고르게 */
     static int foeAt(String pace, int i, int n, int windowMs) {
         double k = (i + 1) / (double) (n + 1);
         double at = switch (pace) {
@@ -637,40 +536,32 @@ public final class InvasionRules {
         return (int) Math.round(windowMs * at);
     }
 
-    /** 카드마다 터지는 데 드는 연타 수 (쌓인 값): 게이지(fullTaps)를 카드의 무게대로 나눈다. 마지막 카드는 fullTaps 에서 터진다 */
     public static int[] thresholds(List<Card> cards, int fullTaps) {
         int sum = 0, cum = 0, full = Math.max(1, fullTaps);
         for (Card c : cards) sum += Math.max(1, c.weight());
         int[] out = new int[cards.size()];
         for (int i = 0; i < out.length; i++) {
             cum += Math.max(1, cards.get(i).weight());
-            out[i] = (full * cum + sum - 1) / sum; // 올림
+            out[i] = (full * cum + sum - 1) / sum;
         }
         return out;
     }
 
-    /** 그만큼 두드렸을 때 터진 내 카드 수 */
     public static int burstCount(int taps, List<Card> cards, int fullTaps) {
         int n = 0;
         for (int t : thresholds(cards, fullTaps)) if (t <= taps) n++;
         return n;
     }
 
-    /** 사람이 낼 수 있는 가장 많은 연타: 응원 시간과, 판이 시작된 뒤 흐른 시간(elapsedMs) 가운데 짧은 쪽으로 잰다 */
     public int tapCap(Fight f, long elapsedMs) {
         long ms = Math.max(0, Math.min(f.windowMs(), elapsedMs));
         return (int) Math.ceil(ms / 1000.0 * maxTapsPerSec);
     }
 
-    /** 그 합에서 사람이 낼 수 있는 가장 많은 연타 */
     public int actTapCap(Act act) {
         return (int) Math.ceil(act.windowMs() / 1000.0 * maxTapsPerSec);
     }
 
-    /**
-     * 합으로 나눈 판에서 앱이 알려 준 합마다의 연타 수를 사람이 낼 수 있는 만큼으로 깎는다: 합마다 그 합의 응원 시간만큼,
-     * 그리고 모두 합쳐서 판이 시작된 뒤 흐른 시간(elapsedMs)만큼 (넘치면 뒤의 합부터 깎는다)
-     */
     public List<Integer> capActTaps(Fight f, List<Integer> tapsByAct, long elapsedMs) {
         List<Integer> out = new ArrayList<>();
         long total = 0, window = 0;
@@ -690,10 +581,6 @@ public final class InvasionRules {
         return out;
     }
 
-    /**
-     * 합으로 나눈 판의 끝 (프론트 cheer.ts 의 actsResult): 합마다 악당이 먼저 카드를 쓰고, 나는 그 합에서 두드린 만큼(tapsByAct) 그 합의 카드를 터뜨린다.
-     * 역전 카드는 그 합에서 악당이 카드를 쓴 뒤의 숫자와 견준다 (터진 때를 재지 않는다). 같으면 지켜 낸 것
-     */
     public static Result actsResult(Fight f, List<Integer> tapsByAct) {
         int mine = f.myBase(), foe = f.foeBase(), burst = 0;
         for (int a = 0; a < f.acts().size(); a++) {
@@ -713,21 +600,14 @@ public final class InvasionRules {
         return new Result(burst, mine, foe, mine >= foe);
     }
 
-    /** 판의 끝 (카드가 터진 때를 모른다: 역전 카드는 밀릴 때의 숫자를 못 받는다) */
     public static Result result(Fight f, int taps) {
         return result(f, taps, null, 0);
     }
 
-    /** 판의 끝. burstAt: 내 카드가 터진 때 (응원 시간이 시작된 뒤의 ms, 터진 차례대로). 앱이 알려 준 것을 사람이 낼 수 있는 빠르기로 걸러 쓴다 */
     public Result result(Fight f, int taps, List<Integer> burstAt) {
         return result(f, taps, burstAt, maxTapsPerSec);
     }
 
-    /**
-     * 판의 끝: 악당은 카드를 다 썼고, 나는 두드린 만큼 터뜨렸다. 같으면 지켜 낸 것.
-     * 역전 카드는 터진 그때 내 기세가 악당(그때까지 쓴 카드만)보다 낮으면 behind 를 더한다. 터진 때가 없거나 말이 안 되면(순서가 거꾸로 · 응원 시간 밖 ·
-     * 사람이 낼 수 없는 빠르기) 그 카드는 plus 만 더한다
-     */
     static Result result(Fight f, int taps, List<Integer> burstAt, int maxTapsPerSec) {
         int[] need = thresholds(f.cards(), f.fullTaps());
         int burst = 0;

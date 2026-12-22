@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** 검은 잉크 벌이(economy.*). 기본값은 application.yml 과 같다 (EconomyRules.legacy). 잘못된 값이면 서버가 뜨지 않는다 */
 @Configuration
 public class EconomyConfig {
 

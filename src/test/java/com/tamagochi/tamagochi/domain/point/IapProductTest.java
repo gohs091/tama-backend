@@ -44,7 +44,6 @@ class IapProductTest {
     @DisplayName("예전 앱으로 사는 쪽이 붉은 잉크를 받아 바꾸는 쪽보다 유리하지 않다")
     void legacyGrantIsNotBetterThanExchanging() {
         for (IapProduct product : IapProduct.values()) {
-            // 받은 붉은 잉크로 가장 유리하게 바꿨을 때의 검은 잉크 (묶음을 여러 번 살 수 있다)
             int best = 0;
             int[] reach = new int[product.getRedInk() + 1];
             for (int red = 1; red <= product.getRedInk(); red++) {

@@ -17,9 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 끄적랜드 지도·구역·보관함 조회. 아직 못 찾은 잉크는 개수만 알려 주고 이름·발견 시간은 보내지 않는다.
- */
 @Service
 @RequiredArgsConstructor
 public class LandService {
@@ -34,7 +31,6 @@ public class LandService {
 
     public record OwnedInk(InkView ink, List<String> regionIds, Instant foundAt) {}
 
-    /** 도감: 구역마다 집 잉크 수(닫힌 구역 포함)와 계열 잉크 수. 찾은 수는 앱이 보관함의 homeRegionId로 센다 */
     public record DexRegion(String id, String emoji, String name, int totalCount) {}
 
     public record Dex(List<DexRegion> regions, int familyTotal) {}
@@ -61,7 +57,6 @@ public class LandService {
         return new RegionDetail(view(region, explored(user), owned), found, region.inks().size() - found.size());
     }
 
-    /** 보관함: 찾은 순서대로 */
     @Transactional
     public List<OwnedInk> inventory(User user) {
         return inkRepository.findByUserIdOrderByFoundAtAsc(user.getId()).stream()
@@ -77,7 +72,6 @@ public class LandService {
                 found, r.inks().size(), r.open() ? LandCatalog.costPerMinute(minutes) : 0);
     }
 
-    /** 이 잉크가 나오는 곳: 탐험으로 찾는 구역 + 떨어뜨리는 스파링 상대의 진영 (구역 키 = 진영 키) */
     private static List<String> regionsOf(String inkId) {
         return java.util.stream.Stream.concat(
                         LandCatalog.regions().stream()

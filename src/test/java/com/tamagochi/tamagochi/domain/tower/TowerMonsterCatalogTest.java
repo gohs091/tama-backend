@@ -29,10 +29,10 @@ class TowerMonsterCatalogTest {
             assertThat(in).isNotNull();
             json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-        assertThat(TowerMonsterCatalog.parse(json)).isEqualTo(TowerMonsterCatalog.monsters()); // 파일을 다시 읽어도 같은 값
+        assertThat(TowerMonsterCatalog.parse(json)).isEqualTo(TowerMonsterCatalog.monsters());
 
         assertThat(TowerMonsterCatalog.monsters().byFloor().keySet()).containsExactlyInAnyOrder(1, 2);
-        assertThat(TowerMonsterCatalog.floor(3)).isEmpty(); // 3층 이상은 다음 작업(M-0)
+        assertThat(TowerMonsterCatalog.floor(3)).isEmpty();
         assertThat(TowerMonsterCatalog.floor(0)).isEmpty();
         for (int floor = 1; floor <= 2; floor++) {
             FloorMonsters m = TowerMonsterCatalog.floor(floor).orElseThrow();
@@ -76,37 +76,37 @@ class TowerMonsterCatalogTest {
     @DisplayName("잘못된 JSON·깨진 값은 조용히 넘기지 않고 실패한다")
     void invalidDataFails() {
         String[] bad = {
-                "",                                                                                  // 빈 글
-                "{\"floors\": [",                                                                    // 문법 오류
-                "{\"floors\": [{\"floor\": 1, " + ROLES + "}]} trailing",                            // 뒤에 남는 글자
-                "[]",                                                                                // 객체가 아님
-                "{}",                                                                                // floors 없음
-                "{\"floors\": []}",                                                                  // 빈 목록
-                "{\"floors\": {}}",                                                                  // 목록이 아님
-                floors("7"),                                                                         // 항목이 객체가 아님
-                floors("{" + ROLES + "}"),                                                           // 층 번호 없음
-                floors("{\"floor\": \"1\", " + ROLES + "}"),                                         // 층 번호가 글자
-                floors("{\"floor\": 0, " + ROLES + "}"),                                             // 0층
-                floors("{\"floor\": 2, " + ROLES + "}"),                                             // 1층부터 시작하지 않음
-                floors("{\"floor\": 1, " + ROLES + "}", "{\"floor\": 1, " + ROLES + "}"),            // 같은 층 두 번
-                floors("{\"floor\": 1, " + ROLES + "}", "{\"floor\": 3, " + ROLES + "}"),            // 2층을 건너뜀
-                floors("{\"floor\": 1, \"normal\": {\"hp\": 100, \"attack\": 24}, \"swarm\": {\"hp\": 30, \"attack\": 8}}"), // 보스 없음
-                floors("{\"floor\": 1, \"normal\": {\"hp\": 100, \"attack\": 24}, \"boss\": {\"hp\": 520, \"attack\": 38}}"), // 무리 없음
-                floors("{\"floor\": 1, \"swarm\": {\"hp\": 30, \"attack\": 8}, \"boss\": {\"hp\": 520, \"attack\": 38}}"),    // 일반 없음
-                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 100", "\"hp\": 0") + "}"),         // HP 0
-                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 30", "\"hp\": -30") + "}"),        // HP 음수
-                floors("{\"floor\": 1, " + ROLES.replace("\"attack\": 38", "\"attack\": 0") + "}"),  // 공격 0
-                floors("{\"floor\": 1, " + ROLES.replace("\"attack\": 24", "\"attack\": 24.5") + "}"), // 정수가 아님
-                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": \"520\"") + "}"),   // 숫자가 글자
-                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": null") + "}"),      // null
-                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520, ", "") + "}"),                // HP 없음
-                floors("{\"floor\": 1, " + ROLES.replace("\"attack\": 8", "\"atk\": 8") + "}"),      // 필드 이름 오타
-                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": 520, \"hp\": 1") + "}"), // 같은 이름 두 번
-                floors("{\"floor\": 1, \"elite\": {\"hp\": 1, \"attack\": 1}, " + ROLES + "}"),      // 모르는 종류
-                floors("{\"floor\": 1, \"recommendedBp\": 100, " + ROLES + "}"),                     // 전투력 숫자는 받지 않는다
+                "",
+                "{\"floors\": [",
+                "{\"floors\": [{\"floor\": 1, " + ROLES + "}]} trailing",
+                "[]",
+                "{}",
+                "{\"floors\": []}",
+                "{\"floors\": {}}",
+                floors("7"),
+                floors("{" + ROLES + "}"),
+                floors("{\"floor\": \"1\", " + ROLES + "}"),
+                floors("{\"floor\": 0, " + ROLES + "}"),
+                floors("{\"floor\": 2, " + ROLES + "}"),
+                floors("{\"floor\": 1, " + ROLES + "}", "{\"floor\": 1, " + ROLES + "}"),
+                floors("{\"floor\": 1, " + ROLES + "}", "{\"floor\": 3, " + ROLES + "}"),
+                floors("{\"floor\": 1, \"normal\": {\"hp\": 100, \"attack\": 24}, \"swarm\": {\"hp\": 30, \"attack\": 8}}"),
+                floors("{\"floor\": 1, \"normal\": {\"hp\": 100, \"attack\": 24}, \"boss\": {\"hp\": 520, \"attack\": 38}}"),
+                floors("{\"floor\": 1, \"swarm\": {\"hp\": 30, \"attack\": 8}, \"boss\": {\"hp\": 520, \"attack\": 38}}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 100", "\"hp\": 0") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 30", "\"hp\": -30") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"attack\": 38", "\"attack\": 0") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"attack\": 24", "\"attack\": 24.5") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": \"520\"") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": null") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520, ", "") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"attack\": 8", "\"atk\": 8") + "}"),
+                floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": 520, \"hp\": 1") + "}"),
+                floors("{\"floor\": 1, \"elite\": {\"hp\": 1, \"attack\": 1}, " + ROLES + "}"),
+                floors("{\"floor\": 1, \"recommendedBp\": 100, " + ROLES + "}"),
                 floors("{\"floor\": 1, " + ROLES.replace("\"hp\": 520", "\"hp\": 520, \"battlePower\": 100") + "}"),
                 "{\"bp\": 100, \"floors\": [{\"floor\": 1, " + ROLES + "}]}",
-                floors("{\"floor\": 1, \"normal\": [100, 24], \"swarm\": {\"hp\": 30, \"attack\": 8}, \"boss\": {\"hp\": 520, \"attack\": 38}}") // 객체가 아님
+                floors("{\"floor\": 1, \"normal\": [100, 24], \"swarm\": {\"hp\": 30, \"attack\": 8}, \"boss\": {\"hp\": 520, \"attack\": 38}}")
         };
         for (String json : bad) {
             assertThatThrownBy(() -> TowerMonsterCatalog.parse(json)).as(json).isInstanceOf(IllegalStateException.class);

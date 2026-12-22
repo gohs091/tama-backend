@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.Map;
 
-/** 기대값 JSON 을 비교할 때 숫자를 값으로만 본다 (8 과 8.0 은 같다) */
 final class DuelReferenceNorm {
 
     private DuelReferenceNorm() {}

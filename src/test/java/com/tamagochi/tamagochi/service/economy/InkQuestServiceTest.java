@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-/** 잉크 퀘스트: 서버가 센다 (오늘 = 하루 칸의 오늘 줄, 이번 주 = 월요일 ~ 일요일의 합) */
 class InkQuestServiceTest extends TodayTestBase {
 
     @Autowired InkQuestService questService;
@@ -49,7 +48,7 @@ class InkQuestServiceTest extends TodayTestBase {
         assertThat(hasTransaction("quest-" + user.getId() + "-2026-12-02-d-hunt-30")).isTrue();
         assertThat(transactionsStartingWith("quest-" + user.getId() + "-")).isEqualTo(1);
 
-        clock.plusDays(1);   // 다음 날은 다시 0
+        clock.plusDays(1);
         InkQuestService.QuestView next = daily("d-hunt-30");
         assertThat(next.count()).isZero();
         assertThat(next.claimed()).isFalse();
@@ -72,22 +71,22 @@ class InkQuestServiceTest extends TodayTestBase {
         played("2026-12-02", 0, 0, 5);
         assertThat(daily("d-bonus").done()).isTrue();
         assertThat(questService.claim(user, "d-bonus")).isEqualTo(30);
-        assertThat(InkQuestService.claimable(questService.board(user.getId()))).isEqualTo(3);   // 사냥 · 스파링 · 먹이기는 아직 안 받았다
+        assertThat(InkQuestService.claimable(questService.board(user.getId()))).isEqualTo(3);
     }
 
     @Test
     void 주간은_여러_날의_합이고_일요일_밤과_월요일_0시는_다른_주다() {
-        clock.setKst("2026-11-30T10:00:00");   // 월요일
+        clock.setKst("2026-11-30T10:00:00");
         played("2026-11-30", 100, 5, 0);
         played("2026-12-02", 150, 5, 0);
-        clock.setKst("2026-12-06T23:59:00");   // 일요일
+        clock.setKst("2026-12-06T23:59:00");
         played("2026-12-06", 50, 10, 0);
         assertThat(weekly("w-hunt-300").done()).isTrue();
         assertThat(weekly("w-spar-20").count()).isEqualTo(20);
         assertThat(questService.claim(user, "w-hunt-300")).isEqualTo(100);
         assertThat(hasTransaction("quest-" + user.getId() + "-2026-11-30-w-hunt-300")).isTrue();
 
-        clock.setKst("2026-12-07T00:00:00");   // 월요일 0시: 새 주
+        clock.setKst("2026-12-07T00:00:00");
         assertThat(weekly("w-hunt-300").count()).isZero();
         assertThat(weekly("w-hunt-300").claimed()).isFalse();
         assertThat(code(() -> questService.claim(user, "w-spar-20"))).as("지난주에 못 받은 것은 사라진다").isEqualTo("QUEST_NOT_DONE");
@@ -96,7 +95,7 @@ class InkQuestServiceTest extends TodayTestBase {
     @Test
     void 이번_주에_다섯_날_찍으면_출석_퀘스트가_끝난다() {
         for (int d = 0; d < 5; d++) {
-            clock.setKst("2026-11-30T10:00:00");   // 월요일부터 닷새
+            clock.setKst("2026-11-30T10:00:00");
             clock.plusDays(d);
             attendanceService.stamp(user);
         }
@@ -118,7 +117,6 @@ class InkQuestServiceTest extends TodayTestBase {
 
     @Test
     void 사냥_스파링_먹이기가_실제로_세어진다() {
-        // 하루 칸은 사냥 · 스파링 · 먹이기가 올린다 (DailyPlayServiceTest). 여기서는 같은 서비스를 거쳐 퀘스트가 읽는지만 본다
         DailyPlayService dps = dailyPlayService;
         for (int i = 0; i < 3; i++) dps.addSpar(user.getId());
         assertThat(daily("d-spar-3").done()).isTrue();

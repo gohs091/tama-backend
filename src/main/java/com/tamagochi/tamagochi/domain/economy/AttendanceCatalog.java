@@ -8,20 +8,14 @@ import java.util.Set;
 
 import static com.tamagochi.tamagochi.domain.economy.EconomyJson.*;
 
-/**
- * 출석 도장판 (resources/economy/attendance.json). 서버가 뜰 때 읽고(AttendanceService), 잘못된 파일이면 뜨지 않는다.
- * 숫자는 파일에만 있다. 바꿀 때는 JSON 만 고치고 version 을 올린다.
- */
 public final class AttendanceCatalog {
 
     private AttendanceCatalog() {}
 
     static final String RESOURCE = "/economy/attendance.json";
 
-    /** 칸 하나. slot 은 1부터. extra 는 나중의 봉지 쿠폰 자리 (지금은 늘 null) */
     public record Slot(int slot, int ink, boolean big, JsonNode extra) {}
 
-    /** 이어서 올 때의 덤: min(max, perDay × (streak − 1)) */
     public record StreakBonus(int perDay, int max) {
         public int bonus(int streak) {
             return Math.min(max, perDay * Math.max(0, streak - 1));
@@ -33,7 +27,6 @@ public final class AttendanceCatalog {
             return slots.size();
         }
 
-        /** slot(1부터)의 칸 */
         public Slot slot(int slot) {
             return slots.get(slot - 1);
         }
@@ -45,7 +38,6 @@ public final class AttendanceCatalog {
         return CARD;
     }
 
-    /** 파일을 읽는 것과 테스트가 같이 쓴다 */
     static Card parse(JsonNode root) {
         String file = "economy/attendance.json";
         requireObject(root, file);

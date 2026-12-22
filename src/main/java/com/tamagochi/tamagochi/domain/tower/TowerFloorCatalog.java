@@ -17,65 +17,39 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 탑의 층 데이터 (resources/tower/floors.json, M-0): 공개 층 상한, 층마다의 바퀴·진영·맵 수·구출 NPC id·이야기 소품·맵별 몬스터 수.
- * 스키마는 1~51층 전부를 담는다 (17층씩 3바퀴: 창고·공장·본사). 진영은 바퀴마다 한 번씩, inks/regions.json 순서 그대로다.
- * 공개 층 상한(openFloorCap)은 "지금 들어갈 수 있는 가장 높은 층"일 뿐이라, 상한보다 위 층도 데이터에는 있다.
- * 지금은 1~2층만 내용이 있고 3~51층은 골격(층·바퀴·진영·맵 수)뿐이다. 맵별 몬스터 수는 전부 임시다.
- * 맵 수는 고정 상수가 아니라 데이터다 — 최종 숫자는 밸런스 시뮬(H-5)로 정하고, 바꿀 때는 JSON만 고친다.
- * 구출 NPC는 id만 적는다 (구출 로직·npcs.json 대조는 여기서 하지 않는다). 전투력 숫자는 싣지 않는다.
- * 읽으면서 검증하고, 깨진 값은 넘기지 않고 실패한다.
- */
 public final class TowerFloorCatalog {
 
     private TowerFloorCatalog() {}
 
-    /** 한 층은 맵 3장보다 많아야 한다 */
     public static final int MIN_MAPS_PER_FLOOR = 4;
 
-    /** 한 바퀴의 층 수 (= 진영 수) */
     public static final int FLOORS_PER_WHEEL = 17;
 
-    /** 바퀴 수: 1 창고, 2 공장, 3 본사 */
     public static final int WHEEL_COUNT = 3;
 
-    /** 스키마가 담는 층 수 (1~51). 들어갈 수 있는 층은 openFloorCap까지다 */
     public static final int SCHEMA_FLOOR_COUNT = FLOORS_PER_WHEEL * WHEEL_COUNT;
 
     static final String RESOURCE = "/tower/floors.json";
     static final String REGIONS_RESOURCE = "/inks/regions.json";
 
-    /** 바퀴: 번호(1부터), 이름, 그 바퀴의 첫 층과 마지막 층 */
     public record Wheel(int wheel, String name, int firstFloor, int lastFloor) {}
 
-    /** 맵 한 장의 몬스터 수 (map은 1부터). provisional: 임시 값인가 */
     public record MapMonsters(int map, int normal, int swarm, int boss, boolean provisional) {}
 
-    /** 이야기 소품: 짧은 제목만. provisional: 임시 값인가 */
     public record Story(String title, boolean provisional) {}
 
-    /**
-     * 한 층. rescueNpcIds: 이 층에서 구출하는 NPC의 id (없으면 빈 목록), story: 이야기 소품 (없으면 null),
-     * maps: 맵별 몬스터 수 (아직 적지 않은 층은 빈 목록, 적었으면 길이가 mapsPerFloor와 같다)
-     */
     public record Floor(int floor, int wheel, String faction, int mapsPerFloor, List<String> rescueNpcIds,
                         Story story, List<MapMonsters> maps) {
-
-        /** 그 맵의 몬스터 수. 아직 적지 않았으면 비어 있다 */
         public Optional<MapMonsters> map(int map) {
             return map >= 1 && map <= maps.size() ? Optional.of(maps.get(map - 1)) : Optional.empty();
         }
     }
 
-    /** openFloorCap: 지금 열려 있는 가장 높은 층. byFloor: 1~51층 */
     public record Floors(int openFloorCap, int defaultMapsPerFloor, List<Wheel> wheels, Map<Integer, Floor> byFloor) {
-
-        /** 그 층의 데이터. 스키마 밖의 층이면 비어 있다 */
         public Optional<Floor> floor(int floor) {
             return Optional.ofNullable(byFloor.get(floor));
         }
 
-        /** 그 층의 맵 수. 스키마 밖의 층은 기본값 */
         public int mapsPerFloor(int floor) {
             Floor f = byFloor.get(floor);
             return f == null ? defaultMapsPerFloor : f.mapsPerFloor();
@@ -90,7 +64,6 @@ public final class TowerFloorCatalog {
     private static final Set<String> STORY_FIELDS = Set.of("title", "provisional", "note");
     private static final Set<String> MAP_FIELDS = Set.of("map", "normal", "swarm", "boss", "provisional", "note");
 
-    // 순서 주의: 층 데이터를 읽을 때 진영 순서가 먼저 있어야 한다
     private static final List<String> FACTIONS = loadFactions();
     private static final Floors FLOORS = load();
 
@@ -98,7 +71,6 @@ public final class TowerFloorCatalog {
         return FLOORS;
     }
 
-    /** 지금 열려 있는 가장 높은 층. 이 층을 돌파해도 더 위로는 갈 수 없다 */
     public static int openFloorCap() {
         return FLOORS.openFloorCap();
     }
@@ -111,17 +83,14 @@ public final class TowerFloorCatalog {
         return FLOORS.floor(floor);
     }
 
-    /** 진영 순서 (inks/regions.json 그대로) */
     public static List<String> factions() {
         return FACTIONS;
     }
 
-    /** 그 층의 바퀴 (1부터): 1~17층은 1, 18~34층은 2, 35~51층은 3 */
     public static int wheelOf(int floor) {
         return (floor - 1) / FLOORS_PER_WHEEL + 1;
     }
 
-    /** 그 층의 진영: 바퀴마다 같은 순서로 한 번씩 */
     public static String factionOf(int floor) {
         return FACTIONS.get((floor - 1) % FLOORS_PER_WHEEL);
     }
@@ -152,7 +121,6 @@ public final class TowerFloorCatalog {
         }
     }
 
-    /** JSON 글을 읽어 검증한다. 문법이 틀렸거나(같은 이름을 두 번 적음, 뒤에 남는 글자 포함) 값이 틀리면 IllegalStateException */
     static Floors parse(String json) {
         ObjectMapper mapper = new ObjectMapper()
                 .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
@@ -166,11 +134,6 @@ public final class TowerFloorCatalog {
         return parse(root);
     }
 
-    /**
-     * 검증: 상한은 1 ~ 51, 맵 수는 MIN_MAPS_PER_FLOOR 이상. 바퀴는 1~3이 차례로 있고 층 범위가 17층씩이다.
-     * 층은 1~51이 모두 있고 같은 층을 두 번 적지 않는다 (상한보다 위 층도 받는다). 층의 바퀴·진영은 층 번호로 정해진 값과 같아야 한다.
-     * maps를 적었으면 길이가 그 층의 mapsPerFloor와 같고, 맵 번호가 1부터 차례로 이어진다. 모르는 필드(오타, 전투력 숫자 등)는 받지 않는다
-     */
     static Floors parse(JsonNode root) {
         if (root == null || !root.isObject()) throw new IllegalStateException("tower/floors.json 형식이 잘못됐어요");
         requireKnownFields(root, ROOT_FIELDS, "맨 위");
@@ -240,7 +203,6 @@ public final class TowerFloorCatalog {
                 story(n.get("story"), where), maps(n.get("maps"), maps, where));
     }
 
-    /** 구출 NPC id 목록. 없거나 비어 있어도 된다. 빈 글자·같은 id 두 번은 받지 않는다 (npcs.json 대조는 하지 않는다) */
     private static List<String> rescueNpcIds(JsonNode node, String where) {
         if (node == null) return List.of();
         if (!node.isArray()) throw new IllegalStateException(where + " 의 rescueNpcIds 는 목록이어야 해요");

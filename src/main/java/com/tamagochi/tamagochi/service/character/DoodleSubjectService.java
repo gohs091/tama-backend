@@ -14,10 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * 손그림이 무엇인지 OpenAI 비전 모델로 분석한다 (이미지 생성에 쓰는 OpenAI 키를 그대로 사용).
- * 실패하면 빈 값을 돌려주고, 호출하는 쪽은 대상 없이 일반 프롬프트로 진행한다.
- */
 @Service
 @Slf4j
 public class DoodleSubjectService {
@@ -39,10 +35,6 @@ public class DoodleSubjectService {
             If you cannot tell what it is, use subject "an abstract shape" and kind "abstract".
             """;
 
-    /**
-     * 사진 읽기 (2026-12-14 시험 v1 그대로 — 주인이 v1 결과를 골랐다. 고치려면 나란히 뽑아 보이고 정한다).
-     * 사진에서 끄적이로 만들 주인공 하나를 고르고, 사람 · 주인공 없음 · 부적절은 여기서 거른다.
-     */
     private static final String PHOTO_PROMPT = """
             Look at this photo a player picked. Find the ONE main subject they most likely want turned into a small pet character: a pet animal, a plush toy or figure, a character drawn on paper, a single object, or a plant. Ignore the background, the floor, furniture, scenery and any hand that is holding the subject.
             Respond with JSON only, no markdown:
@@ -75,7 +67,6 @@ public class DoodleSubjectService {
     @Value("${openai.api-key:}")
     private String openAiApiKey;
 
-    // 8회 반복 비교에서 gpt-4.1-mini는 칼 그림을 25% 오인(crossbow), gpt-4.1은 안정적이었다
     @Value("${openai.vision-model:gpt-4.1}")
     private String visionModel;
 
@@ -88,7 +79,6 @@ public class DoodleSubjectService {
         return describe(imageBytes, mimeType, null);
     }
 
-    /** hint: 그린 사람이 알려 준 이름 (예: "강아지"). 있으면 그 말을 믿고 그림을 읽는다 (없으면 그림만 보고 읽는다) */
     public Optional<DoodleSubject> describe(byte[] imageBytes, String mimeType, String hint) {
         try {
             String prompt = hint == null || hint.isBlank() ? PROMPT
@@ -117,14 +107,13 @@ public class DoodleSubjectService {
 
             return parse(json);
         } catch (PhotoRejectedException e) {
-            throw e;   // 부적절한 그림: 그리지 않는다 (2026-12-16)
+            throw e;
         } catch (Exception e) {
             log.warn("손그림 대상 분석 실패, 일반 프롬프트 사용: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
-    /** 사진에서 주인공을 읽는다 (PhotoSubject). 모델을 부르지 못했거나 답을 읽지 못하면 빈 값: 부른 쪽이 "지금은 못 읽는다"로 다룬다 (거절과 다르다) */
     public Optional<PhotoSubject> describePhoto(byte[] imageBytes, String mimeType) {
         try {
             String mime = mimeType != null && mimeType.contains("png") ? "image/png" : "image/jpeg";
@@ -163,14 +152,13 @@ public class DoodleSubjectService {
         return Optional.ofNullable(objectMapper.readValue(text, PhotoSubject.class));
     }
 
-    /** 만들어진 캐릭터가 바라보는 쪽: "left" | "right" | "front". 실패하면 빈 값 */
     public Optional<String> facing(byte[] pngBytes) {
         if (pngBytes == null || pngBytes.length == 0) return Optional.empty();
         try {
             String dataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes);
             Map<String, Object> body = Map.of(
                     "model", visionModel,
-                    "temperature", 0, // 같은 그림은 늘 같은 답이 나오게 한다 (작은 모델은 방향이 오락가락했다)
+                    "temperature", 0,
                     "max_tokens", 5,
                     "messages", List.of(Map.of(
                             "role", "user",
@@ -207,8 +195,6 @@ public class DoodleSubjectService {
         if (text.startsWith("```")) {
             text = text.replaceAll("(?s)```[a-z]*\\s*", "").replace("```", "").trim();
         }
-        // 부적절한 그림(야한 것 · 잔인한 것 · 혐오 상징 · 욕설 글씨)은 끄적이로 만들지 않는다 (2026-12-16 주인: "야한 그림이나 이상한 욕설 그림 … 넣어줘").
-        // 사진의 거절(PhotoRejectedException)과 같은 길로 올린다: 그리는 쪽이 받으면 다시 그리지 않는다
         if (!text.isBlank() && objectMapper.readTree(text).path("unsafe").asBoolean(false)) {
             log.warn("손그림 분석 - 부적절한 그림으로 읽음, 그리지 않는다");
             throw new PhotoRejectedException("unsafe");

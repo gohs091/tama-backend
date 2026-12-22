@@ -12,19 +12,14 @@ import java.util.Set;
 
 import static com.tamagochi.tamagochi.domain.economy.EconomyJson.*;
 
-/**
- * 잉크 퀘스트 (resources/economy/quests.json). 오늘의 퀘스트(한국 날짜 0시에 새로)와 이번 주 퀘스트(월요일 0시에 새로).
- * 서버가 뜰 때 읽고(InkQuestService), 잘못된 파일이면 뜨지 않는다. 세기는 모두 서버가 한다 (앱이 알리는 항목은 없다).
- */
 public final class InkQuestCatalog {
 
     private InkQuestCatalog() {}
 
     static final String RESOURCE = "/economy/quests.json";
-    public static final int MAX_ID_LENGTH = 32;   // quest_claim.quest_id
+    public static final int MAX_ID_LENGTH = 32;
     public static final Set<String> GO = Set.of("plaza", "train", "care");
 
-    /** HUNT 광장에서 잡은 수 · SPAR 스파링 판 수 · CARE 고기+알약 · DAILY_DONE 끝낸 오늘의 퀘스트 수(DAILY_DONE 은 빼고) · ATTEND 이번 주 출석한 날 */
     public enum Metric { HUNT, SPAR, CARE, DAILY_DONE, ATTEND }
 
     public enum Period { DAILY, WEEKLY }
@@ -43,7 +38,6 @@ public final class InkQuestCatalog {
         return BOOK;
     }
 
-    /** 파일을 읽는 것과 테스트가 같이 쓴다 */
     static Book parse(JsonNode root) {
         String file = "economy/quests.json";
         requireObject(root, file);

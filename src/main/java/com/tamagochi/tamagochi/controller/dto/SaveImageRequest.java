@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class SaveImageRequest {
     private String tossUserId;
-    /** baby | child | adult */
     private String stage;
     private String imageBase64;
 }

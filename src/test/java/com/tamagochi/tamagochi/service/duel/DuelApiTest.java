@@ -51,10 +51,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 듀얼과 스티커를 켠 앱(메모리 DB): 프로필(기록 있는 모습 · 없는 모습 · 알 · 끄적이 없음), 가방(가진 것만 · 수 초과 · 남의 끄적이),
- * 결과 기록(늘 204, 저장이 실패해도 204). Redis 는 쓰지 않는다.
- */
 @SpringBootTest(properties = {"tamagotchi.duel.enabled=true", "tamagotchi.sticker.enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -89,7 +85,6 @@ class DuelApiTest {
                 .inkMain(stage == EvolutionStage.CHILD ? "rabbit" : null).build());
     }
 
-    /** to 모습으로 진화한 기록 한 줄 (잉크 칸 main) */
     private void form(User owner, Tamagotchi p, EvolutionStage from, EvolutionStage to, String ink, LocalDateTime at) {
         EvolutionTrace t = new EvolutionTrace(from, to, p.getPublicId(), ink, null, null,
                 8, 3, 1, 6, 10, true, false, 61, 230, 55, 80, 0, 4, "ns", false, 0, 4, 2);
@@ -108,8 +103,6 @@ class DuelApiTest {
         return mvc.perform(put("/api/duel/bag").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tossUserId\":\"" + user.getTossUserId() + "\"," + body + "}"));
     }
-
-    // ── 프로필
 
     @Test
     @DisplayName("완성작: 기록 있는 스케치는 잉크 · 진화 직전 스탯 · 굴림을, 기록 없는 낙서 · 완성작은 잉크 없음(NONE)으로 준다")
@@ -200,8 +193,6 @@ class DuelApiTest {
         mvc.perform(get("/api/duel/me/" + other.getTossUserId()).header("Authorization", bearer)).andExpect(status().isForbidden());
     }
 
-    // ── 가방
-
     @Test
     @DisplayName("가방: 처음엔 빈 가방, 가진 스티커는 저장되고(빈 칸 허용) 다시 읽힌다")
     void bagSaveAndRead() throws Exception {
@@ -218,7 +209,6 @@ class DuelApiTest {
                 .andExpect(jsonPath("$.saved").value(true))
                 .andExpect(jsonPath("$.pockets[1]").value("ice"))
                 .andExpect(jsonPath("$.plan").value("save"));
-        // 통째로 바꾼다 (petId 를 빼면 지금 끄적이)
         putBag("\"pockets\":[null,null,\"border\",null,null],\"plan\":null").andExpect(status().isOk());
         mvc.perform(get("/api/duel/bag/" + user.getTossUserId()).header("Authorization", bearer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.saved").value(true))
@@ -260,13 +250,10 @@ class DuelApiTest {
         putBag("\"petId\":\"" + theirs.getPublicId() + "\",\"pockets\":[null,null,null,null,null]").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("NOT_MY_PET"));
         assertThat(bags.findByPetPublicId(theirs.getPublicId())).isEmpty();
-        // 남의 tossUserId 로 저장하려 하면 403
         mvc.perform(put("/api/duel/bag").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tossUserId\":\"" + other.getTossUserId() + "\",\"pockets\":[null,null,null,null,null]}"))
                 .andExpect(status().isForbidden());
     }
-
-    // ── 결과
 
     @Test
     @DisplayName("결과: 늘 204, 따로 저장된다 (가방 · 상대 · 승패 · 턴 · 규칙 판). 이상한 글자는 비운다")
@@ -309,7 +296,6 @@ class DuelApiTest {
         mvc.perform(post("/api/duel/result").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tossUserId\":\"" + user.getTossUserId() + "\",\"won\":false,\"turns\":3}"))
                 .andExpect(status().isNoContent());
-        // 실행기가 실패를 삼킨 뒤에도 다음 결과는 받는다
         verify(results, timeout(5000)).save(any(DuelResult.class));
         reset(results);
         mvc.perform(post("/api/duel/result").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)

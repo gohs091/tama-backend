@@ -14,7 +14,6 @@ class SpriteBackdropTest {
 
     private static final int OUTLINE = 0xFF1E0A2E, PURPLE = 0xFF7B3F9E;
 
-    /** 투명 배경 위에 테두리 두른 네모 한 개 */
     private static byte[] sprite(int outline, int body, boolean alpha) throws Exception {
         BufferedImage img = new BufferedImage(40, 40, alpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         for (int y = 8; y < 32; y++) for (int x = 8; x < 32; x++) {

@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 3D 방의 채팅 · 차단 · 신고. 2D 방은 이 메시지를 받지 않는다 */
 class PlazaChatTest {
 
     private final AtomicLong now = new AtomicLong(1_000_000);
@@ -47,7 +46,6 @@ class PlazaChatTest {
 
     private String meId(FakePeer p) { return p.last("room").path("me").asText(); }
 
-    /** 간격(1.5초)을 넘겨 말한다 */
     private void say(FakePeer p, String text) {
         now.addAndGet(1600);
         plaza.onMessage(p, "{\"t\":\"chat\",\"text\":\"" + text + "\"}");
@@ -112,7 +110,7 @@ class PlazaChatTest {
         plaza.onMessage(a, "{\"t\":\"chat\",\"text\":\"여섯\"}");
         assertThat(a.last("chatNo").path("why").asText()).isEqualTo("fast");
         assertThat(chats(b)).isEqualTo(5);
-        now.addAndGet(5000);   // 열 초가 지나면 다시 말할 수 있다
+        now.addAndGet(5000);
         plaza.onMessage(a, "{\"t\":\"chat\",\"text\":\"일곱\"}");
         assertThat(chats(b)).isEqualTo(6);
     }
@@ -133,7 +131,7 @@ class PlazaChatTest {
         say(a, "안녕");
         assertThat(a.last("chatNo").path("why").asText()).isEqualTo("muted");
         assertThat(chats(b)).isZero();
-        now.addAndGet(120_000);   // 때가 지나면 풀린다
+        now.addAndGet(120_000);
         say(a, "안녕");
         assertThat(chats(b)).isEqualTo(1);
     }
@@ -175,7 +173,7 @@ class PlazaChatTest {
         assertThat(b.count("emote")).isZero();
         now.addAndGet(600);
         plaza.onMessage(a, "{\"t\":\"emote\",\"k\":\"hi\",\"to\":\"" + meId(c) + "\"}");
-        assertThat(c.count("emote")).isEqualTo(2);   // 처음 인사(b 에게)도 방 사람인 c 는 본다
+        assertThat(c.count("emote")).isEqualTo(2);
     }
 
     @Test
@@ -196,18 +194,18 @@ class PlazaChatTest {
         now.addAndGet(600);
         plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":false}");
         now.addAndGet(600);
-        plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(b) + "\",\"on\":true}");   // 자기 자신은 무시
+        plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(b) + "\",\"on\":true}");
         assertThat(blocks).containsExactly(new Block(2, code(a), true), new Block(2, code(a), false));
     }
 
     @Test
     void 같은_상태를_다시_보내면_저장을_부르지_않는다() {
         FakePeer a = enter3(), b = enter3();
-        plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":false}");   // 차단한 적 없는데 해제
+        plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":false}");
         now.addAndGet(600);
         plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":true}");
         now.addAndGet(600);
-        plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":true}");   // 이미 차단
+        plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":true}");
         assertThat(blocks).containsExactly(new Block(2, code(a), true));
     }
 
@@ -219,7 +217,7 @@ class PlazaChatTest {
         plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":false}");
         assertThat(blocks).hasSize(1);
         say(a, "아직 차단 중");
-        assertThat(chats(b)).isZero();   // 해제도 받아들여지지 않았다
+        assertThat(chats(b)).isZero();
         now.addAndGet(600);
         plaza.onMessage(b, "{\"t\":\"block\",\"u\":\"" + code(a) + "\",\"on\":false}");
         assertThat(blocks).hasSize(2);
@@ -249,7 +247,7 @@ class PlazaChatTest {
         FakePeer a = enter3(), b = enter3();
         for (int i = 1; i <= 12; i++) {
             say(a, "말" + i);
-            if (i % 5 == 0) now.addAndGet(10_000);   // 열 초에 다섯 번 제한을 넘지 않게
+            if (i % 5 == 0) now.addAndGet(10_000);
         }
         now.addAndGet(20_000);
         plaza.onMessage(b, "{\"t\":\"report\",\"u\":\"" + code(a) + "\",\"why\":\"chat\"}");
@@ -282,7 +280,7 @@ class PlazaChatTest {
         plaza.onMessage(b, "{\"t\":\"report\",\"u\":\"" + code(a) + "\",\"why\":\"name\"}");
         assertThat(reports).hasSize(2);
         now.addAndGet(11_000);
-        plaza.onMessage(b, "{\"t\":\"report\",\"u\":\"" + code(b) + "\",\"why\":\"name\"}");   // 자기 자신은 무시
+        plaza.onMessage(b, "{\"t\":\"report\",\"u\":\"" + code(b) + "\",\"why\":\"name\"}");
         assertThat(reports).hasSize(2);
     }
 

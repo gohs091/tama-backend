@@ -30,11 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 관리자 키 설정 여부에 따라 관리자 엔드포인트가 만들어지는지, 로그인 토큰 검사와 따로 동작하는지 앱 전체로 확인한다.
- * 침공을 끈 상태(운영 기본값)로도 서버가 뜨는지도 여기서 본다: 스프링 문맥을 새로 만들지 않으려고 관리자 키 문맥에 얹었다
- * (테스트 문맥은 32개까지만 살아 있다. 하나 더 생기면 가장 오래 안 쓴 문맥이 닫히면서 같이 쓰는 메모리 DB 를 통째로 비워 엉뚱한 테스트가 깨진다)
- */
 class AdminEndpointWiringTest {
 
     private static final String BODY = "{\"tossUserId\":\"toss_x\"}";
@@ -58,7 +53,6 @@ class AdminEndpointWiringTest {
             mvc.perform(get("/api/admin/refunds/recent")).andExpect(status().isForbidden());
             mvc.perform(get("/api/admin/refunds/recent").header("X-Admin-Key", "wrong")).andExpect(status().isForbidden());
 
-            // 붉은 잉크 10개를 사고 그 뒤로 4개를 쓴 유저 (지갑에 6개)
             String tag = Long.toString(System.nanoTime(), 36);
             String orderId = "wiring-order-" + tag;
             String nickname = "환불" + tag;
@@ -89,7 +83,6 @@ class AdminEndpointWiringTest {
                     .andExpect(jsonPath("$.users[0].id").value(u.getId()))
                     .andExpect(jsonPath("$.orders[0].orderId").value(orderId));
 
-            // 테스트 설정은 토스 확인이 꺼져 있다: 상태는 "확인 꺼짐", 거두기는 묻지 않고 진행한다
             mvc.perform(get("/api/admin/refunds/orders/" + orderId + "/toss-status").header("X-Admin-Key", "wiring-test-key"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value("CHECK_OFF"))
@@ -115,7 +108,6 @@ class AdminEndpointWiringTest {
             assertThat(reclaim.getAmount()).isEqualTo(6);
             assertThat(reclaim.getCurrency()).isEqualTo(PointTransaction.RED_INK);
 
-            // 거둔 기록은 "그 뒤로 쓴 붉은 잉크"에 넣지 않는다
             mvc.perform(get("/api/admin/refunds/orders").param("orderId", orderId).header("X-Admin-Key", "wiring-test-key"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.orders[0].redInkSpentAfter").value(4))

@@ -6,7 +6,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 유저가 구역마다 누적으로 몇 분 탐험했는지. 잉크 발견은 이 값으로 정해진다 */
 @Entity
 @Table(name = "land_progress", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "region_id"}))
 @Getter

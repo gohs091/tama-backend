@@ -17,10 +17,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 듀얼 프로필 → 판정 값이 프론트 PR #181(src/duel/live/duelLive.ts 의 readProfile · liveMe)과 같은지.
- * 기대값(live-profiles-181.json)은 /api/duel/me 모양의 프로필 여덟을 프론트 liveMe 로 돌린 값과, 그 끄적이들을 서로 붙인 56판의 결과다.
- */
 class DuelFightersTest {
 
     static final ObjectMapper OM = new ObjectMapper().findAndRegisterModules();
@@ -55,11 +51,11 @@ class DuelFightersTest {
 
     @Test
     void 기록이_없는_모습은_잉크_없음_효과_없음() {
-        DuelFighters.Me me = me(1); // 완성작이지만 모습 기록이 없다 (잉크가 와도 쓰지 않는다)
+        DuelFighters.Me me = me(1);
         assertThat(me.profile().lineage()).containsExactly(null, null);
         assertThat(me.fx()).containsExactly(null, null, null);
         assertThat(me.player().body()).isEqualTo("NONE");
-        assertThat(me.player().types()).containsExactly("B", "B", "B"); // 지금까지 키운 것: 사냥 10 · 트레이닝 2 · 고기 3
+        assertThat(me.player().types()).containsExactly("B", "B", "B");
     }
 
     @Test
@@ -89,12 +85,12 @@ class DuelFightersTest {
         assertThat(DuelFighters.fxRolls(0.99999, 0.99999)).containsExactly(99, 999);
         assertThat(DuelFighters.fxRolls(1, -1)).containsExactly(99, 0);
         assertThat(DuelFighters.readyDeck(List.of("border", "scribble", "skB", "shadow", "lastStand"), "NONE")).hasSize(5);
-        assertThat(DuelFighters.readyDeck(Arrays.asList("border", null, "skB", "shadow", "lastStand"), "NONE")).isNull();      // 빈 주머니
-        assertThat(DuelFighters.readyDeck(List.of("border", "border", "skB", "shadow", "lastStand"), "NONE")).isNull();      // 두 번
-        assertThat(DuelFighters.readyDeck(List.of("dash", "scribble", "skB", "shadow", "lastStand"), "NONE")).isNull();      // 몸이 안 맞음
+        assertThat(DuelFighters.readyDeck(Arrays.asList("border", null, "skB", "shadow", "lastStand"), "NONE")).isNull();
+        assertThat(DuelFighters.readyDeck(List.of("border", "border", "skB", "shadow", "lastStand"), "NONE")).isNull();
+        assertThat(DuelFighters.readyDeck(List.of("dash", "scribble", "skB", "shadow", "lastStand"), "NONE")).isNull();
         assertThat(DuelFighters.readyDeck(List.of("dash", "scribble", "skB", "shadow", "lastStand"), "QUAD")).hasSize(5);
-        assertThat(DuelFighters.readyDeck(List.of("evo", "scribble", "skB", "shadow", "lastStand"), "NONE")).isNull();       // 가방에 안 넣는 것
-        assertThat(DuelFighters.readyDeck(List.of("nope", "scribble", "skB", "shadow", "lastStand"), "NONE")).isNull();      // 판정이 모르는 것
+        assertThat(DuelFighters.readyDeck(List.of("evo", "scribble", "skB", "shadow", "lastStand"), "NONE")).isNull();
+        assertThat(DuelFighters.readyDeck(List.of("nope", "scribble", "skB", "shadow", "lastStand"), "NONE")).isNull();
         assertThat(DuelMatchService.planOf("save")).isEqualTo("save");
         assertThat(DuelMatchService.planOf("wat")).isEqualTo("allin");
         assertThat(DuelMatchService.planOf(null)).isEqualTo("allin");

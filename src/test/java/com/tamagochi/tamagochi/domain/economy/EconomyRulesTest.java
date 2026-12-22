@@ -7,7 +7,6 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 잉크 벌이의 숫자: 기본값 = application.yml, 잘못된 값이면 서버가 뜨지 않는다, 사냥 · 스파링 · 잉크 주머니의 계산 */
 class EconomyRulesTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(EconomyConfig.class);
@@ -63,14 +62,13 @@ class EconomyRulesTest {
         assertThat(r.huntPouchInk(101, true)).isEqualTo(5);
         assertThat(r.huntPouchInk(1000, false)).isEqualTo(5);
         assertThat(r.huntPouchInk(1001, false)).isEqualTo(5);
-        assertThat(r.huntPouchInk(1001, true)).isEqualTo(10);   // 예전 규칙 구간의 화가는 늘 2배
+        assertThat(r.huntPouchInk(1001, true)).isEqualTo(10);
         assertThat(r.sparCost(30)).isEqualTo(2);
         assertThat(r.sparCost(31)).isEqualTo(10);
-        // n = 0: 세지 않았다(가벼운 쪽이 꺼져 있어 커밋 뒤에 센다) → 예전 규칙
         assertThat(r.lightHunt(0)).isFalse();
         assertThat(r.huntPouchInk(0, true)).isEqualTo(10);
         assertThat(r.sparCost(0)).isEqualTo(10);
-        EconomyRules sparOnlyCost = new EconomyRules(5, 100, 3, 1, 0, -1, 2, 0, false, false);   // 판 수 없이 값만 바꾼 설정
+        EconomyRules sparOnlyCost = new EconomyRules(5, 100, 3, 1, 0, -1, 2, 0, false, false);
         assertThat(sparOnlyCost.sparLightOn()).isFalse();
         assertThat(sparOnlyCost.sparCost(0)).isEqualTo(10);
         assertThat(r.huntLightOn()).isTrue();

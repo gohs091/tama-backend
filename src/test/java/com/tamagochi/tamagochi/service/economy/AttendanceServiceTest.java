@@ -13,7 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-/** 출석 도장판 (50 · 50 · 80 · 50 · 80 · 100 · 200, 이어서 오면 하루 10씩 최대 30) */
 class AttendanceServiceTest extends TodayTestBase {
 
     @Autowired AttendanceService attendanceService;
@@ -46,12 +45,12 @@ class AttendanceServiceTest extends TodayTestBase {
     void 다음_날은_2번_칸에_덤_10_하루_건너면_3번_칸에_덤_0() {
         stamp();
         nextDay();
-        assertThat(attendanceService.state(user.getId()).streak()).isEqualTo(1);   // 어제 찍었으면 이어지는 중
+        assertThat(attendanceService.state(user.getId()).streak()).isEqualTo(1);
         assertThat(stamp()).isEqualTo(50 + 10);
-        clock.plusDays(2);   // 하루 건넜다
+        clock.plusDays(2);
         AttendanceService.State s = attendanceService.state(user.getId());
         assertThat(s.streak()).isZero();
-        assertThat(s.nextSlot()).isEqualTo(3);   // 칸은 이어진다
+        assertThat(s.nextSlot()).isEqualTo(3);
         assertThat(s.filled()).isEqualTo(2);
         assertThat(stamp()).isEqualTo(80);
         assertThat(attendanceService.state(user.getId()).streak()).isEqualTo(1);
@@ -132,13 +131,13 @@ class AttendanceServiceTest extends TodayTestBase {
 
     @Test
     void 이번_주_출석한_날을_센다() {
-        clock.setKst("2026-11-30T09:00:00");   // 월요일
+        clock.setKst("2026-11-30T09:00:00");
         stamp();
         clock.setKst("2026-12-02T09:00:00");
         stamp();
-        clock.setKst("2026-12-06T23:59:00");   // 일요일
+        clock.setKst("2026-12-06T23:59:00");
         stamp();
-        clock.setKst("2026-12-07T00:00:00");   // 다음 주 월요일
+        clock.setKst("2026-12-07T00:00:00");
         stamp();
         assertThat(attendanceService.days(user.getId(), java.time.LocalDate.parse("2026-11-30"), java.time.LocalDate.parse("2026-12-06"))).isEqualTo(3);
         assertThat(attendanceService.days(user.getId(), java.time.LocalDate.parse("2026-12-07"), java.time.LocalDate.parse("2026-12-13"))).isEqualTo(1);

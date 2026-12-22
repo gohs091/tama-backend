@@ -10,10 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * 매일 대회 (duel-pvp-api-note.md 4장): 오늘 상태 · 신청 · 신청 취소 · 결과. 내가 낀 판은 GET /api/duel/match 로 본다.
- * 듀얼(tamagotchi.duel.enabled)과 대회(tamagotchi.duel.league-enabled)가 둘 다 켜져 있을 때만 만들어진다 (아니면 404).
- */
 @RestController
 @RequestMapping("/api/duel/league")
 @RequiredArgsConstructor

@@ -13,28 +13,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 잉크 초안 두 장 (프론트 src/duel/dev 의 inkSkillDraft.json · inkEffectDraft.json 을 그대로 복사한 것. 바뀌면 통째로 다시 복사한다):
- * resources/duel/engine/ink-skill-draft.json 잉크 성향 (등급 · a/b/c 몫 · 기운 · 계열 · 구역)
- * resources/duel/engine/ink-effect-draft.json 잉크마다의 고유 효과 후보
- * 코드는 내용(어떤 잉크가 있는지)에 기대지 않는다: 없는 잉크는 성향이 없고(고른 성향) 효과 후보도 없다.
- */
 public final class DuelInkTable {
 
     static final String SKILL_FILE = "/duel/engine/ink-skill-draft.json";
     static final String EFFECT_FILE = "/duel/engine/ink-effect-draft.json";
 
-    /** 잉크 성향 한 줄. type 은 AI가 본 기운 (초안의 예전 이름: DRAFT_TYPE 으로 글자로 바꿔 읽는다) */
     public record InkSkill(String id, String grade, String family, String region, double a, double b, double c, String type, double typeConfidence) {}
 
-    /** 초안의 type 값 → 타입 글자 (초안의 "공격형" = B · "밸런스형" = C · "수비형" = A) */
     public static final Map<String, String> DRAFT_TYPE = DuelRules.nullSafe(Map.of("공격형", "B", "수비형", "A", "밸런스형", "C", "A", "A", "B", "B", "C", "C"));
 
     private static final class Holder {
         static final DuelInkTable TABLE = load();
     }
 
-    /** 운영에서 쓰는 표 (처음 부를 때 한 번 읽는다) */
     public static DuelInkTable get() {
         return Holder.TABLE;
     }
@@ -49,18 +40,15 @@ public final class DuelInkTable {
         this.effects = effects;
     }
 
-    /** 잉크 성향 (없으면 null) */
     public InkSkill skill(String id) {
         return id == null ? null : skills.get(id);
     }
 
-    /** 그 잉크의 효과 후보 (없으면 빈 목록. 단계 4 · 잠긴 후보도 그대로: pickEffect 가 건너뛴다) */
     public List<DuelFx> effectCands(String id) {
         if (id == null) return List.of();
         return effects.getOrDefault(id, List.of());
     }
 
-    /** 효과 표의 잉크 등급 (없으면 흔한) */
     public String effectGrade(String id) {
         String g = id == null ? null : effectGrades.get(id);
         return g == null ? "COMMON" : g;
@@ -93,7 +81,6 @@ public final class DuelInkTable {
         return new DuelInkTable(Collections.unmodifiableMap(skills), Collections.unmodifiableMap(grades), Collections.unmodifiableMap(effects));
     }
 
-    /** 후보 한 줄을 판정의 효과로: { …칸, t: 틀, tier, cut(있으면) } (프론트 effectDraft.ts 의 toFx) */
     static DuelFx toFx(ObjectMapper om, JsonNode e) {
         Map<String, Object> m = new HashMap<>();
         for (Map.Entry<String, JsonNode> s : e.path("slots").properties()) {

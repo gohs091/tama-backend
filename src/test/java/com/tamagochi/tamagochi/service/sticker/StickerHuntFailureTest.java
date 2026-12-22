@@ -29,13 +29,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
-/**
- * 광장 사냥 + 스티커 덤 (켠 앱): 덤이 실패해도 사냥의 경험치 · 잉크 · 포만감은 그대로이고, 덤 쪽은 통째로 되돌려진다.
- * 사냥 쪽 난수는 늘 "쿠폰과 스티커 둘 다 걸림"으로 바꿔 둔다 (StickerPackDropService 를 감싼다. 5판부터 쿠폰 확률은 0 이라 스티커만 걸린다).
- */
 class StickerHuntFailureTest extends StickerTestSupport {
-
-    /** 장마다 한 줄 적기가 실패한다 (스티커 덤의 마지막 쓰기) */
     @MockitoBean StickerPackCardRepository brokenCards;
     @MockitoSpyBean StickerPackDropService drops;
 
@@ -73,7 +67,7 @@ class StickerHuntFailureTest extends StickerTestSupport {
         assertThat(pouch(u)).isEqualTo(5);
         Tamagotchi after = tamagotchiRepository.findActiveByUserId(u.getId()).orElseThrow();
         assertThat(100 - after.getHunger()).isEqualTo(satietyBefore - 1);
-        assertThat(coupons(u)).isZero();   // 스티커에서 실패: 덤 트랜잭션이 통째로 되돌려진다
+        assertThat(coupons(u)).isZero();
         assertThat(grantRepository.findByUserIdOrderByIdAsc(u.getId())).isEmpty();
         assertThat(openRepository.findByUserIdOrderByIdAsc(u.getId())).isEmpty();
         assertThat(stockRepository.findByUserId(u.getId())).isEmpty();
@@ -89,14 +83,14 @@ class StickerHuntFailureTest extends StickerTestSupport {
         assertThat(r.ok()).isTrue();
         assertThat(r.ink()).isEqualTo(5);
         assertThat(r.sticker()).isNotNull();
-        assertThat(r.sticker().coupon()).isNull();   // 5판: 쿠폰은 떨어지지 않는다
+        assertThat(r.sticker().coupon()).isNull();
         assertThat(r.sticker().sticker()).isNotNull();
         assertThat(coupons(u)).isZero();
         assertThat(pouch(u)).isEqualTo(5);
 
         assertThat(huntService.hunt(u.getId(), enemy, false).sticker()).isNotNull();
         assertThat(huntService.hunt(u.getId(), enemy, false).sticker()).isNotNull();
-        HuntResult fourth = huntService.hunt(u.getId(), enemy, false);   // 오늘 상한 3장: 덤 없음, 사냥은 그대로
+        HuntResult fourth = huntService.hunt(u.getId(), enemy, false);
         assertThat(fourth.ok()).isTrue();
         assertThat(fourth.sticker()).isNull();
         assertThat(fourth.ink()).isEqualTo(5);

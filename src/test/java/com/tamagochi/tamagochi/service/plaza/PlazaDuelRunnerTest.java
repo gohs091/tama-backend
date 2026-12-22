@@ -21,10 +21,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 광장 1대1의 DB 쪽 (진짜 DB): 나갈 수 있는지, 수락한 순간 두 사람을 떠서 한 판을 남기고 두 사람에게 보낼 duelMatch 를 만든다.
- * 켜진 앱에서는 이 쪽이 광장에 붙는다.
- */
 class PlazaDuelRunnerTest extends DuelPvpTestSupport {
 
     private static final ObjectMapper OM = new ObjectMapper();

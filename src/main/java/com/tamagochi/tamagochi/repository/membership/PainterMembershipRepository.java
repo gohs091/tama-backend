@@ -13,6 +13,5 @@ public interface PainterMembershipRepository extends JpaRepository<PainterMember
 
     List<PainterMembership> findByUserIdOrderByCreatedAtDesc(Long userId);
 
-    /** since 뒤에 시작한 회원 주문. 새것부터 200건 (환불 처리 화면의 최근 주문) */
     List<PainterMembership> findTop200ByCreatedAtGreaterThanEqualOrderByCreatedAtDesc(LocalDateTime since);
 }

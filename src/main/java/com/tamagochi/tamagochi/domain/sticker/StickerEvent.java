@@ -7,10 +7,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/**
- * 스티커 사건 한 줄 (StickerEventType): 첫 선물 · 절반 · 전부 · 별가루로 바꾸기(서버) 와 화면 사건(앱).
- * 유저는 내부 번호(user_id)로만 남고 화면 글자는 남기지 않는다.
- */
 @Entity
 @Table(name = "sticker_event",
         indexes = {
@@ -29,7 +25,7 @@ public class StickerEvent {
     private Long userId;
 
     @Enumerated(EnumType.STRING)
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)   // MySQL enum(...) 칸이 아니라 varchar: 값이 늘어도 ddl-auto update 가 칸을 못 넓히는 일이 없게
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
     @Column(name = "type", nullable = false, length = 20)
     private StickerEventType type;
 

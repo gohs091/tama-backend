@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
-/** 처음 그린 그림의 분석 결과를 저장하고 읽는다. 저장 실패는 이미지 생성을 막지 않는다. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -29,7 +28,6 @@ public class DoodleOriginService {
         }
     }
 
-    /** 저장된 분석을 지운다: 새 낙서를 알아보지 못했을 때, 이전 끄적이의 정체가 새 끄적이에게 이어지지 않게 */
     @Transactional
     public void forget(String tossUserId) {
         if (tossUserId == null || tossUserId.isBlank()) return;

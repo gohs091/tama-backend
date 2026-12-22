@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-/** 탑 장비: 가방과 낀 장비 다섯 칸, 그리고 낙서(가진 낙서와 버튼 A·B의 지정). 읽기와 통째 저장뿐이다 (TowerInventoryService) */
 @RestController
 @RequestMapping("/api/tower/inventory")
 @RequiredArgsConstructor
@@ -26,7 +25,6 @@ public class TowerInventoryController {
         private String tossUserId;
         private List<TowerInventoryService.Item> bag;
         private Map<String, TowerInventoryService.Item> equip;
-        /** 없으면(낙서를 모르는 옛 앱) 저장된 낙서를 그대로 둔다 */
         private TowerInventoryService.Doodles doodles;
     }
 

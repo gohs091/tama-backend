@@ -70,7 +70,7 @@ class TossAuthServiceTest {
         assertThat(result.expiresInSeconds()).isEqualTo(43200L);
         verify(client).post(PATH, Map.of("code", "one-time-code"));
         verify(userService).createUser("toss_k1", "toss_k1");
-        verify(profiles).ensureProfile(user); // 유저 코드·닉네임을 채운다
+        verify(profiles).ensureProfile(user);
     }
 
     @Test

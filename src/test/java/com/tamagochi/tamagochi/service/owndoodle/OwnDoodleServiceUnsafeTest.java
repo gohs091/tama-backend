@@ -33,14 +33,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 부적절한 그림 (2026-12-16): 읽기에서 걸리면 DOODLE_REJECTED, 그리다 거절되면 값 없이 만든 끄적이는 치우고
- * 값을 낸 끄적이는 FAILED 로 남기되 다시 그리지 못한다. 보통 실패는 전처럼 다시 그린다.
- * OwnDoodleServiceTest 와 같은 꼴: 스프링 문맥 없이, 저장소 · 지갑 · 그리는 일은 가짜.
- */
 class OwnDoodleServiceUnsafeTest {
-
-    /** 1x1 PNG */
     private static final String SKETCH = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     private static final String SKETCH_BASE64 = SKETCH.substring(SKETCH.indexOf(',') + 1);
     private static final String UNSAFE = PhotoRejectedException.PREFIX + "unsafe";
@@ -62,7 +55,8 @@ class OwnDoodleServiceUnsafeTest {
             @Override public String put(String publicId, String stage, PetImage image) { return PetImage.key(publicId, stage, image); }
             @Override public Optional<String> url(String key) { return Optional.ofNullable(key).map(k -> "https://cdn.test/" + k); }
         };
-        service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, painter, Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneId.of("Asia/Seoul")), 27);
+        service = new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, painter, mock(com.tamagochi.tamagochi.service.storage.PetImageFetcher.class),
+                mock(com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService.class), eggs, Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneId.of("Asia/Seoul")), 27);
         when(doodles.save(any(OwnDoodle.class))).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(doodles.findByUserIdAndRequestId(eq(7L), anyString())).thenAnswer(inv -> saved.stream().filter(d -> d.getRequestId().equals(inv.getArgument(1))).findFirst());
         when(doodles.findByPublicId(anyString())).thenAnswer(inv -> saved.stream().filter(d -> d.getPublicId().equals(inv.getArgument(0))).findFirst());
@@ -73,10 +67,8 @@ class OwnDoodleServiceUnsafeTest {
         when(eggs.findByUserId(7L)).thenAnswer(inv -> eggRows.stream().findFirst());
         when(eggs.save(any(EggSketch.class))).thenAnswer(inv -> { eggRows.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(eggs.deleteByUserId(7L)).thenAnswer(inv -> { long n = eggRows.size(); eggRows.clear(); return n; });
-        service.useEggs(eggs);
     }
 
-    /** 값을 낸 끄적이 하나 (첫 한 마리는 값이 없으니 하나를 먼저 둔다) */
     private OwnDoodle paidOne() {
         saved.add(OwnDoodle.bought(7L, "req-old-0001", null, 0, NOW));
         String id = service.buy(user, SKETCH_BASE64, "req-paid-001").id();

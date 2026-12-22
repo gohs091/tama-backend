@@ -8,10 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
-/**
- * 요청이 가리키는 사용자(요청 본문·경로의 tossUserId)가 로그인한 본인인지 확인하고 사용자를 찾는다.
- * 인증이 꺼진 로컬 개발 환경에서는 확인 없이 통과한다.
- */
 @Component
 @RequiredArgsConstructor
 public class UserIdentity {
@@ -21,7 +17,6 @@ public class UserIdentity {
     private final UserRepository userRepository;
     private final AuthSettings authSettings;
 
-    /** 요청한 tossUserId가 로그인한 사용자와 같지 않으면 거절한다. */
     public void requireSame(String claimedTossUserId) {
         if (!authSettings.isEnabled()) return;
         Object authed = RequestContextHolder.currentRequestAttributes()

@@ -68,7 +68,7 @@ class SparDropServiceTest {
         String id = SparRoster.all().get(0).id();
         assertThat(service.roll(me, id, false, 0.0, 0.0)).isNull();
         assertThat(service.roll(me, id, true, 0.15, 0.0)).isNull();
-        assertThat(service.roll(me, "crow", true, 0.0, 0.0)).isNull(); // 예전 임시 상대
+        assertThat(service.roll(me, "crow", true, 0.0, 0.0)).isNull();
     }
 
     @Test
@@ -85,7 +85,6 @@ class SparDropServiceTest {
         assertThat(last.completed()).isTrue();
         assertThat(last.count()).isEqualTo(need);
         assertThat(owned).extracting(LandInk::getInkId).containsExactly(inkId);
-        // 완성한 잉크는 칸에서 빠진다
         assertThat(service.roll(me, enemy.id(), true, 0.0, 0.0).inkId()).isNotEqualTo(inkId);
     }
 
@@ -93,7 +92,6 @@ class SparDropServiceTest {
     @DisplayName("전설 잉크는 조각 하나로 바로 완성된다")
     void legendCompletesAtOne() {
         SparRoster.Enemy enemy = enemyWith(LandCatalog.Grade.LEGEND);
-        // 전설이 아닌 칸은 이미 다 모았다고 두면 전설만 남는다
         enemy.drops().stream().filter(d -> LandCatalog.ink(d).orElseThrow().grade() != LandCatalog.Grade.LEGEND)
                 .forEach(d -> owned.add(new LandInk(me, d, Instant.EPOCH)));
         SparDrop drop = service.roll(me, enemy.id(), true, 0.0, 0.5);

@@ -21,7 +21,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 차단 · 신고 저장. 메모리 DB, Redis 는 흉내 */
 @SpringBootTest
 @ActiveProfiles("test")
 class PlazaModerationServiceTest {
@@ -88,10 +87,10 @@ class PlazaModerationServiceTest {
         });
         var small = new PlazaModerationService(new PlazaService(() -> 0L), slowUsers, blockRepository, reportRepository, muteRepository,
                 PlazaHuntRunner.boundedExecutor("plaza-moderation-test", 1));
-        small.block(1, "AAAA0001", true);   // 실행 중
-        small.block(1, "AAAA0002", true);   // 큐 한 칸
-        small.block(1, "AAAA0003", true);   // 넘침: 버린다
-        small.report(1, "AAAA0004", "chat", List.of(), "ROOM12");   // 넘침: 버린다
+        small.block(1, "AAAA0001", true);
+        small.block(1, "AAAA0002", true);
+        small.block(1, "AAAA0003", true);
+        small.report(1, "AAAA0004", "chat", List.of(), "ROOM12");
         gate.countDown();
         small.stop();
     }

@@ -13,7 +13,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-/** 잘 그려진 진화 그림은 다시 그릴 수 없다 (이미지 비용). 예전 앱의 "다시 그리기 5/5" 버튼도 서버에서 막힌다 */
 class RedrawServiceCandidateTest {
 
     private final TamagotchiRepository repository = mock(TamagotchiRepository.class);

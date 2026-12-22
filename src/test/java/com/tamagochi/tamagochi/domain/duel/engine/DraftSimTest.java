@@ -16,11 +16,6 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.stream.IntStream;
 
-/**
- * 오늘의 드래프트 판 시뮬 (CI 에서는 돌지 않는다: 환경 변수 DRAFT_SIM=판 수 · DRAFT_SIM_OUT=결과 파일).
- * 0번 = 직접 두는 사람을 흉내 낸 정책, 1번 = 두뇌. 두 쪽 가방 · 끄적이는 기대값 파일의 선수들 (작전은 드래프트처럼 allin).
- * 첫 턴(처음 누가 하트를 잃은 턴)을 진 쪽이 판을 이기는 비율 · 하트 차이 · 턴 수 · 턴 플레이어(먼저 켜는 쪽)의 턴 승률 · 모습 차이별 턴 승률.
- */
 @EnabledIfEnvironmentVariable(named = "DRAFT_SIM", matches = "\\d+")
 class DraftSimTest {
 
@@ -48,14 +43,12 @@ class DraftSimTest {
         return DuelRandom.roll(s, k, 3, 17, 1 << 30);
     }
 
-    /** 보이는 것으로 위력 [나, 상대] (운 뺌) */
     static long[] pow(View v, List<DuelCore.Arm> seq) {
         DuelCore.TurnResult r = DuelCore.resolveTurn(v.P(), SideState.copy(v.S()), v.t(), 0,
                 List.of(DuelBrain.sideSeq(seq, 0), DuelBrain.sideSeq(seq, 1)), new DuelCore.TurnOpt(false, true, -1, seq));
         return r.clash && r.pow != null ? new long[]{r.pow[0], r.pow[1]} : null;
     }
 
-    /** 욕심 정책: 진화할 수 있으면 끝까지, 켜면 (내 위력 - 상대 위력)이 가장 오르는 것, 오르는 게 없으면 넘김 */
     static final Ctl GREEDY = new Ctl() {
         @Override
         public FormPick form(View view) {
@@ -94,11 +87,6 @@ class DraftSimTest {
     record Cfg(String name, Ctl human, String humanPlan, String brainPlan, DuelTune tune, boolean adult) {}
 
     static String run(Cfg cfg, int n) {
-        // 0 판 · 1 사람 이김 · 2 첫 턴 사람 짐 · 3 그중 사람 이김 · 4 첫 턴 두뇌 짐 · 5 그중 두뇌 이김 · 6 완봉(이긴 쪽 하트 그대로)
-        // 7 턴 합 · 8 하트 차 합 · 9 판정 턴 · 10 턴 플레이어 이김 · 11 같은 모습에서 판정 · 12 그중 턴 플레이어 이김
-        // 13 모습이 다른 판정 · 14 그중 높은 모습 이김 · 15 지난 턴 이긴 쪽이 또 이김 · 16 지난 턴 승패가 있던 판정
-        // 17 첫 턴 사람 짐 완봉 · 18 첫 턴 두뇌 짐 완봉 · 19 이긴 쪽 모습이 높은 판정(턴 플레이어 아님) …
-        // 20 하트차 0~20 · 21 21~50 · 22 51~99 · 23 100
         AtomicLongArray a = new AtomicLongArray(28);
         boolean mirror = System.getenv("DRAFT_SIM_MIRROR") != null;
         List<JudgePlayer> pool = cfg.adult() ? ADULT : MIXED;

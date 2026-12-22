@@ -58,7 +58,6 @@ class RefundAdminServiceTest {
     private IapOrderStatusReader reader;
     private RefundAdminService service;
 
-    /** 내역 표 흉내: 키 → 내역 */
     private final Map<String, PointTransaction> rows = new HashMap<>();
     private long nextId = 100;
     private User user;
@@ -90,7 +89,6 @@ class RefundAdminServiceTest {
         return wallet;
     }
 
-    /** 인앱결제 지급 내역을 하나 넣는다. red 가 아니면 예전 앱의 검은 잉크 주문 */
     private PointTransaction purchase(String orderId, int amount, boolean red, LocalDateTime at) {
         PointTransaction t = PointTransaction.builder().id(nextId++).user(user).idempotencyKey("iap-" + orderId)
                 .type(TransactionType.EARN).amount(amount).status(TransactionStatus.SUCCESS)
@@ -102,8 +100,6 @@ class RefundAdminServiceTest {
     private void toss(String orderId, String status) {
         when(reader.read(orderId)).thenReturn(new IapOrderStatus(orderId, status, null, "2026-12-06T09:00:00", null, true));
     }
-
-    // ---------- 잉크 거두기 ----------
 
     @Test
     @DisplayName("환불된 붉은 잉크 주문: 준 만큼 지갑에서 빼고 거둔 기록(refund-주문 번호, USE, RED)을 남긴다")
@@ -120,7 +116,7 @@ class RefundAdminServiceTest {
         assertThat(result.currency()).isEqualTo("RED");
         assertThat(result.wallet().redInk()).isZero();
         assertThat(wallet.redInkBalance()).isZero();
-        assertThat(wallet.getBalance()).isEqualTo(300);   // 검은 잉크는 건드리지 않는다
+        assertThat(wallet.getBalance()).isEqualTo(300);
         PointTransaction row = rows.get("refund-o1");
         assertThat(row.getType()).isEqualTo(TransactionType.USE);
         assertThat(row.getCurrency()).isEqualTo(PointTransaction.RED_INK);
@@ -173,9 +169,9 @@ class RefundAdminServiceTest {
         assertThat(second.reclaimed()).isEqualTo(10);
         assertThat(second.shortfall()).isZero();
         assertThat(second.alreadyReclaimed()).isTrue();
-        assertThat(wallet.redInkBalance()).isEqualTo(15);   // 한 번만 빠졌다
+        assertThat(wallet.redInkBalance()).isEqualTo(15);
         verify(transactions, times(1)).save(any(PointTransaction.class));
-        verify(reader, times(1)).read("o1");               // 이미 거둔 주문은 토스에 다시 묻지도 않는다
+        verify(reader, times(1)).read("o1");
     }
 
     @Test
@@ -275,7 +271,6 @@ class RefundAdminServiceTest {
     void reclaimKeyTakenByOtherRow() {
         purchase("o1", 10, true, NOW.minusDays(2));
         PointWallet wallet = wallet(10, 0);
-        // 앱이 정한 키로 남은 검은 잉크 사용 내역 (붉은 잉크 주문의 거둔 기록이 아니다)
         rows.put("refund-o1", PointTransaction.builder().id(nextId++).user(user).idempotencyKey("refund-o1")
                 .type(TransactionType.USE).amount(3).status(TransactionStatus.SUCCESS).createdAt(NOW).build());
 
@@ -284,8 +279,6 @@ class RefundAdminServiceTest {
         InkOrder order = (InkOrder) service.lookup("o1", null, null).orders().get(0);
         assertThat(order.reclaim().done()).isFalse();
     }
-
-    // ---------- 찾기 ----------
 
     @Test
     @DisplayName("주문 번호로 찾기: 잉크 주문의 유저 · 상품 · 지금 지갑 · 그 뒤로 쓴 양 · 판단을 준다")
@@ -355,7 +348,6 @@ class RefundAdminServiceTest {
     @Test
     @DisplayName("주문 번호로 찾기: 화가 회원 주문은 상태와 일할 계산을 준다")
     void lookupMembershipByOrderId() {
-        // 이틀 반 전에 결제한 1주 상품: 3일째를 쓰는 중 → 남은 4일치
         LocalDateTime paidAt = NOW.minusDays(2).minusHours(12);
         when(memberships.findByOrderId("m1")).thenReturn(Optional.of(PainterMembership.start(1L, "m1", WEEK_SKU, paidAt, paidAt.plusDays(7))));
         when(users.findById(1L)).thenReturn(Optional.of(user));
@@ -373,7 +365,7 @@ class RefundAdminServiceTest {
         assertThat(order.accessGranted()).isTrue();
         assertThat(order.autoRenew()).isTrue();
         assertThat(order.revokedAt()).isNull();
-        assertThat(order.proRata()).isEqualTo(new RefundHints.ProRata(3, 7, 4, 1131));   // 1980 × 4 / 7 = 1131.4
+        assertThat(order.proRata()).isEqualTo(new RefundHints.ProRata(3, 7, 4, 1131));
     }
 
     @Test
@@ -400,8 +392,6 @@ class RefundAdminServiceTest {
         assertThatThrownBy(() -> service.lookup(null, " ", "")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.lookup(null, "abc", null)).isInstanceOf(IllegalArgumentException.class);
     }
-
-    // ---------- 최근 주문 · 환불된 주문 찾기 ----------
 
     @Test
     @DisplayName("최근 주문: 잉크와 화가 회원 주문을 새것부터 섞어 주고 토스에 묻지 않는다")
@@ -450,7 +440,7 @@ class RefundAdminServiceTest {
         assertThat(result.refunded()).hasSize(1);
         assertThat(result.refunded().get(0).order().orderId()).isEqualTo("o2");
         assertThat(result.refunded().get(0).toss().status()).isEqualTo("REFUNDED");
-        verify(reader, never()).read("o1");   // 이미 거둔 주문은 묻지 않는다
+        verify(reader, never()).read("o1");
     }
 
     @Test

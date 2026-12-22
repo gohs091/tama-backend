@@ -24,12 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * 내 듀얼 프로필 (GET /api/duel/me): 지금 끄적이의 단계와, 모습마다 pet_form 의 원재료, pet_grow_day 의 합.
- * 계산(기술 숫자 · 타입 · 효과)은 하지 않는다 — 판정은 기기(프론트)가 한다. 아무것도 쓰지 않는다.
- * 기록이 없는 모습(모습 기록을 켜기 전에 진화)은 "잉크 없음"(recorded=false)으로 준다: 되살리지 않는다 (주인 결정 2026-11-30).
- * tamagotchi.duel.enabled 가 true 일 때만 만들어진다.
- */
 @Service
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "tamagotchi.duel.enabled", havingValue = "true")
@@ -47,7 +41,6 @@ public class DuelProfileService {
         return profile(tamagotchiRepository.findActiveByUserId(user.getId()).orElse(null));
     }
 
-    /** 그 끄적이의 듀얼 프로필 (하루 이야기가 만난 끄적이의 것도 이것으로 읽는다). 없으면 NO_PET */
     public Profile profile(Tamagotchi pet) {
         if (pet == null) return new Profile(false, "NO_PET", null, Arrays.asList(null, null), List.of(), null);
         String petId = pet.getPublicId();
@@ -98,7 +91,6 @@ public class DuelProfileService {
                 growUntil(days, f.getCreatedAt().toLocalDate()), f.getEffectRoll(), f.getEffectPick());
     }
 
-    /** 쓰인 잉크. 등급 · 구역은 기록의 값, 계열 · 몸은 지금 잉크 표. 계열 잉크(family.키)가 표에 없으면 키를 계열로 본다 */
     static Ink inkView(String id, String grade, String region) {
         if (id == null) return null;
         Optional<LandCatalog.Ink> ink = LandCatalog.ink(id);

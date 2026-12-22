@@ -37,14 +37,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** 사용 기록은 원래 동작에 끼어들지 않는다: 예외를 던지지 않고, 커밋된 일만, 하루 접속은 한 줄만 남긴다 */
 class UsageRecorderTest {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
-    /** 테스트에서 시간을 움직이는 시계 (한국 시간) */
     private static final class MutableClock extends Clock {
-        Instant now = Instant.parse("2026-11-27T03:00:00Z");   // 한국 시간 11/27 12:00
+        Instant now = Instant.parse("2026-11-27T03:00:00Z");
         @Override public ZoneId getZone() { return KST; }
         @Override public Clock withZone(ZoneId zone) { return this; }
         @Override public Instant instant() { return now; }
@@ -54,7 +52,6 @@ class UsageRecorderTest {
     private final PlazaVisitRepository plazaVisits = mock(PlazaVisitRepository.class);
     private final UserDailyVisitRepository dailyVisits = mock(UserDailyVisitRepository.class);
     private final MutableClock clock = new MutableClock();
-    /** 넣자마자 그 자리에서 실행하는 실행기 */
     private final UsageRecorder recorder = new UsageRecorder(petEvents, plazaVisits, dailyVisits, clock, Runnable::run);
 
     @AfterEach
@@ -124,7 +121,7 @@ class UsageRecorderTest {
 
         service.reset(user);
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
-        verify(petEvents, times(2)).save(any());   // 두 번 다 저장을 해 봤고, 두 번 다 실패했다
+        verify(petEvents, times(2)).save(any());
     }
 
     @Test
@@ -241,9 +238,9 @@ class UsageRecorderTest {
     @Test
     @DisplayName("날짜는 한국 시간으로 넘어간다: 자정이 지나면 그날의 줄을 새로 남긴다")
     void visited_newKoreanDay() {
-        clock.now = Instant.parse("2026-11-27T14:59:00Z");   // 한국 시간 11/27 23:59
+        clock.now = Instant.parse("2026-11-27T14:59:00Z");
         recorder.visited(3L);
-        clock.now = Instant.parse("2026-11-27T15:01:00Z");   // 한국 시간 11/28 00:01
+        clock.now = Instant.parse("2026-11-27T15:01:00Z");
         recorder.visited(3L);
 
         ArgumentCaptor<UserDailyVisit> captor = ArgumentCaptor.forClass(UserDailyVisit.class);

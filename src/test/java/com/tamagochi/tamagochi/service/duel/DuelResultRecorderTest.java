@@ -24,10 +24,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 결과 기록기: 하루 상한 · 글자 다듬기 · 실패를 밖으로 던지지 않기 (실행기는 바로 도는 것으로 바꿔 본다) */
 class DuelResultRecorderTest {
 
-    private final Clock clock = Clock.fixed(Instant.parse("2026-12-01T15:30:00Z"), ZoneId.of("Asia/Seoul")); // KST 12-02 00:30
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-01T15:30:00Z"), ZoneId.of("Asia/Seoul"));
     private final DuelResultRepository repo = mock(DuelResultRepository.class);
     private final TamagotchiRepository pets = mock(TamagotchiRepository.class);
 

@@ -6,10 +6,6 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/**
- * 서버가 뜬 뒤 한 번, 예전 세 종류로 저장된 찬장·가방을 지금 도시락 개수로 바꾼다 (LunchService.migrateLegacyPantries).
- * 여기서 못 바꿔도 서버는 그대로 뜬다: 각자의 찬장은 읽을 때 다시 바뀐다 (LunchService.pantry).
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -20,11 +20,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
 
-/**
- * 광장 차단 · 신고 저장. 광장 서비스는 잠금 하나로 도는 메모리 서비스라 DB 를 부르지 않으므로,
- * 저장은 스레드 하나짜리 실행기에서 한다 (PlazaHuntRunner 와 같은 방식). 한 스레드라 같은 사람의 차단 · 해제가 순서대로 쌓인다.
- * 접속할 때 차단 목록과 말 못 하게 된 때를 읽는 일은 연결을 받는 스레드가 직접 부른다 (광장 잠금 밖).
- */
 @Slf4j
 @Service
 public class PlazaModerationService implements PlazaService.Moderation {
@@ -34,7 +29,6 @@ public class PlazaModerationService implements PlazaService.Moderation {
     private final PlazaBlockRepository blockRepository;
     private final PlazaReportRepository reportRepository;
     private final PlazaMuteRepository muteRepository;
-    /** 쌓아 둘 수 있는 일의 수. 넘치면 그 일은 버리고 로그만 남긴다 */
     static final int QUEUE_MAX = 10_000;
     private final ExecutorService executor;
 
@@ -55,7 +49,6 @@ public class PlazaModerationService implements PlazaService.Moderation {
         this.muteRepository = muteRepository;
     }
 
-    /** 앱이 시작할 때 광장에 저장 쪽을 건다 */
     @PostConstruct
     void install() {
         plazaService.setModeration(this);
@@ -71,7 +64,6 @@ public class PlazaModerationService implements PlazaService.Moderation {
         }
     }
 
-    /** 광장 잠금 안에서 불리므로 일을 넣고 바로 돌아온다. 예외는 로그만 남긴다 */
     @Override
     public void block(long userId, String targetCode, boolean on) {
         try {
@@ -102,7 +94,6 @@ public class PlazaModerationService implements PlazaService.Moderation {
         }
     }
 
-    /** 차단을 저장하거나 푼다. 같은 차단은 하나만 남고, 모르는 유저 코드나 자기 자신은 조용히 무시한다 */
     public void saveBlock(long userId, String targetCode, boolean on) {
         User target = targetCode == null || targetCode.isBlank() ? null : userRepository.findByUserCode(targetCode).orElse(null);
         if (target == null || target.getId().equals(userId)) return;
@@ -114,7 +105,6 @@ public class PlazaModerationService implements PlazaService.Moderation {
         try {
             blockRepository.saveAndFlush(new PlazaBlock(userId, target.getId()));
         } catch (DataIntegrityViolationException e) {
-            // 다른 곳에서 먼저 넣었다: 이미 차단돼 있으니 됐다
         }
     }
 
@@ -125,14 +115,12 @@ public class PlazaModerationService implements PlazaService.Moderation {
         reportRepository.save(new PlazaReport(reporterId, target.getId(), why, String.join("\n", lines), roomKey));
     }
 
-    /** 이 사람이 차단한 사람들의 유저 코드 */
     @Transactional(readOnly = true)
     public Set<String> blockedCodes(long userId) {
         List<Long> ids = blockRepository.findByUserId(userId).stream().map(PlazaBlock::getBlockedUserId).toList();
         return userRepository.findAllById(ids).stream().map(User::getUserCode).filter(c -> c != null).collect(Collectors.toSet());
     }
 
-    /** 이 사람이 말을 못 하게 된 때(epoch ms). 해당이 없으면 0 */
     @Transactional(readOnly = true)
     public long mutedUntil(long userId) {
         return muteRepository.findById(userId).map(m -> m.getUntil().toEpochMilli()).orElse(0L);

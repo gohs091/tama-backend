@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
-
-    // 이유 코드가 있는 거절 (도시락·탑). IllegalStateException보다 먼저 잡힌다
     @ExceptionHandler(CodedException.class)
     public ResponseEntity<?> handleCoded(CodedException e) {
         log.warn("CodedException: {} {}", e.getCode(), e.getMessage());
@@ -54,7 +52,6 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(e.getMessage()));
     }
 
-    // 없는 주소·잘못된 요청은 서버 오류(500)가 아니라 맞는 상태 코드로 알린다
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public ResponseEntity<?> handleNotFound(Exception e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of("존재하지 않는 주소예요."));

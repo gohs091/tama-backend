@@ -30,10 +30,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 탈퇴하면 알 속 밑그림(egg_sketch: 그린 그림 또는 고른 사진)도 지운다 (2026-12-14: 약관은 바로 지운다고 하는데 남아 있었다).
- * 다른 사람의 알은 그대로다. UserWithdrawalIntegrationTest 와 같은 설정을 쓴다 (테스트 문맥을 새로 만들지 않는다).
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

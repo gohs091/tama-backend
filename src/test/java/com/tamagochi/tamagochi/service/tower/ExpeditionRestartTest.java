@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 탑 원정 중에는 새로 시작·다시 그리기를 할 수 없다 (포만감이 처음 값으로 돌아가 원정을 공짜로 이어 가는 것을 막는다) */
 class ExpeditionRestartTest extends TowerLunchTestSupport {
 
     @Autowired TamagotchiService tamagotchiService;
@@ -64,7 +63,7 @@ class ExpeditionRestartTest extends TowerLunchTestSupport {
         User user = newUser(0, 80);
         towerService.depart(user, null);
         Tamagotchi dead = pet(user);
-        dead.applyTime(LocalDateTime.now(), new VitalsRule(8, 16, Duration.ofHours(6), 60, 0, Duration.ofMinutes(5))); // 응가 상한 0 → 바로 사망
+        dead.applyTime(LocalDateTime.now(), new VitalsRule(8, 16, Duration.ofHours(6), 60, 0, Duration.ofMinutes(5)));
         tamagotchiRepository.save(dead);
         assertThat(pet(user).isDead()).isTrue();
         assertThat(towerService.get(user).onExpedition()).isTrue();

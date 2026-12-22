@@ -9,11 +9,6 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 앱인토스 서버 API(주문 상태 조회)로 결제 여부를 확인한다.
- * 지급 시점의 주문은 PAYMENT_COMPLETED, 지급 완료 처리 뒤에는 PURCHASED 이므로 둘 다 결제된 주문으로 본다.
- * 같은 orderId의 중복 지급은 PointService가 막는다.
- */
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "tamagotchi.iap.verify", havingValue = "toss", matchIfMissing = true)
@@ -29,7 +24,6 @@ public class TossIapOrderVerifier implements IapOrderVerifier {
         return isPaidResponse(tossClient.post(ORDER_STATUS_PATH, Map.of("orderId", orderId)), sku);
     }
 
-    /** 응답이 SUCCESS 이고, 결제 완료 상태이며, 주문한 상품이 요청한 sku와 같을 때만 true */
     static boolean isPaidResponse(JsonNode root, String sku) {
         if (!"SUCCESS".equals(root.path("resultType").asText())) return false;
         JsonNode success = root.path("success");

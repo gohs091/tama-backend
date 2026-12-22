@@ -32,7 +32,7 @@ class InkBathServiceTest {
     PointService pointService = mock(PointService.class);
     TamagotchiRepository petRepo = mock(TamagotchiRepository.class);
     Tamagotchi pet = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(50).strength(50).build();
-    MutableClock clock = new MutableClock(Instant.parse("2026-10-27T01:00:00Z")); // KST 10:00
+    MutableClock clock = new MutableClock(Instant.parse("2026-10-27T01:00:00Z"));
     InkBathService service = new InkBathService(repo, pointService, petRepo, clock);
     User user = mock(User.class);
     PointWallet wallet = PointWallet.builder().balance(100).build();
@@ -53,7 +53,7 @@ class InkBathServiceTest {
         clock.advanceMinutes(90);
         s = service.status(user);
         assertThat(s.elapsedMinutes()).isEqualTo(90);
-        assertThat(s.accruedInk()).isEqualTo(45); // 30/hour * 1.5h
+        assertThat(s.accruedInk()).isEqualTo(45);
     }
 
     @Test
@@ -81,7 +81,7 @@ class InkBathServiceTest {
     @Test
     void forgottenBathIsSettledAndCanStartAgainNextDay() {
         service.start(user);
-        clock.advanceMinutes(60 * 24); // 다음 날 같은 시각
+        clock.advanceMinutes(60 * 24);
         InkBathService.Status s = service.status(user);
 
         verify(pointService).earnPoint(eq(user), eq(120), anyString());
@@ -99,7 +99,7 @@ class InkBathServiceTest {
 
     @Test
     void cannotBathWhileSleeping() {
-        pet.sleep(java.time.LocalDateTime.of(2026, 10, 23, 3, 0)); // 새벽 3시는 어느 끄적이에게나 졸린 시간
+        pet.sleep(java.time.LocalDateTime.of(2026, 10, 23, 3, 0));
         assertThatThrownBy(() -> service.start(user)).hasMessageContaining("자고");
         assertThat(pet.isBathing()).isFalse();
     }

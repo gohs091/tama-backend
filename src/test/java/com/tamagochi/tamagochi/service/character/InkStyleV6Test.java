@@ -13,7 +13,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 잉크 진화 시안 v6: v5에서 스케치(한 줄 설명 후보 3개 → 고른 하나를 새로 그린다)와 생물 낙서(화풍 참고 두 장 + 낙서 + 한 줄 설명)를 바꾼다 */
 class InkStyleV6Test {
 
     private static final DoodleSubject CAT = new DoodleSubject("a cat", "animal", "ears, tail", "고양이", "pointed ears, long whiskers", "quadruped", null);
@@ -45,7 +44,6 @@ class InkStyleV6Test {
         assertThat(p).contains("Images 1 and 2 are STYLE REFERENCES only").contains("Image 3 is a rough doodle a player drew of their pet");
         assertThat(p).contains("that's the one I drew!").contains("What the player drew: " + LOOK_CAT.look() + " Render it");
         assertThat(p).contains("Scribbled coloring in the doodle only tells you the color of that part.");
-        // 칠한 색은 그대로, 진영 색은 칠하지 않은 부분에만
         assertThat(p).contains("Parts the player colored keep the colors the player gave them.")
                 .contains("take their colors from its tribe (green and brown color scheme), never plain white.");
         assertThat(ImagePromptV3.babyV6(LOOK_CAT, null)).doesNotContain("tribe");
@@ -96,9 +94,9 @@ class InkStyleV6Test {
     @DisplayName("새 낙서 방식은 한 줄 설명이 있는 생물·물체 낙서: 도구, 알아보지 못한 그림, 한 줄이 없는 분석은 예전 방식으로 그린다")
     void babyLookOnlyForLivingDoodles() {
         assertThat(ImagePromptV3.babyLookFits(LOOK_CAT)).isTrue();
-        assertThat(ImagePromptV3.babyLookFits(CAT)).isFalse();   // 한 줄 설명 없음
+        assertThat(ImagePromptV3.babyLookFits(CAT)).isFalse();
         assertThat(ImagePromptV3.babyLookFits(new DoodleSubject("a sword", "tool", "a blade", "칼", null, "other", "ears", "A sword."))).isFalse();
-        assertThat(ImagePromptV3.babyLookFits(new DoodleSubject("a train", "object", "wheels", "기차", null, "vehicle", null, "A train."))).isTrue();   // 물체도 새 방식
+        assertThat(ImagePromptV3.babyLookFits(new DoodleSubject("a train", "object", "wheels", "기차", null, "vehicle", null, "A train."))).isTrue();
         assertThat(ImagePromptV3.babyLookFits(new DoodleSubject("an abstract shape", "abstract", null, null, null, "other", null, "A scribble."))).isFalse();
         assertThat(ImagePromptV3.babyLookFits(null)).isFalse();
     }
@@ -136,11 +134,9 @@ class InkStyleV6Test {
     @Test
     @DisplayName("그림 문장과 디자이너 지시는 체형을 정하거나 막지 않는다 (통통하게·마르지 않게 같은 말이 없다)")
     void noBodyTypeRules() {
-        // 맨 앞의 도트 화풍 문장("chunky square pixels")은 몸 이야기가 아니라서 뺀다
         String draw = ImagePromptV3.sketchV6("nature-spirits", "A cat.").substring(ImageGenerationService.PIXEL_STYLE.length());
         String all = (draw + ImagePromptV3.SKETCH_DESIGNER_V6).toLowerCase();
 
-        // 낱말 단위로 본다 ("thing" 안의 "thin"은 해당 없음)
         for (String word : new String[]{"chunky", "chubby", "sturdy", "sturdier", "lanky", "thin", "slim", "chibi", "baby-animal"}) {
             assertThat(all).as(word).doesNotContainPattern("\\b" + word + "\\b");
         }
@@ -204,8 +200,8 @@ class InkStyleV6Test {
             }
             assertThat(seen).hasSize(2).doesNotContain(last);
         }
-        assertThat(SketchDesignService.pickIndex(3, -1, n -> 2)).isEqualTo(2);   // 처음이면 셋 중 아무거나
-        assertThat(SketchDesignService.pickIndex(1, 0, n -> 0)).isZero();        // 하나뿐이면 그 하나
+        assertThat(SketchDesignService.pickIndex(3, -1, n -> 2)).isEqualTo(2);
+        assertThat(SketchDesignService.pickIndex(1, 0, n -> 0)).isZero();
     }
 
     @Test
@@ -216,7 +212,7 @@ class InkStyleV6Test {
         assertThat(SketchDesignService.reusable(saved, "wyvern wings", false)).isTrue();
         assertThat(SketchDesignService.reusable(saved, "fire skin", false)).isFalse();
         assertThat(SketchDesignService.reusable(saved, null, false)).isFalse();
-        assertThat(SketchDesignService.reusable(saved, "wyvern wings", true)).isFalse();   // 다시 만들라는 요청
+        assertThat(SketchDesignService.reusable(saved, "wyvern wings", true)).isFalse();
         assertThat(SketchDesignService.reusable(null, null, false)).isFalse();
 
         ObjectNode noInk = (ObjectNode) om.readTree("{\"ink\":\"\",\"last\":-1,\"candidates\":[{\"line\":\"x\",\"lineKo\":\"엑스\"}]}");

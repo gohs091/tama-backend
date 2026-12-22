@@ -20,10 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 스위치가 꺼진 앱(로컬 · 테스트의 기본 설정): 듀얼 빈이 없고 /api/duel/** 는 404. 새 표 둘은 빈 채로 생긴다.
- * 기본 설정의 앱을 쓰므로(TowerLunchTestSupport 와 같은 앱) tamagotchi.duel.* 를 따로 넣지 않는다.
- */
 class DuelOffTest extends TowerLunchTestSupport {
 
     @Autowired ApplicationContext context;
@@ -43,12 +39,12 @@ class DuelOffTest extends TowerLunchTestSupport {
         assertThat(context.getBeanNamesForType(DuelMatchService.class)).isEmpty();
         assertThat(context.getBeanNamesForType(DuelMatchBook.class)).isEmpty();
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelMatchController.class)).isEmpty();
-        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.plaza.PlazaDuelRunner.class)).isEmpty();   // 1대1 스위치가 켜져 있어도 듀얼이 꺼지면 없다
-        assertThat(context.getBeanNamesForType(DuelLeagueService.class)).isEmpty();   // 대회도 (밤 9시 점검이 돌지 않는다)
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.plaza.PlazaDuelRunner.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(DuelLeagueService.class)).isEmpty();
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelLeagueController.class)).isEmpty();
-        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelPublicFinalController.class)).isEmpty();   // 지난 결승 다시 보기도 (스위치는 기본 켬이어도)
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.duel.DuelPublicFinalController.class)).isEmpty();
         assertThat(context.getBeanNamesForType(DuelPublicFinalService.class)).isEmpty();
-        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.draft.DraftService.class)).isEmpty();   // 오늘의 드래프트도 (스위치는 로컬 기본 켬이어도)
+        assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.service.draft.DraftService.class)).isEmpty();
         assertThat(context.getBeanNamesForType(com.tamagochi.tamagochi.controller.draft.DraftController.class)).isEmpty();
         assertThat(bags).isNotNull();
         assertThat(results).isNotNull();

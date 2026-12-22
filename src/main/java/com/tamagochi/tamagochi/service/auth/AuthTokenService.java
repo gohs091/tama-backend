@@ -17,11 +17,6 @@ import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * 로그인 후 발급하는 서명 토큰. 형식: base64url(payload).base64url(HMAC-SHA256).
- * payload는 {"sub": tossUserId, "exp": 만료 epoch 초}. 서명 키는 tamagotchi.auth.token-secret(환경변수 AUTH_TOKEN_SECRET)이고,
- * 비어 있으면 서버가 켜질 때마다 새로 만든다(재시작하면 기존 토큰이 무효가 되고, 앱이 자동으로 다시 로그인한다).
- */
 @Component
 @Slf4j
 public class AuthTokenService {
@@ -72,7 +67,6 @@ public class AuthTokenService {
         }
     }
 
-    /** 서명이 맞고 만료되지 않았으면 토큰 주인(tossUserId)을 돌려준다. */
     public Optional<String> verify(String token) {
         if (token == null) return Optional.empty();
         int dot = token.indexOf('.');

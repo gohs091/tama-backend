@@ -13,7 +13,6 @@ class SpriteOutlineTest {
 
     private static final int OUTLINE = 0xFF1E0A2E, PURPLE = 0xFF7B3F9E, SHADE = 0xFF5C2A85;
 
-    /** 투명 배경 위 네모: 가장자리 2픽셀은 edge 색, 안쪽은 body 색 */
     private static byte[] sprite(int edge, int body) throws Exception {
         BufferedImage img = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB);
         for (int y = 8; y < 32; y++) for (int x = 8; x < 32; x++) {
@@ -30,7 +29,7 @@ class SpriteOutlineTest {
     void detectsLostOutline() throws Exception {
         byte[] awake = sprite(OUTLINE, PURPLE);
         assertThat(SpriteOutline.lost(awake, sprite(PURPLE, PURPLE))).isTrue();
-        assertThat(SpriteOutline.lost(awake, sprite(SHADE, PURPLE))).isTrue();    // 몸 색의 음영은 테두리가 아니다
+        assertThat(SpriteOutline.lost(awake, sprite(SHADE, PURPLE))).isTrue();
     }
 
     @Test

@@ -28,7 +28,7 @@ class TowerCombatCatalogTest {
     void shippedDataLoads() throws Exception {
         Combat combat = TowerCombatCatalog.combat();
         assertThat(combat.provisional()).isTrue();
-        assertThat(TowerCombatCatalog.parsePlayer(shippedPlayer())).isEqualTo(combat.player()); // 파일을 다시 읽어도 같은 값
+        assertThat(TowerCombatCatalog.parsePlayer(shippedPlayer())).isEqualTo(combat.player());
 
         assertThat(combat.monsters()).extracting(FloorMonsters::floor).containsExactly(1, 2);
         for (FloorMonsters m : combat.monsters()) {

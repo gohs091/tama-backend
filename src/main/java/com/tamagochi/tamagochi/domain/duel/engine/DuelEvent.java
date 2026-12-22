@@ -2,17 +2,12 @@ package com.tamagochi.tamagochi.domain.duel.engine;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/**
- * 한 턴에 일어난 일 하나 (프론트 types.ts 의 DuelEvent 와 같은 JSON 모양). 화면이 기록 한 줄을 이것으로 만든다.
- * side 는 그 카드를 쓴 쪽 (poisonTick 은 독으로 잃은 쪽). 빈 칸(null)은 JSON 에 싣지 않는다.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public final class DuelEvent {
     public int side;
     public String effect;
     public String card;
     public String target;
-    /** 크기 · 얻은 하트 (대박의 배수만 소수) */
     public Number amount;
     public Boolean flipped;
     public String type;

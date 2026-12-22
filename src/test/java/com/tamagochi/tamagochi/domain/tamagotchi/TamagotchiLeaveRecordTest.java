@@ -19,10 +19,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 떠남의 까닭은 떠남을 판정한 그 조건에서 나오고, 떠난 그 틱에 사건 기록으로 한 번 남는다 */
 class TamagotchiLeaveRecordTest {
-
-    // 포만감 6분/1, 파워 12분/1, 0인 채 4시간이면 떠남, 똥 60분/1, 8개면 떠남
     private static final VitalsRule RULE = new VitalsRule(6, 12, Duration.ofHours(4), 60, 8, Duration.ofDays(365));
     private static final LocalDateTime T0 = LocalDateTime.of(2026, 11, 27, 12, 0);
 
@@ -87,8 +84,6 @@ class TamagotchiLeaveRecordTest {
         assertThat(pet.leftBecause()).isEmpty();
     }
 
-    // ── 스케줄러
-
     private static User user(long id) {
         User user = mock(User.class);
         when(user.getId()).thenReturn(id);
@@ -113,7 +108,6 @@ class TamagotchiLeaveRecordTest {
         verify(recorder).petEvent(6L, both.getPublicId(), PetEventType.LEAVE, EvolutionStage.BABY, "EXHAUST+POOP");
         verify(recorder, never()).petEvent(org.mockito.ArgumentMatchers.eq(7L), any(), any(), any(), any());
 
-        // 이미 떠난 끄적이는 다음 틱에 다시 남기지 않는다
         scheduler.tick();
         verify(recorder).petEvent(5L, starving.getPublicId(), PetEventType.LEAVE, EvolutionStage.CHILD, "STARVE");
         verify(recorder).petEvent(6L, both.getPublicId(), PetEventType.LEAVE, EvolutionStage.BABY, "EXHAUST+POOP");

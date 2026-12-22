@@ -20,13 +20,6 @@ import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 토스 프로모션 지급 API 테스트용 관리자 엔드포인트. 콘솔은 지급 API 테스트를 1회 이상 해야 프로모션을 시작할 수 있게 한다.
- * 토스 앱 안의 사용자 키가 있어야 해서, 한 번 로그인한 계정의 ID로 테스트 지급을 직접 일으킨다.
- *
- * 안전장치: tamagotchi.admin.key(ADMIN_KEY)를 설정해야 만들어지고, X-Admin-Key 헤더가 맞아야 하며,
- * 프로모션 코드가 TEST_ 로 시작할 때만 동작한다(실제 포인트가 지급·차감되지 않는 코드).
- */
 @RestController
 @RequestMapping("/api/admin/promotion")
 @RequiredArgsConstructor
@@ -48,7 +41,6 @@ public class AdminPromotionController {
     public static class TestGrantRequest {
         private String tossUserId;
         private int amount;
-        /** "training"(기본) 또는 "evolution": 어느 프로모션 코드로 테스트할지 */
         private String kind;
     }
 
@@ -68,13 +60,13 @@ public class AdminPromotionController {
         int amount = request.getAmount() <= 0 ? 1 : Math.min(request.getAmount(), MAX_TEST_AMOUNT);
 
         PromotionGrant grant = evolution ? promotionService.recordEvolutionTest(user, amount) : promotionService.recordTest(user, amount);
-        granter.grant(grant.getId()); // 토스 호출까지 이 요청에서 바로 처리한다
+        granter.grant(grant.getId());
         PromotionGrant after = grantRepository.findById(grant.getId()).orElse(grant);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("kind", evolution ? "evolution" : "training");
         body.put("grantId", after.getId());
-        body.put("status", after.getStatus());     // GRANTED(또는 PENDING)이면 지급 API가 정상 응답한 것
+        body.put("status", after.getStatus());
         body.put("amount", after.getAmount());
         body.put("attempts", after.getAttempts());
         body.put("lastError", after.getLastError());

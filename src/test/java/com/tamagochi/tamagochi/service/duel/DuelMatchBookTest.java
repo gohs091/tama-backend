@@ -24,9 +24,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 판 기록 (duel_match): 저장본 → 한 판 계산 · 기록 → 두 사람 각자 기준으로 가린 모양, 다시 보기(같은 판), 남의 판은 못 봄, 규칙이 바뀐 판, 판 보기 API.
- */
 class DuelMatchBookTest extends DuelPvpTestSupport {
 
     private static final ObjectMapper OM = new ObjectMapper();
@@ -43,7 +40,6 @@ class DuelMatchBookTest extends DuelPvpTestSupport {
         return book.record(DuelMatch.FRIENDLY, a.getId(), ra.input(), b.getId(), rb.input(), seed, null);
     }
 
-    /** foe 쪽 덱에서 이름이 남은 딱지는 모두 턴 기록에 나온 것이고, 작전은 가렸다 */
     private static void foeMasked(DuelMatchView.Match m, int foe) throws Exception {
         String turns = OM.writeValueAsString(m.turns());
         DuelMatchView.Side s = m.sides().get(foe);
@@ -79,22 +75,18 @@ class DuelMatchBookTest extends DuelPvpTestSupport {
         assertThat(vb.foe().petName()).isEqualTo("꼬마");
         assertThat(va.result().turns()).isEqualTo(row.getTurns()).isEqualTo(va.match().turns().size());
         assertThat(va.replayable()).isTrue();
-        // 내 쪽은 그대로, 상대 쪽은 가린다
         assertThat(va.match().sides().get(0).plan()).isEqualTo("save");
         assertThat(va.match().sides().get(0).deck()).extracting(DuelMatchView.DeckCard::card).containsExactlyElementsOf(BAG_ADULT);
         foeMasked(va.match(), 1);
         assertThat(vb.match().sides().get(1).plan()).isEqualTo("counter");
         assertThat(vb.match().sides().get(1).deck()).extracting(DuelMatchView.DeckCard::card).containsExactlyElementsOf(BAG_CHILD);
         foeMasked(vb.match(), 0);
-        // 같은 판 (한 번만 판정했다): 턴 수 · 결과가 같다
         assertThat(OM.writeValueAsString(va.match().result())).isEqualTo(OM.writeValueAsString(vb.match().result()));
 
-        // 다시 보기: 저장본(JSON)으로 다시 계산해도 같은 판
         MatchView again = book.view(row.getId(), a.getId()).orElseThrow();
         assertThat(OM.writeValueAsString(again.match())).isEqualTo(OM.writeValueAsString(va.match()));
         MatchView againB = book.view(row.getId(), b.getId()).orElseThrow();
         assertThat(OM.writeValueAsString(againB.match())).isEqualTo(OM.writeValueAsString(vb.match()));
-        // 남의 판 · 없는 판
         assertThat(book.view(row.getId(), c.getId())).isEmpty();
         assertThat(book.view(row.getId() + 100_000, a.getId())).isEmpty();
     }
@@ -165,7 +157,6 @@ class DuelMatchBookTest extends DuelPvpTestSupport {
         mvc.perform(get("/api/duel/match/" + id + "/" + c.getTossUserId()).header("Authorization", "Bearer " + tokens.issue(c.getTossUserId())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("MATCH_NOT_FOUND"));
-        // 남의 tossUserId 로는 403
         mvc.perform(get("/api/duel/match/" + id + "/" + a.getTossUserId()).header("Authorization", "Bearer " + tokens.issue(c.getTossUserId())))
                 .andExpect(status().isForbidden());
     }

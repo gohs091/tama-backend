@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** 광장에서 한 사람이 다른 사람을 차단한 기록 (보는 사람 id → 차단당한 사람 id) */
 @Entity
 @Table(name = "plaza_block", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "blocked_user_id"}))
 @Getter

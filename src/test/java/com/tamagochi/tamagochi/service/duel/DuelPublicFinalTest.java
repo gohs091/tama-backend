@@ -37,13 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 지난 결승 다시 보기 (GET /api/duel/league/final/latest): 대회에 안 나간 사람도 가장 최근에 끝난 대회의 결승을 본다.
- * 같은 앱(DuelPvpTestSupport)이라 다른 대회 테스트의 대회도 DB 에 있다: 이 테스트의 대회는 그보다 늦은 날(2027년)에 하나씩 뒤로 열어 늘 "가장 최근"이 되게 한다.
- */
 class DuelPublicFinalTest extends DuelPvpTestSupport {
-
-    /** 테스트마다 하루씩 뒤 (실행 차례와 상관없이 나중에 연 대회가 가장 최근) */
     private static final AtomicInteger DAY = new AtomicInteger();
 
     @Autowired DuelLeagueService leagueService;
@@ -76,7 +70,6 @@ class DuelPublicFinalTest extends DuelPvpTestSupport {
         return LocalDate.of(2027, 1, 1).plusDays(DAY.getAndIncrement()).toString();
     }
 
-    /** 이 사람들로 대회를 열어 끝낸다 */
     private DuelLeague play(List<User> people) {
         String day = nextDay();
         clock.setKst(day + "T10:00:00");
@@ -99,7 +92,6 @@ class DuelPublicFinalTest extends DuelPvpTestSupport {
         return entries.findById(id).orElseThrow();
     }
 
-    /** 두 쪽 가방에 그 판에서 켜진 계책만 보이고 작전은 없다 */
     private static void bothMasked(DuelMatchView.Match m) {
         for (int side = 0; side < 2; side++) {
             Set<String> seen = DuelMatchMask.revealed(m, side);
@@ -152,10 +144,8 @@ class DuelPublicFinalTest extends DuelPvpTestSupport {
                 .andExpect(jsonPath("$.match.sides[1].plan").doesNotExist())
                 .andExpect(jsonPath("$.league.leagueId").value(l.getId()))
                 .andExpect(jsonPath("$.league.day").value(l.getLeagueDay().toString()));
-        // 다른 사람 이름으로는 못 부른다 (로그인한 본인만)
         mvc.perform(get("/api/duel/league/final/latest/" + champ.getTossUserId()).header("Authorization", bearer))
                 .andExpect(status().isForbidden());
-        // 기존 판 보기는 그대로: 판에 안 낀 사람은 404
         mvc.perform(get("/api/duel/match/" + row.getId() + "/" + outsider.getTossUserId()).header("Authorization", bearer))
                 .andExpect(status().isNotFound());
     }
@@ -192,7 +182,6 @@ class DuelPublicFinalTest extends DuelPvpTestSupport {
         assertThat(f.player().nickname()).isEqualTo(users.findById(entry(last.getWinnerEntryId()).getUserId()).orElseThrow().getNickname());
         bothMasked(f.match());
 
-        // 다음 날 혼자만 신청 → 열리지 않음 (CANCELLED). 다시 보기는 앞의 끝난 대회 그대로
         String day = nextDay();
         User alone = adult("pf5_alone", "혼자");
         clock.setKst(day + "T10:00:00");

@@ -13,7 +13,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 기본 무기 카탈로그: 나무 붓·깃 펜촉 정가, 맨손 피해, 잉크 가격·전투력 필드는 로딩 실패 */
 class GearCatalogTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -53,7 +52,6 @@ class GearCatalogTest {
         assertThat(GearCatalog.attacks("feather-nib")).isEqualTo(new GearCatalog.Attacks(25, 11));
         assertThat(GearCatalog.attacks("no-such")).isEqualTo(new GearCatalog.Attacks(25, 11));
 
-        // 데이터에도 전투력 키는 없다
         try (InputStream in = GearCatalog.class.getResourceAsStream(GearCatalog.RESOURCE)) {
             String raw = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             String lower = raw.toLowerCase();
