@@ -52,6 +52,12 @@ class InvasionRulesTest {
             ObjectNode badOdds = root.deepCopy();
             badOdds.putObject("tierOdds").put("BASIC", 0.5);
             assertThatThrownBy(() -> new InvasionRules(badOdds, CATALOG)).isInstanceOf(IllegalStateException.class).hasMessageContaining("tierOdds");
+            ObjectNode badCorner = root.deepCopy();
+            badCorner.putObject("corner").put("stealRate", 1.5).put("itemPrice", 300).put("itemMax", 3);
+            assertThatThrownBy(() -> new InvasionRules(badCorner, CATALOG)).isInstanceOf(IllegalStateException.class).hasMessageContaining("corner");
+            ObjectNode noCorner = root.deepCopy();
+            noCorner.remove("corner");
+            assertThatThrownBy(() -> new InvasionRules(noCorner, CATALOG)).isInstanceOf(IllegalStateException.class).hasMessageContaining("corner");
         }
     }
 

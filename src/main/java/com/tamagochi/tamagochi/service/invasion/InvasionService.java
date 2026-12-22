@@ -50,6 +50,7 @@ public class InvasionService {
 
     static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     static final int MAX_RUN = 6000;
+    static final int MAX_REQUEST_ID = 64;
     private static final BattleSkill PLAIN_SKILL = new BattleSkill("slash", "한 방", List.of("#ff9f1c", "#3a2a20", "#fff3d6"), "spark");
 
     private final InvasionStateRepository states;
@@ -99,6 +100,8 @@ public class InvasionService {
         T run(InvasionState state, Tamagotchi pet, LocalDateTime now);
     }
 
+    private record Settled(ResultView result, Integer stolen) {}
+
     public Home home(User user) {
         return locked(user, (s, pet, now) -> view(s, pet, now, 0));
     }
@@ -116,10 +119,15 @@ public class InvasionService {
     }
 
     public Fight fight(User user, boolean bonus, boolean manual, boolean early) {
+        return fight(user, bonus, manual, early, false);
+    }
+
+    public Fight fight(User user, boolean bonus, boolean manual, boolean early, boolean corner) {
         return locked(user, (s, pet, now) -> {
             if (!InvasionState.WAIT.equals(s.getPhase())) throw new CodedException("INVASION_NOT_DUE", "지금은 맞설 침공이 없어요.");
             if (s.isFighting()) {
                 if (manual) s.manualFight();
+                if (corner) s.cornerFight();
                 return fightView(s, pet, read(s.getFightJson()));
             }
             boolean called = early && manual && !bonus;
@@ -129,6 +137,7 @@ public class InvasionService {
                     pet.digested(), pet.sick(now).ill());
             s.openFight(write(f), bonus ? InvasionState.BONUS : InvasionState.DAILY, now);
             if (manual) s.manualFight();
+            if (corner) s.cornerFight();
             if (called && now.isBefore(s.getNextAt())) log.info("침공 먼저 맞서기 - user={}, 원래 시각 {}", s.getUserId(), s.getNextAt());
             log.info("침공 맞서기 - user={}, {} {} · 내 {}{} 대 악당 {} · 카드 {}장", s.getUserId(), f.deptId(), rules.rank(s.getWins()), f.myBase(), f.sick() ? "(아픔, 원래 " + f.fullBase() + ")" : "", f.foeBase(), f.cards().size());
             return fightView(s, pet, f);
@@ -151,10 +160,31 @@ public class InvasionService {
     }
 
     public Home night(User user, boolean won, String run) {
+        return night(user, won, run, false);
+    }
+
+    public Home night(User user, boolean won, String run, boolean corner) {
         String json = cleanRun(run);
         return locked(user, (s, pet, now) -> {
-            ResultView result = s.isFighting() ? settleManual(s, pet, won, json, now) : null;
-            return view(s, pet, now, result == null ? 0 : result.ink(), result);
+            if (!s.isFighting()) return view(s, pet, now, 0);
+            if (corner) s.cornerFight();
+            Settled settled = settleManual(s, pet, won, json, now);
+            return view(s, pet, now, settled.result().ink(), settled.result(), settled.stolen());
+        });
+    }
+
+    public Home buyCornerItem(User user, String requestId) {
+        if (requestId == null || requestId.isBlank() || requestId.length() > MAX_REQUEST_ID) throw new CodedException("BAD_REQUEST_ID", "요청 번호가 없거나 너무 길어요.");
+        String payKey = "invasion-corner-item-" + user.getId() + "-" + requestId;
+        return locked(user, (s, pet, now) -> {
+            if (points.isRecorded(payKey)) return view(s, pet, now, 0);
+            if (!s.isCornered()) throw new CodedException("INVASION_NOT_CORNERED", "몰렸을 때만 살 수 있어요.");
+            if (s.cornerItemsBought() >= rules.cornerItemMax()) throw new CodedException("INVASION_CORNER_ITEM_MAX", "이번에는 더 살 수 없어요.");
+            if (points.getWallet(user).getBalance() < rules.cornerItemPrice()) throw new CodedException("NOT_ENOUGH_INK", "잉크가 모자라요.");
+            points.useOnce(user, rules.cornerItemPrice(), payKey);
+            s.boughtCornerItem(now);
+            log.info("침공 몰림 아이템 - user={}, {}/{} · 잉크 {}", s.getUserId(), s.cornerItemsBought(), rules.cornerItemMax(), rules.cornerItemPrice());
+            return view(s, pet, now, 0);
         });
     }
 
@@ -374,7 +404,7 @@ public class InvasionService {
         if (s.isFighting() && s.getFightStartedAt().plusSeconds(manual ? rules.manualGraceSeconds() : rules.fightGraceSeconds()).isBefore(now)) {
             log.info("침공 판을 끝내지 않고 나갔다 - user={}: {}", s.getUserId(), manual ? "기술 싸움을 두고 나갔다, 진 것으로 결판" : "한 번도 안 두드린 것으로 결판");
             boolean bonus = s.isBonusFight();
-            ResultView r = manual ? settleManual(s, pet, false, null, now) : settle(s, pet, 0, null, null, now);
+            ResultView r = manual ? settleManual(s, pet, false, null, now).result() : settle(s, pet, 0, null, null, now);
             s.note(InvasionState.leftNotice(bonus, r.won()), now);
         }
         LocalDate today = now.toLocalDate();
@@ -429,7 +459,7 @@ public class InvasionService {
         return new ResultView("daily", r.won(), 0, r.won());
     }
 
-    private ResultView settleManual(InvasionState s, Tamagotchi pet, boolean won, String run, LocalDateTime now) {
+    private Settled settleManual(InvasionState s, Tamagotchi pet, boolean won, String run, LocalDateTime now) {
         Map<String, Integer> levels = s.passiveLevels();
         int stage = stageOf(pet);
         if (s.isBonusFight()) {
@@ -439,7 +469,7 @@ public class InvasionService {
             if (run != null) s.saveSkillRun(run, now);
             if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, payKey);
             log.info("덤 침공 결과(기술 싸움) - user={}, {}", s.getUserId(), won ? "이김 · 잉크 " + ink : "짐");
-            return new ResultView("bonus", won, ink, false);
+            return new Settled(new ResultView("bonus", won, ink, false), null);
         }
         int ink = won ? recordInk(s) : 0;
         String payKey = "invasion-win-" + s.getUserId() + "-" + s.getPetPublicId() + "-" + s.getFights();
@@ -447,7 +477,14 @@ public class InvasionService {
             s.fallen(rules.stars(s.getWins(), stage, levels), now);
             if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, payKey);
             log.info("침공 결과(기술 싸움) - user={}, 사장을 이겼다 · 스타팅이 쓰러짐 · 잉크 {}", s.getUserId(), ink);
-            return new ResultView("boss", true, ink, false);
+            return new Settled(new ResultView("boss", true, ink, false), null);
+        }
+        if (!won && s.isCornerFight() && !s.isCornered()) {
+            int stolen = steal(s, pet);
+            s.cornered(nextAfter(now), now);
+            if (run != null) s.saveSkillRun(run, now);
+            log.info("침공 결과(기술 싸움) - user={}, {} {} · 몰림 · 빼앗긴 잉크 {}", s.getUserId(), rules.rank(s.getWins()), stage, stolen);
+            return new Settled(new ResultView("daily", false, 0, false), stolen);
         }
         if (won) {
             s.defended(List.of(), stage, false, now);
@@ -457,7 +494,14 @@ public class InvasionService {
             s.captured(rules.stars(s.getWins(), stage, levels), now);
         }
         log.info("침공 결과(기술 싸움) - user={}, {} {} · {}", s.getUserId(), rules.rank(s.getWins()), stage, won ? "지켜 냄 · 잉크 " + ink : "잡혀감");
-        return new ResultView("daily", won, ink, won);
+        return new Settled(new ResultView("daily", won, ink, won), null);
+    }
+
+    private int steal(InvasionState s, Tamagotchi pet) {
+        if (pet.getUser() == null) return 0;
+        int stolen = rules.cornerSteal(points.getWallet(pet.getUser()).getBalance());
+        if (stolen > 0) points.useOnce(pet.getUser(), stolen, "invasion-steal-" + s.getUserId() + "-" + s.getPetPublicId() + "-" + s.getFights());
+        return stolen;
     }
 
     private int recordInk(InvasionState s) {
@@ -514,6 +558,10 @@ public class InvasionService {
     }
 
     private Home view(InvasionState s, Tamagotchi pet, LocalDateTime now, int granted, ResultView result) {
+        return view(s, pet, now, granted, result, null);
+    }
+
+    private Home view(InvasionState s, Tamagotchi pet, LocalDateTime now, int granted, ResultView result, Integer stolen) {
         Map<String, Integer> levels = s.passiveLevels();
         InvasionRules.Dept dept = rules.dept(s.getUserId(), s.getRuns(), s.getWins());
         LocalDateTime next = s.getNextAt() != null ? s.getNextAt() : nextAfter(now);
@@ -527,7 +575,8 @@ public class InvasionService {
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
                 s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0,
-                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun(), recordInk(s));
+                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun(), recordInk(s),
+                s.isCornered(), s.cornerItemsBought(), rules.cornerItemMax(), rules.cornerItemPrice(), stolen);
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {
