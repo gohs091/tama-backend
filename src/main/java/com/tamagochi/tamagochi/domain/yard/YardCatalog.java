@@ -13,6 +13,7 @@ public final class YardCatalog {
     public static final int HARVEST = 3;
     public static final int BOOST_PER_DAY = 3;
     public static final int BACKGROUND_PRICE = 300;
+    public static final int INK_PER_FRUIT = 10;
 
     public static final List<String> SLOTS = List.of("s0", "s1", "s2", "s3");
 
@@ -68,6 +69,10 @@ public final class YardCatalog {
         RoomItem item = ROOM_ITEMS.get(propId);
         if (item == null) throw new IllegalArgumentException("없는 소품이에요.");
         return item.price();
+    }
+
+    public static int inkOf(int fruit) {
+        return fruit * INK_PER_FRUIT;
     }
 
     public static void requireSlot(String slot) {

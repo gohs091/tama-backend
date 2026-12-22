@@ -201,9 +201,9 @@ class StarterQuestServiceTest {
         assertThat(quest(quests.get(user), StarterQuest.FARM).done()).isTrue();
 
         yardService.devAddFruit(user, 50);
-        yardService.buyProp(user, "bush", "s0", null, null);
+        yardService.buyProp(user, "bush", "s0", null, null, false);
         assertThat(quest(quests.get(user), StarterQuest.ROOM).done()).isFalse();
-        yardService.buyProp(user, "plant", "r-s0", 500, 800);
+        yardService.buyProp(user, "plant", "r-s0", 500, 800, false);
         assertThat(quest(quests.get(user), StarterQuest.ROOM).done()).isTrue();
 
         meetBattleRecorder.record(user.getId(), friend.getId(), 1, null, 30, 10);

@@ -105,21 +105,33 @@ public class Yard {
         if (n > 0) fruit += n;
     }
 
+    public int takeAllFruit() {
+        int all = fruit;
+        fruit = 0;
+        return all;
+    }
+
     public void spendFruit(int n) {
         if (fruit < n) throw new IllegalStateException("열매가 모자라요.");
         fruit -= n;
     }
 
     public void buyProp(String propId) {
-        int price = YardCatalog.propPrice(propId);
-        if (fruit < price) throw new IllegalStateException("열매가 모자라요.");
-        fruit -= price;
+        spendFruit(YardCatalog.propPrice(propId));
+        addProp(propId);
+    }
+
+    public void addProp(String propId) {
         props.merge(propId, 1, Integer::sum);
+    }
+
+    public int owned(String propId) {
+        return props.getOrDefault(propId, 0);
     }
 
     public int stored(String propId) {
         long placed = slots.values().stream().filter(propId::equals).count();
-        return props.getOrDefault(propId, 0) - (int) placed;
+        return owned(propId) - (int) placed;
     }
 
     public void place(String slot, String propId) {

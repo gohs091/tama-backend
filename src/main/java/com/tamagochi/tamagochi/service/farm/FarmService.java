@@ -6,6 +6,7 @@ import com.tamagochi.tamagochi.domain.farm.FarmCatalog.Crop;
 import com.tamagochi.tamagochi.domain.farm.FarmCatalog.Quest;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.domain.yard.Yard;
+import com.tamagochi.tamagochi.domain.yard.YardCatalog;
 import com.tamagochi.tamagochi.repository.farm.FarmRepository;
 import com.tamagochi.tamagochi.repository.user.UserRepository;
 import com.tamagochi.tamagochi.repository.yard.YardRepository;
@@ -42,6 +43,8 @@ public class FarmService {
                        boolean bonusReady, boolean bonusClaimed, int adsLeft, long adWaterMinutes, int unlockPrice,
                        int fruit, int balance, Result result) {}
 
+    public record Closed(int fruit, int ink, int refunded) {}
+
     @Transactional
     public View get(User user) {
         Farm farm = farm(user);
@@ -54,7 +57,7 @@ public class FarmService {
         Crop crop = FarmCatalog.crop(cropId);
         Farm farm = farm(user);
         if (!farm.isOpen(plot)) throw new IllegalStateException("아직 열지 않은 밭이에요.");
-        payInk(user, crop.seedCost(), seedKey(user, plot, farm.nextSeq(plot)));
+        pointService.payInk(user, crop.seedCost(), seedKey(user, plot, farm.nextSeq(plot)));
         farm.plant(plot, cropId, clock.instant());
         starterQuestService.markDone(user, com.tamagochi.tamagochi.domain.quest.StarterQuest.FARM);
         return view(user, farm, new Result(0, crop.seedCost(), 0));
@@ -89,6 +92,19 @@ public class FarmService {
         }
         yard(user).addFruit(fruit);
         return view(user, farm, new Result(fruit, ink, missed));
+    }
+
+    @Transactional
+    public Closed close(User user) {
+        Farm farm = farm(user);
+        Yard yard = yard(user);
+        String key = "farm-close-" + user.getId() + "-" + farm.getVersion() + "-" + yard.getVersion();
+        Farm.Cleared cleared = farm.clearAll(clock.instant());
+        int fruit = yard.takeAllFruit() + cleared.fruit();
+        int ink = YardCatalog.inkOf(fruit);
+        int total = ink + cleared.seedInk();
+        if (total > 0) pointService.earnPoint(user, total, key);
+        return new Closed(fruit, ink, cleared.seedInk());
     }
 
     @Transactional
@@ -134,11 +150,6 @@ public class FarmService {
     public void progress(Long userId, Quest q, int n) {
         if (userId == null) return;
         userRepository.findById(userId).ifPresent(u -> progress(u, q, n));
-    }
-
-    private void payInk(User user, int amount, String key) {
-        if (pointService.getWallet(user).getBalance() < amount) throw new IllegalStateException("잉크가 모자라요.");
-        pointService.usePoint(user, amount, key);
     }
 
     private static String seedKey(User user, int plot, int seq) {
