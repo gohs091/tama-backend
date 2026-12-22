@@ -92,7 +92,7 @@ public final class InvasionRules {
 
     private final StickerCatalog catalog;
     private final LocalTime dailyAt;
-    private final int soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds;
+    private final int soonSeconds, postponeSeconds, quietFrom, quietTo, fightGraceSeconds, manualGraceSeconds;
     private final double foeAccel, bonusChance, bonusChancePerLate, bonusCardChance;
     private final int bonusFromHour, bonusToHour, bonusInk;
     private final List<StickerTier> bonusTiers;
@@ -140,6 +140,7 @@ public final class InvasionRules {
         quietTo = root.path("quiet").path("to").asInt(-1);
         if (quietFrom < 0 || quietFrom > 23 || quietTo < 0 || quietTo > 23 || quietFrom <= quietTo) throw bad("quiet 는 밤(from) → 다음 날 아침(to) 이어야 해요");
         fightGraceSeconds = positive(root, "fightGraceSeconds");
+        manualGraceSeconds = positive(root, "manualGraceSeconds");
         windowMs = positive(root, "windowMs");
         tapsBase = positive(root.path("taps"), "base");
         tapsPerWeight = root.path("taps").path("perWeight").asDouble(-1);
@@ -292,6 +293,9 @@ public final class InvasionRules {
     public int soonSeconds() { return soonSeconds; }
     public int postponeSeconds() { return postponeSeconds; }
     public int fightGraceSeconds() { return fightGraceSeconds; }
+
+    /** 기술 싸움(차례마다 고르는 판)을 끝내지 않고 둘 수 있는 시간 */
+    public int manualGraceSeconds() { return manualGraceSeconds; }
     public int maxCards() { return maxCards; }
     public List<Dept> depts() { return depts; }
     public List<Quest> quests() { return quests; }

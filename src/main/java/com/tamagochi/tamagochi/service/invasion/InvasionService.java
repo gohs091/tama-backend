@@ -45,6 +45,9 @@ import java.util.Map;
 /**
  * 침공 (2026-12-03 주인: "광장이 아니라 홈에서 끝나는 앱"). 스타팅 끄적이를 키우는 사람에게 카트리지 주식회사가 정해진 때에 쳐들어온다.
  * <pre>
+ *   2026-12-22 주인: 침공의 싸움을 기술을 고르는 싸움으로 전면 교체했다. 새 앱은 맞서기(fight, manual) → 앱에서 차례마다 기술을 골라 싸움 → 끝(night: 이겼나 · 싸움 뒤의 판)
+ *     → 지켜 냈다(PICK): 앱이 내놓은 보상 셋 중 하나를 골라 알린다(reward: 보상이 든 판) → 다시 기다린다. 판(체력 · SP · 기술 · 부적)은 skill_run 에 둔다.
+ *     시각 · 미루기 · 잡혀감 · 되사 오기 · 사장 뒤의 알은 그대로다. 아래의 연타 응원 길(finish · pick)은 예전 앱을 위해 남겨 둔다.
  *   기다린다(WAIT) → 매일 저녁 8시에 침공 → 맞서기(fight) → 연타 응원 → 끝내기(finish: 두드린 수)
  *     → 지켜 냈다(PICK): 응원카드 한 장을 골라(pick) 다시 기다린다. 악당의 직급이 오른다
  *     → 잡혀갔다(CAPTURED): 별을 받아 패시브를 찍고(learn), 다시 시작(restart: 끄적이가 새 알이 된다)
@@ -69,6 +72,8 @@ public class InvasionService {
     static final String BOSS_ART = "boss";
 
     static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    /** 기술 싸움의 판(JSON 글)이 가질 수 있는 길이 */
+    static final int MAX_RUN = 6000;
     private static final BattleSkill PLAIN_SKILL = new BattleSkill("slash", "한 방", List.of("#ff9f1c", "#3a2a20", "#fff3d6"), "spark");
 
     private final InvasionStateRepository states;
@@ -134,14 +139,23 @@ public class InvasionService {
      * bonus: 덤 침공에 맞선다 (와 있을 때만. 악당의 세기는 그날의 침공과 같다)
      */
     public Fight fight(User user, boolean bonus) {
+        return fight(user, bonus, false);
+    }
+
+    /** manual: 기술 싸움으로 맞선다 (앱이 차례마다 고르고 night 로 끝을 알린다. 끝내지 않은 판을 더 오래 기다려 준다) */
+    public Fight fight(User user, boolean bonus, boolean manual) {
         return locked(user, (s, pet, now) -> {
             if (!InvasionState.WAIT.equals(s.getPhase())) throw new CodedException("INVASION_NOT_DUE", "지금은 맞설 침공이 없어요.");
-            if (s.isFighting()) return fightView(s, pet, read(s.getFightJson()));
+            if (s.isFighting()) {
+                if (manual) s.manualFight();
+                return fightView(s, pet, read(s.getFightJson()));
+            }
             if (bonus ? !bonusDue(s, now) : now.isBefore(s.getNextAt())) throw new CodedException("INVASION_NOT_DUE", "아직 침공이 오지 않았어요.");
             InvasionRules.Dept dept = bonus ? rules.bonusDept(s.getUserId(), now.toLocalDate()) : rules.dept(s.getUserId(), s.getRuns(), s.getWins());
             InvasionRules.Fight f = rules.fight(dept, stageOf(pet), s.getWins(), s.cardList(), s.passiveLevels(),
                     pet.digested(), pet.sick(now).ill());
             s.openFight(write(f), bonus ? InvasionState.BONUS : InvasionState.DAILY, now);
+            if (manual) s.manualFight();
             log.info("침공 맞서기 - user={}, {} {} · 내 {}{} 대 악당 {} · 카드 {}장", s.getUserId(), f.deptId(), rules.rank(s.getWins()), f.myBase(), f.sick() ? "(아픔, 원래 " + f.fullBase() + ")" : "", f.foeBase(), f.cards().size());
             return fightView(s, pet, f);
         });
@@ -162,6 +176,40 @@ public class InvasionService {
         return locked(user, (s, pet, now) -> {
             ResultView result = s.isFighting() ? settle(s, pet, taps, burstAt, tapsByAct, now) : null;
             return view(s, pet, now, result == null ? 0 : result.ink(), result);
+        });
+    }
+
+    /**
+     * 기술 싸움이 끝났다: 이겼나와 싸움 뒤의 판(줄어든 체력 · SP)을 받는다. 판은 앱이 굴린다 (혼자 하는 싸움이라 결과를 믿는다).
+     * 그날의 침공: 이기면 보상을 고를 차례(PICK), 지면 잡혀간다. 사장을 처음 이긴 스타팅은 쓰러진다. 덤 침공: 이기면 잉크, 져도 잡혀가지 않는다.
+     * 열린 판이 없으면 지금 상태만 돌려준다 (같은 요청이 두 번 와도 한 번만 결판난다)
+     */
+    public Home night(User user, boolean won, String run) {
+        String json = cleanRun(run);
+        return locked(user, (s, pet, now) -> {
+            ResultView result = s.isFighting() ? settleManual(s, pet, won, json, now) : null;
+            return view(s, pet, now, result == null ? 0 : result.ink(), result);
+        });
+    }
+
+    /** 기술 싸움에서 지켜 낸 뒤 보상을 골랐다: 보상이 든 판을 적고 다시 기다린다. 고를 차례가 아니면 지금 상태만 돌려준다 */
+    public Home reward(User user, String run) {
+        String json = cleanRun(run);
+        return locked(user, (s, pet, now) -> {
+            if (InvasionState.PICK.equals(s.getPhase())) {
+                if (json != null) s.saveSkillRun(json, now);
+                s.rewarded(nextAfter(now), now);
+            }
+            return view(s, pet, now, 0);
+        });
+    }
+
+    /** 기술 싸움의 판을 적어 둔다 (홈에서 돌봐 돌아온 체력 · SP, 고른 갈래). 맞서는 중 · 잡혀간 뒤에는 적지 않는다 */
+    public Home saveRun(User user, String run) {
+        String json = cleanRun(run);
+        return locked(user, (s, pet, now) -> {
+            if (json != null && !s.isFighting() && InvasionState.WAIT.equals(s.getPhase())) s.saveSkillRun(json, now);
+            return view(s, pet, now, 0);
         });
     }
 
@@ -399,10 +447,11 @@ public class InvasionService {
             if (had) s.note(InvasionState.NOTICE_NEW_PET, now);
         }
         if (s.getNextAt() == null) s.schedule(nextAfter(now), now);
-        if (s.isFighting() && s.getFightStartedAt().plusSeconds(rules.fightGraceSeconds()).isBefore(now)) {
-            log.info("침공 판을 끝내지 않고 나갔다 - user={}: 한 번도 안 두드린 것으로 결판", s.getUserId());
+        boolean manual = s.isManualFight();
+        if (s.isFighting() && s.getFightStartedAt().plusSeconds(manual ? rules.manualGraceSeconds() : rules.fightGraceSeconds()).isBefore(now)) {
+            log.info("침공 판을 끝내지 않고 나갔다 - user={}: {}", s.getUserId(), manual ? "기술 싸움을 두고 나갔다, 진 것으로 결판" : "한 번도 안 두드린 것으로 결판");
             boolean bonus = s.isBonusFight();
-            ResultView r = settle(s, pet, 0, null, null, now);
+            ResultView r = manual ? settleManual(s, pet, false, null, now) : settle(s, pet, 0, null, null, now);
             s.note(InvasionState.leftNotice(bonus, r.won()), now);   // 결과 화면을 못 봤으니 다음에 들어왔을 때 알린다
         }
         // 덤 침공은 날마다 한 번 굴린다 (어제 것은 사라진다). 맞서는 중인 판은 건드리지 않는다
@@ -465,6 +514,47 @@ public class InvasionService {
         return new ResultView("daily", r.won(), 0, r.won());
     }
 
+    /** 열린 기술 싸움을 끝낸다: 결과는 앱이 알린 대로다. run 은 싸움 뒤의 판 (없으면 그대로 둔다) */
+    private ResultView settleManual(InvasionState s, Tamagotchi pet, boolean won, String run, LocalDateTime now) {
+        Map<String, Integer> levels = s.passiveLevels();
+        int stage = stageOf(pet);
+        if (s.isBonusFight()) {
+            int ink = won ? rules.bonusInk() : 0;
+            LocalDate day = s.getBonusDay();
+            s.bonusDone(List.of(), now);
+            if (run != null) s.saveSkillRun(run, now);
+            if (ink > 0 && pet.getUser() != null) points.earnPoint(pet.getUser(), ink, "invasion-bonus-" + s.getUserId() + "-" + day);
+            log.info("덤 침공 결과(기술 싸움) - user={}, {}", s.getUserId(), won ? "이김 · 잉크 " + ink : "짐");
+            return new ResultView("bonus", won, ink, false);
+        }
+        if (won && rules.isBoss(s.getWins()) && pet.isStarter() && !s.isBossBeaten()) {
+            s.fallen(rules.stars(s.getWins(), stage, levels), now);
+            log.info("침공 결과(기술 싸움) - user={}, 사장을 이겼다 · 스타팅이 쓰러짐", s.getUserId());
+            return new ResultView("boss", true, 0, false);
+        }
+        if (won) {
+            s.defended(List.of(), stage, false, now);
+            if (run != null) s.saveSkillRun(run, now);
+        } else {
+            s.captured(rules.stars(s.getWins(), stage, levels), now);
+        }
+        log.info("침공 결과(기술 싸움) - user={}, {} {} · {}", s.getUserId(), rules.rank(s.getWins()), stage, won ? "지켜 냄" : "잡혀감");
+        return new ResultView("daily", won, 0, won);
+    }
+
+    /** 앱이 보낸 판: JSON 객체여야 하고 너무 크면 안 된다. 비어 있으면 null (적지 않는다) */
+    static String cleanRun(String run) {
+        if (run == null || run.isBlank()) return null;
+        if (run.length() > MAX_RUN) throw new IllegalArgumentException("판이 너무 커요.");
+        try {
+            com.fasterxml.jackson.databind.JsonNode node = JSON.readTree(run);
+            if (node == null || !node.isObject()) throw new IllegalArgumentException("판을 읽지 못했어요.");
+            return JSON.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("판을 읽지 못했어요.");
+        }
+    }
+
     private static int stageOf(Tamagotchi pet) {
         return switch (pet.getEvolutionStage()) {
             case ADULT -> 2;
@@ -520,7 +610,7 @@ public class InvasionService {
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
                 s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0,
-                Math.max(0, rules.bossAt() - s.getWins()));
+                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun());
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {

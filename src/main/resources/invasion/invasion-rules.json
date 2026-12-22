@@ -7,6 +7,8 @@
   "postponeSeconds": 3600,
   "quiet": {"from": 23, "to": 8},
   "fightGraceSeconds": 120,
+  "_manual": "기술 싸움(2026-12-22: 차례마다 기술을 고르는 판. 앱이 굴리고 이겼나만 알린다)을 끝내지 않고 둘 수 있는 시간. 이만큼 지나도록 끝내지 않으면 진 것으로 결판난다 (전화가 와서 잠깐 나갔다 와도 이어지게 넉넉히)",
+  "manualGraceSeconds": 1800,
 
   "_cheer": "windowMs: 응원 시간. taps: 내 카드를 다 터뜨리는 데 드는 연타 수 = base + perWeight × 가진 카드의 무게 합(반올림. 처음 두 장은 18번, 여덟 장이면 37번쯤). maxTapsPerSec: 사람이 낼 수 있는 가장 빠른 연타(이보다 많이 온 것은 깎는다)",
   "windowMs": 6000,

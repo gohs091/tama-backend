@@ -31,7 +31,7 @@ public class InvasionController {
     /** 침공이 와서 맞서기를 눌렀다 (bonus: true 면 덤 침공에). 아직 시각이 안 됐으면 400 INVASION_NOT_DUE */
     @PostMapping("/fight")
     public ResponseEntity<?> fight(@RequestBody InvasionRequest r) {
-        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus())));
+        return ResponseEntity.ok(invasionService.fight(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getBonus()), Boolean.TRUE.equals(r.getManual())));
     }
 
     /** 응원 시간이 끝났다: 두드린 수(taps)와 카드가 터진 때(burstAt, ms)를 알린다. 세 합으로 나눈 판을 본 앱은 합마다 두드린 수(tapsByAct)를 알린다 */
@@ -41,6 +41,24 @@ public class InvasionController {
     }
 
     /** 광고를 본 뒤에 부른다 */
+    /** 기술 싸움이 끝났다: 이겼나 · 싸움 뒤의 판 */
+    @PostMapping("/night")
+    public ResponseEntity<?> night(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.night(userIdentity.resolve(r.getTossUserId()), Boolean.TRUE.equals(r.getWon()), r.getRun()));
+    }
+
+    /** 기술 싸움에서 지켜 낸 뒤 보상을 골랐다: 보상이 든 판 */
+    @PostMapping("/reward")
+    public ResponseEntity<?> reward(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.reward(userIdentity.resolve(r.getTossUserId()), r.getRun()));
+    }
+
+    /** 기술 싸움의 판을 적어 둔다 (돌봐서 돌아온 체력 · SP, 고른 갈래) */
+    @PostMapping("/run")
+    public ResponseEntity<?> saveRun(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.saveRun(userIdentity.resolve(r.getTossUserId()), r.getRun()));
+    }
+
     @PostMapping("/postpone")
     public ResponseEntity<?> postpone(@RequestBody InvasionRequest r) {
         return ResponseEntity.ok(invasionService.postpone(userIdentity.resolve(r.getTossUserId())));
