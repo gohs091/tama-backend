@@ -441,7 +441,7 @@ public class InvasionService {
             log.info("덤 침공 결과(기술 싸움) - user={}, {}", s.getUserId(), won ? "이김 · 잉크 " + ink : "짐");
             return new ResultView("bonus", won, ink, false);
         }
-        int ink = won ? rules.winInk(s.getWins()) : 0;
+        int ink = won ? recordInk(s) : 0;
         String payKey = "invasion-win-" + s.getUserId() + "-" + s.getPetPublicId() + "-" + s.getFights();
         if (won && rules.isBoss(s.getWins()) && pet.isStarter() && !s.isBossBeaten()) {
             s.fallen(rules.stars(s.getWins(), stage, levels), now);
@@ -458,6 +458,10 @@ public class InvasionService {
         }
         log.info("침공 결과(기술 싸움) - user={}, {} {} · {}", s.getUserId(), rules.rank(s.getWins()), stage, won ? "지켜 냄 · 잉크 " + ink : "잡혀감");
         return new ResultView("daily", won, ink, won);
+    }
+
+    private int recordInk(InvasionState s) {
+        return s.getWins() + 1 > s.getBestStreak() ? rules.winInk(s.getWins()) : 0;
     }
 
     static String cleanRun(String run) {
@@ -523,7 +527,7 @@ public class InvasionService {
                 quests, s.isFighting(), granted, rules.passiveRule(), powerView(pet, levels, now),
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
                 s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0,
-                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun(), rules.winInk(s.getWins()));
+                Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun(), recordInk(s));
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {

@@ -859,7 +859,17 @@ class InvasionServiceTest {
         assertThat(lost.result().ink()).isZero();
         assertThat(lost.gained()).isGreaterThan(0);
         assertThat(service.saveRun(u, RUN).phase()).isEqualTo("captured");
-        assertThat(service.restart(u, "rabbit").skillRun()).isNull();
+        Home again = service.restart(u, "rabbit");
+        assertThat(again.skillRun()).isNull();
+        pets.findActiveByUserId(u.getId()).ifPresent(p -> { tamagotchiService.forceEvolve(u); });
+        assertThat(service.home(u).winInk()).isZero();
+        int kept = wallets.findByUserId(u.getId()).orElseThrow().getBalance();
+        Home rewon = skillBout(u, true, RUN);
+        assertThat(rewon.result().ink()).isZero();
+        assertThat(wallets.findByUserId(u.getId()).orElseThrow().getBalance()).isEqualTo(kept);
+        service.reward(u, RUN);
+        assertThat(service.home(u).winInk()).isEqualTo(rules.winInk(1));
+        assertThat(skillBout(u, true, RUN).result().ink()).isEqualTo(rules.winInk(1));
     }
 
     @Test
