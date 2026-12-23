@@ -1,5 +1,6 @@
 package com.tamagochi.tamagochi.service.economy;
 
+import com.tamagochi.tamagochi.domain.economy.RoundChallengeRules;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
 import com.tamagochi.tamagochi.repository.economy.RoundChallengeRunRepository;
@@ -44,6 +45,7 @@ class RoundChallengeServiceTest {
     @MockitoBean StringRedisTemplate redisTemplate;
 
     @Autowired RoundChallengeService service;
+    @Autowired RoundChallengeRules rules;
     @Autowired RoundChallengeRunRepository runs;
     @Autowired PointWalletRepository wallets;
     @Autowired PointTransactionRepository transactions;
@@ -66,9 +68,13 @@ class RoundChallengeServiceTest {
         return wallets.findByUserId(user.getId()).orElseThrow().getBalance();
     }
 
+    private long minSeconds(int rounds) {
+        return rules.minElapsed(rounds).toSeconds();
+    }
+
     private Finished play(int rounds) {
         String runId = service.start(user).runId();
-        clock.plusSeconds(rounds * 12L);
+        clock.plusSeconds(minSeconds(rounds));
         return service.finish(user, runId, rounds);
     }
 
@@ -84,7 +90,7 @@ class RoundChallengeServiceTest {
         Started next = service.start(user);
         assertThat(next.todayInk()).isEqualTo(401);
         assertThat(next.dailyCap()).isEqualTo(1000);
-        clock.plusSeconds(300);
+        clock.plusSeconds(minSeconds(25));
         assertThat(service.finish(user, next.runId(), 25)).isEqualTo(new Finished(525, 525, 926, 1000, base + 926));
         assertThat(ink()).isEqualTo(base + 926);
         assertThat(transactions.findByIdempotencyKey("round-challenge-" + next.runId()).orElseThrow().getAmount()).isEqualTo(525);
@@ -107,7 +113,7 @@ class RoundChallengeServiceTest {
     @Test
     void 끝난_판을_다시_보내면_같은_응답을_주고_잉크는_한_번만_준다() {
         String runId = service.start(user).runId();
-        clock.plusSeconds(300);
+        clock.plusSeconds(minSeconds(25));
         Finished first = service.finish(user, runId, 25);
         assertThat(service.finish(user, runId, 25)).isEqualTo(first);
         assertThat(service.finish(user, runId, 3)).isEqualTo(first);
@@ -120,7 +126,7 @@ class RoundChallengeServiceTest {
     void 남의_판과_없는_판은_찾을_수_없다() {
         User other = userService.createUser("toss_round_other_" + System.nanoTime(), "남");
         String theirs = service.start(other).runId();
-        clock.plusSeconds(300);
+        clock.plusSeconds(minSeconds(25));
         refused("RUN_NOT_FOUND", () -> service.finish(user, theirs, 25));
         refused("RUN_NOT_FOUND", () -> service.finish(user, "nope", 25));
         refused("RUN_NOT_FOUND", () -> service.finish(user, null, 25));
@@ -142,7 +148,7 @@ class RoundChallengeServiceTest {
     @Test
     void 너무_빠르면_거절하고_시간이_차면_받는다() {
         String runId = service.start(user).runId();
-        clock.plusSeconds(299);
+        clock.plusSeconds(minSeconds(25) - 1);
         refused("TOO_FAST", () -> service.finish(user, runId, 25));
         assertThat(ink()).isEqualTo(base);
         clock.plusSeconds(1);
@@ -164,7 +170,7 @@ class RoundChallengeServiceTest {
     void 여러_판을_한꺼번에_끝내도_상한을_넘지_않는다() throws Exception {
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < 4; i++) ids.add(service.start(user).runId());
-        clock.plusSeconds(300);
+        clock.plusSeconds(minSeconds(25));
         CountDownLatch go = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(ids.size());
         try {
@@ -207,7 +213,7 @@ class RoundChallengeServiceTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("TOO_FAST"))
                 .andExpect(jsonPath("$.message").isString());
-        clock.plusSeconds(12);
+        clock.plusSeconds(minSeconds(1));
         mvc.perform(post("/api/round-challenge/finish").header("Authorization", bearer)
                         .contentType(MediaType.APPLICATION_JSON).content(finish))
                 .andExpect(status().isOk())

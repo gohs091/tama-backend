@@ -12,7 +12,7 @@ class RoundChallengeRulesTest {
 
     @Test
     void 기본_숫자는_파일에_있다() {
-        assertThat(rules).isEqualTo(new RoundChallengeRules(25, 4, 1, 100, 1000, 12, 21600));
+        assertThat(rules).isEqualTo(new RoundChallengeRules(25, 4, 1, 100, 1000, 4, 21600));
     }
 
     @Test
@@ -34,7 +34,7 @@ class RoundChallengeRulesTest {
     @Test
     void 이상한_설정은_거절한다() {
         assertThatThrownBy(() -> RoundChallengeRules.parse(new ObjectMapper().readTree(
-                "{\"rounds\":25,\"inkBase\":4,\"inkPerRound\":1,\"clearBonus\":100,\"dailyCap\":1000,\"minSecondsPerRound\":12,\"maxRunSeconds\":300}")))
+                "{\"rounds\":25,\"inkBase\":4,\"inkPerRound\":1,\"clearBonus\":100,\"dailyCap\":1000,\"minSecondsPerRound\":4,\"maxRunSeconds\":100}")))
                 .hasMessageContaining("maxRunSeconds");
         assertThatThrownBy(() -> RoundChallengeRules.parse(new ObjectMapper().readTree("{\"rounds\":25}")))
                 .hasMessageContaining("inkBase");
