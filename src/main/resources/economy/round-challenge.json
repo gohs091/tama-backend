@@ -1,0 +1,9 @@
+{
+  "rounds": 25,
+  "inkBase": 4,
+  "inkPerRound": 1,
+  "clearBonus": 100,
+  "dailyCap": 1000,
+  "minSecondsPerRound": 12,
+  "maxRunSeconds": 21600
+}
