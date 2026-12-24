@@ -11,4 +11,6 @@ public class RoundChallengeRequest {
     private String tossUserId;
     private String runId;
     private Integer rounds;
+    private Boolean clear;
+    private Long watchMs;
 }

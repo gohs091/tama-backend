@@ -23,8 +23,23 @@ public class RoundChallengeController {
         return ResponseEntity.ok(roundChallengeService.start(userIdentity.resolve(r.getTossUserId())));
     }
 
+    @PostMapping("/progress")
+    public ResponseEntity<?> progress(@RequestBody RoundChallengeRequest r) {
+        return ResponseEntity.ok(roundChallengeService.progress(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getRounds()));
+    }
+
+    @PostMapping("/resume")
+    public ResponseEntity<?> resume(@RequestBody RoundChallengeRequest r) {
+        return ResponseEntity.ok(roundChallengeService.resume(userIdentity.resolve(r.getTossUserId()), r.getRunId()));
+    }
+
     @PostMapping("/finish")
     public ResponseEntity<?> finish(@RequestBody RoundChallengeRequest r) {
-        return ResponseEntity.ok(roundChallengeService.finish(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getRounds()));
+        return ResponseEntity.ok(roundChallengeService.finish(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getRounds(), Boolean.TRUE.equals(r.getClear())));
+    }
+
+    @PostMapping("/ad-bonus")
+    public ResponseEntity<?> adBonus(@RequestBody RoundChallengeRequest r) {
+        return ResponseEntity.ok(roundChallengeService.adBonus(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getWatchMs()));
     }
 }

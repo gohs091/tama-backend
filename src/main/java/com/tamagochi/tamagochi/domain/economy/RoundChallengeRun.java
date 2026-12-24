@@ -40,6 +40,15 @@ public class RoundChallengeRun {
     @Column(name = "granted")
     private Integer granted;
 
+    @Column(name = "progress_at")
+    private LocalDateTime progressAt;
+
+    @Column(name = "ad_bonus")
+    private Integer adBonus;
+
+    @Column(name = "ad_bonus_date")
+    private LocalDate adBonusDate;
+
     public RoundChallengeRun(String id, Long userId, LocalDateTime startedAt) {
         this.id = id;
         this.userId = userId;
@@ -50,8 +59,30 @@ public class RoundChallengeRun {
         return finishedAt != null;
     }
 
-    public Duration elapsed(LocalDateTime now) {
-        return Duration.between(startedAt, now);
+    public int clearedRounds() {
+        return rounds == null ? 0 : rounds;
+    }
+
+    public boolean adBonusPaid() {
+        return adBonus != null;
+    }
+
+    public void payAdBonus(int bonus, LocalDate day) {
+        this.adBonus = bonus;
+        this.adBonusDate = day;
+    }
+
+    public Duration sinceFinished(LocalDateTime now) {
+        return Duration.between(finishedAt, now);
+    }
+
+    public Duration sinceActive(LocalDateTime now) {
+        return Duration.between(progressAt == null ? startedAt : progressAt, now);
+    }
+
+    public void progress(int rounds, LocalDateTime now) {
+        this.rounds = rounds;
+        this.progressAt = now;
     }
 
     public void finish(int rounds, int earned, int granted, LocalDateTime now) {
