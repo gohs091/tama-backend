@@ -46,10 +46,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 실제 앱(메모리 DB)에서 사냥 · 트레이닝 · 먹이 · 알약 · 한 판만큼 회복이 pet_grow_day 에 모이는지 본다.
- * 쓰기는 기록기가 모아 두었다가 하므로 테스트는 flush() 를 직접 부른다. Redis 는 흉내.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -83,7 +79,7 @@ class PetGrowRecordIntegrationTest {
         tossUserId = "toss_grow_" + System.nanoTime();
         user = userService.createUser(tossUserId, "키움");
         bearer = "Bearer " + tokens.issue(tossUserId);
-        pointService.earnPoint(user, 500, "grow-seed-" + System.nanoTime());   // 먹이 · 알약 값
+        pointService.earnPoint(user, 500, "grow-seed-" + System.nanoTime());
     }
 
     private Tamagotchi save(Tamagotchi.TamagotchiBuilder pet) {
@@ -151,7 +147,7 @@ class PetGrowRecordIntegrationTest {
         TrainingSession session = tamagotchiService.startTraining(user, null);
         jdbc.update("update training_session set started_at = ? where id = ?", LocalDateTime.now(clock).minusSeconds(15), session.getId());
 
-        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime());
+        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime(), false);
 
         PetGrowDay row = today(petId);
         assertThat(row.getTrainings()).isEqualTo(1);
@@ -172,7 +168,7 @@ class PetGrowRecordIntegrationTest {
                 .andExpect(jsonPath("$.evolutionStage").value("BABY"));
 
         PetGrowDay row = today(petId);
-        assertThat(row.getMeats()).isEqualTo(1 + 4);   // 고기 1 + 회복 4
+        assertThat(row.getMeats()).isEqualTo(1 + 4);
         assertThat(row.getPills()).isEqualTo(1 + 4);
         assertThat(row.getLastMeatAt()).isNotNull();
         assertThat(row.getLastPillAt()).isNotNull();
@@ -215,7 +211,7 @@ class PetGrowRecordIntegrationTest {
         assertThat(huntService.hunt(user.getId(), enemy(), false).ok()).isTrue();
         TrainingSession session = tamagotchiService.startTraining(user, null);
         jdbc.update("update training_session set started_at = ? where id = ?", LocalDateTime.now(clock).minusSeconds(15), session.getId());
-        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime());
+        tamagotchiService.training(user, session.getId(), 30, "train-" + System.nanoTime(), false);
         post("/api/tamagotchi/feed", "f1");
         post("/api/tamagotchi/pill", "p1");
 

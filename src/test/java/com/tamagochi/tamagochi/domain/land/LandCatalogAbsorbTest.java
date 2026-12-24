@@ -38,7 +38,7 @@ class LandCatalogAbsorbTest {
         String p = LandCatalog.absorbedPrompt("tank", familyInkIds(2), "child");
 
         assertThat(p).contains("Replace exactly ONE body part").contains("Keep the doodle's identity");
-        assertThat(p).contains("a small turret cannon on the back").doesNotContain("caterpillar tracks");  // 부위 문구만 쓴다
+        assertThat(p).contains("a small turret cannon on the back").doesNotContain("caterpillar tracks");
         assertThat(p).doesNotContain(LandCatalog.BODY_CHANGE_MARK).doesNotContain(LandCatalog.ORIGIN_TOKEN);
     }
 
@@ -51,7 +51,7 @@ class LandCatalogAbsorbTest {
         assertThat(p).doesNotContain("Replace exactly ONE body part").doesNotContain("Keep the doodle's identity");
         assertThat(p).contains(LandCatalog.ORIGIN_TOKEN);
         assertThat(p).contains("Change its lower body type to a TANK-LIKE lower body").contains("HARD RULE: ZERO legs are visible");
-        assertThat(p).contains("caterpillar tracks");   // 강한 구간에서는 잉크의 전체 문구를 쓴다
+        assertThat(p).contains("caterpillar tracks");
     }
 
     @Test
@@ -71,7 +71,6 @@ class LandCatalogAbsorbTest {
         assertThat(LandCatalog.absorbedPrompt("t-rex", familyInkIds(1), "adult")).contains("a BIPEDAL DINOSAUR lower body").contains("long tail behind");
         assertThat(LandCatalog.absorbedPrompt("lion-king", familyInkIds(1), "adult")).contains("a FOUR-LEGGED lower body");
         assertThat(LandCatalog.absorbedPrompt("rocket", familyInkIds(1), "adult")).contains("a WINGED FLYING build");
-        // 흔한 잉크는 체형 분류가 없다
         assertThat(LandCatalog.absorbedPrompt("rabbit", familyInkIds(1), "adult")).doesNotContain(LandCatalog.BODY_CHANGE_MARK);
         assertThat(LandCatalog.absorbedPrompt("car", familyInkIds(2), "adult")).doesNotContain(LandCatalog.BODY_CHANGE_MARK);
     }
@@ -80,7 +79,7 @@ class LandCatalogAbsorbTest {
     @DisplayName("흔한 잉크는 동반·키메라 없이 얼굴 유지/부위 이식만 쓴다")
     void commonInk_onlyFaceOrPart() {
         for (String id : List.of("rabbit", "fox", "deer", "crab", "owl", "helicopter", "cat", "puppy")) {
-            String p = LandCatalog.absorbedPrompt(id, familyInkIds(2), "adult");   // 85%
+            String p = LandCatalog.absorbedPrompt(id, familyInkIds(2), "adult");
             assertThat(p).contains(LandCatalog.ORIGIN_TOKEN);
             assertThat(p).doesNotContain("companion").doesNotContain("chimera");
         }
@@ -113,7 +112,6 @@ class LandCatalogAbsorbTest {
         assertThat(LandCatalog.mainText("full", "part", 40, rare)).contains("Replace exactly ONE body part").contains("truly has part");
         String mid = LandCatalog.mainText("full", "part", 60, rare);
         assertThat(mid).contains("large, prominent and clearly visible").contains(LandCatalog.ORIGIN_TOKEN).doesNotContain(LandCatalog.FULL_MARK);
-        // 85% 이상은 몸 전체가 바뀐다: 등급마다 한 가지로 정해진다
         assertThat(LandCatalog.mainText("full", "part", 85, LandCatalog.Grade.COMMON)).startsWith(LandCatalog.FULL_MARK).contains("keeps the face and head");
         assertThat(LandCatalog.mainText("full", "part", 85, rare)).startsWith(LandCatalog.FULL_MARK).contains("feathered wings");
         assertThat(LandCatalog.mainText("full", "part", 85, LandCatalog.Grade.LEGEND)).startsWith(LandCatalog.FULL_MARK).contains("chimera");

@@ -38,10 +38,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 잉크를 발라 진화하기: 값을 그리기 전에 한 번만 받고, 그린 모습을 저장해 두었다가 같은 끄적이 · 같은 잉크면 값 없이 다시 입는다.
- * 스프링 문맥 없이 돈다 (테스트 문맥 수의 한계 때문에: build.gradle.kts 의 설명). 저장소 · 지갑 · 그리는 일은 가짜다.
- */
 class InkLookServiceTest {
 
     private static final int PRICE = 5;
@@ -54,13 +50,14 @@ class InkLookServiceTest {
     private final FakePainter painter = new FakePainter();
     private final List<InkLook> saved = new ArrayList<>();
     private final User user = User.builder().id(7L).tossUserId("toss_7").build();
+    private final com.tamagochi.tamagochi.service.storage.PetImageFetcher fetcher = mock(com.tamagochi.tamagochi.service.storage.PetImageFetcher.class);
     private InkLookService service;
     private Tamagotchi pet;
     private int redInk = 30;
 
     @BeforeEach
     void setUp() {
-        service = new InkLookService(looks, pets, doodles, points, new FakeStore(), painter, Clock.fixed(Instant.parse("2026-12-07T03:00:00Z"), ZoneId.of("Asia/Seoul")), PRICE);
+        service = new InkLookService(looks, pets, doodles, points, new FakeStore(), painter, fetcher, Clock.fixed(Instant.parse("2026-12-07T03:00:00Z"), ZoneId.of("Asia/Seoul")), PRICE);
         when(looks.save(any(InkLook.class))).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(looks.findByPublicId(anyString())).thenAnswer(inv -> saved.stream().filter(l -> l.getPublicId().equals(inv.getArgument(0))).findFirst());
         when(looks.findByUserIdAndOwnerKeyAndStageAndInkId(any(), anyString(), anyString(), anyString())).thenAnswer(inv -> saved.stream()
@@ -74,7 +71,6 @@ class InkLookServiceTest {
         return Tamagotchi.builder().user(user).name("끄적이").evolutionStage(stage).starterId(id).faction("nature-spirits").hunger(50).strength(50).build();
     }
 
-    /** 그리는 일이 한 것처럼: 없는 그림을 다 올리고 끝났다고 알린다 */
     private void paintAll(String id) {
         InkLookViews.Job job = service.job(id).orElseThrow();
         for (String slot : job.missing()) service.painted(id, slot, "public/pets/" + id + "/" + job.stage() + ("side".equals(slot) ? "" : "-" + slot) + ".abcd1234.png", "side".equals(slot) ? "left" : null);
@@ -91,7 +87,7 @@ class InkLookServiceTest {
                 .containsExactly("child", LAVA, "PAINTING", 0, 3);
         verify(points, times(1)).useRedInk(user, PRICE, "ink-look-" + l.id());
         assertThat(painter.asked).containsExactly(l.id());
-        assertThat(service.buy(user).id()).isEqualTo(l.id());   // 그리는 중에 다시 눌렀다
+        assertThat(service.buy(user).id()).isEqualTo(l.id());
         verify(points, times(1)).useRedInk(eq(user), anyInt(), anyString());
         assertThat(painter.asked).hasSize(1);
         assertThat(service.offer(user).chosen()).isFalse();
@@ -103,7 +99,7 @@ class InkLookServiceTest {
         assertThat(ready.look()).extracting(InkLookViews.Look::status, InkLookViews.Look::painted, InkLookViews.Look::facing).containsExactly("READY", 3, "left");
         assertThat(ready.look().side()).startsWith("https://cdn.test/public/pets/" + l.id() + "/child.");
         assertThat(ready.look().back()).contains("/child-back.");
-        assertThat(ready.wearing()).isEmpty();   // 아직 진화하지 않았다
+        assertThat(ready.wearing()).isEmpty();
 
         pet.evolve(EvolutionStage.CHILD);
         assertThat(pet.lookId("child")).isEqualTo(l.id());
@@ -113,9 +109,9 @@ class InkLookServiceTest {
         InkLookViews.Offer after = service.offer(user);
         assertThat(after.wearing()).containsOnlyKeys("child");
         assertThat(after.wearing().get("child").thumb()).contains("/child-thumb.");
-        assertThat(after).extracting(InkLookViews.Offer::stage, InkLookViews.Offer::inkId).containsExactly("adult", null);   // 잉크 칸은 진화하며 비었다
+        assertThat(after).extracting(InkLookViews.Offer::stage, InkLookViews.Offer::inkId).containsExactly("adult", null);
 
-        service.useFetcher(key -> key.getBytes());
+        when(fetcher.fetch(anyString())).thenAnswer(inv -> inv.<String>getArgument(0).getBytes());
         assertThat(service.image(user, l.id())).containsEntry("stage", "CHILD").containsEntry("facing", "left");
         assertThat(service.image(user, l.id()).get("image")).startsWith("data:image/png;base64,");
     }
@@ -127,7 +123,6 @@ class InkLookServiceTest {
         String first = service.buy(user).id();
         paintAll(first);
 
-        // 잡혀간 뒤 같은 토끼로 다시 시작해 같은 잉크를 넣었다
         pet = starter("rabbit", EvolutionStage.BABY);
         pet.setInkLoadout(LAVA, null, null);
         assertThat(service.offer(user)).extracting(o -> o.look().status(), InkLookViews.Offer::chosen).containsExactly("READY", false);
@@ -137,14 +132,12 @@ class InkLookServiceTest {
         assertThat(pet.getPendingLookId()).isEqualTo(first);
         assertThat(service.offer(user).chosen()).isTrue();
 
-        // 다른 잉크는 다른 모습이다
         pet.setInkLoadout(PHOENIX, null, null);
         assertThat(service.offer(user).look()).isNull();
         String second = service.buy(user).id();
         assertThat(second).isNotEqualTo(first);
         verify(points, times(2)).useRedInk(eq(user), anyInt(), anyString());
 
-        // 다른 끄적이(호랑이)에 같은 잉크도 다른 모습이다
         pet = starter("tiger", EvolutionStage.BABY);
         pet.setInkLoadout(LAVA, null, null);
         assertThat(service.buy(user).id()).isNotIn(first, second);
@@ -161,7 +154,7 @@ class InkLookServiceTest {
         assertThat(service.plain(user).chosen()).isFalse();
         assertThat(pet.getPendingLookId()).isNull();
         assertThat(pet.getPendingImageKey()).isNull();
-        assertThat(service.buy(user).id()).isEqualTo(id);   // 마음을 바꿔 다시 골랐다: 값은 그대로 한 번
+        assertThat(service.buy(user).id()).isEqualTo(id);
         verify(points, times(1)).useRedInk(eq(user), anyInt(), anyString());
         service.plain(user);
         pet.evolve(EvolutionStage.CHILD);
@@ -185,7 +178,7 @@ class InkLookServiceTest {
         pet = starter("tiger", EvolutionStage.BABY);
         pet.setInkLoadout(LAVA, null, null);
         tigerLook = service.buy(user).id();
-        pet = starter("rabbit", EvolutionStage.BABY);   // 그리는 동안 다른 끄적이가 됐다
+        pet = starter("rabbit", EvolutionStage.BABY);
         pet.setInkLoadout(LAVA, null, null);
         paintAll(tigerLook);
         assertThat(pet.getPendingLookId()).isNull();
@@ -205,12 +198,10 @@ class InkLookServiceTest {
         assertThat(service.job(adult).orElseThrow()).extracting(InkLookViews.Job::stage, InkLookViews.Job::originRef, InkLookViews.Job::baseRef)
                 .containsExactly("adult", "res:starters/rabbit/baby.png", saved.get(0).getSideKey());
 
-        // 잉크 없이 자란 스케치의 완성작은 원래 스케치에서
         pet = starter("tiger", EvolutionStage.CHILD);
         pet.setInkLoadout(LAVA, null, null);
         assertThat(service.job(service.buy(user).id()).orElseThrow().baseRef()).isEqualTo("res:starters/tiger/child.png");
 
-        // 나만의 끄적이
         OwnDoodle d = OwnDoodle.bought(7L, "req-00000001", "sky", "강아지", 27, LocalDateTime.now());
         d.keepSketch("public/pets/" + d.getPublicId() + "/sketch.aaaa1111.jpg", null);
         for (String slot : OwnDoodle.SLOTS) d.keep(slot, "public/pets/" + d.getPublicId() + "/" + slot + ".abcd1234.png");
@@ -226,8 +217,8 @@ class InkLookServiceTest {
                 .containsExactly(d.getSketchKey(), d.key("baby"), "강아지");
         paintAll(own);
         pet.evolve(EvolutionStage.CHILD);
-        assertThat(pet.stageImageKey("child")).isEqualTo(saved.get(saved.size() - 1).getSideKey());   // 보관함의 원래 스케치 대신 잉크 모습
-        assertThat(d.key("child")).endsWith("/child.abcd1234.png");                                   // 보관함의 그림은 그대로다
+        assertThat(pet.stageImageKey("child")).isEqualTo(saved.get(saved.size() - 1).getSideKey());
+        assertThat(d.key("child")).endsWith("/child.abcd1234.png");
     }
 
     @Test
@@ -274,7 +265,7 @@ class InkLookServiceTest {
         service.painted(id, "side", "public/pets/" + id + "/child.abcd1234.png", "right");
         service.failed(id, "그림 모델이 대답하지 않았어요");
         assertThat(service.offer(user).look()).extracting(InkLookViews.Look::status, InkLookViews.Look::painted, InkLookViews.Look::canRetry).containsExactly("FAILED", 1, true);
-        assertThat(service.buy(user).status()).isEqualTo("FAILED");   // 다시 눌러도 값을 또 받지 않고, 저절로 다시 그리지도 않는다
+        assertThat(service.buy(user).status()).isEqualTo("FAILED");
         assertThat(service.retry(user, id).status()).isEqualTo("PAINTING");
         assertThat(painter.asked).containsExactly(id, id);
         assertThat(service.job(id).orElseThrow()).extracting(InkLookViews.Job::missing, InkLookViews.Job::sideKey).containsExactly(List.of("back", "thumb"), "public/pets/" + id + "/child.abcd1234.png");

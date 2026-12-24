@@ -28,10 +28,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 끄적 광장 WebSocket: /ws/plaza?token=... (&room=열쇠 면 친구가 있는 방으로).
- * 연결 주소의 token으로 로그인한 사람을 확인하고(로컬 개발은 tossUserId), 태어난 끄적이가 있어야 들어갈 수 있다.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -50,8 +46,7 @@ public class PlazaSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(WebSocketSession raw) throws Exception {
-        raw.setTextMessageSizeLimit(96 * 1024);   // 처음 보내는 끄적이 그림(작게 줄인 PNG)
-        // 들어올 때 받는 방 정보에 끄적이 그림(작게 줄인 것)이 마리마다 실린다. 느린 통신에서도 끊기지 않게 넉넉히 둔다
+        raw.setTextMessageSizeLimit(96 * 1024);
         WebSocketSession session = new ConcurrentWebSocketSessionDecorator(raw, 10_000, 1024 * 1024);
         Peer peer = peerOf(session);
 
@@ -63,21 +58,14 @@ public class PlazaSocketHandler extends TextWebSocketHandler {
         if (user == null) { reject(peer, "로그인이 필요해요"); return; }
         Tamagotchi pet = tamagotchiRepository.findActiveByUserId(user.getId()).orElse(null);
         if (pet == null || pet.isDead()) { reject(peer, "끄적이를 먼저 그려 주세요"); return; }
-        // 알도 광장에 들어올 수 있다 (초대받은 새 유저가 구경하게). 알은 구경만 한다: 밀어내기 참가·기술은 PlazaService가 막는다
         if (pet.isAdventuring()) { reject(peer, "끄적이가 모험 중이라 광장에 갈 수 없어요"); return; }
-        // 사람이 만든 끄적이의 낙서 단계는 광장에 나가지 않는다 (Tamagotchi.notYetShown). 앱도 입구에서 막지만 옛 앱 · 초대 주소로 오는 길을 여기서 닫는다
         if (pet.notYetShown()) { reject(peer, NOT_YET_SHOWN); return; }
 
-        // 광장에는 작게 줄인 그림을 보낸다. 원본 주소를 보내면 끄적이마다 1024px 원본(예전 그림은 1MB 안팎)을 받느라
-        // 이름표만 먼저 뜨고 그림은 한참 뒤에 뜨거나 안 뜬다.
-        // 줄이지 못했으면(원본을 못 받았거나 빈 그림이면) 앱이 보내는 작은 그림을 쓰고, 그것도 없을 때만 원본 주소를 쓴다
         String imageKey = pet.getCurrentImageKey();
-        PetThumbs.Both pics = petThumbs.both(imageKey);   // 원본은 한 번만 받는다
+        PetThumbs.Both pics = petThumbs.both(imageKey);
         String image = pics.thumb();
 
-        // 3D 앱에 줄 64×64 그림과 신고 · 차단에 쓰는 유저 코드, 사냥을 할 수 있는지(못 하면 이유). 차단한 사람들과 말 못 하게 된 때
         String huntWhy = HuntService.status(pet);
-        // 차단 · 말 못 함을 읽다 실패해도(2D 연결 포함) 입장은 막지 않는다: 빈 집합 · 0 으로 둔다
         Set<String> blocked = Set.of();
         long mutedUntil = 0;
         try {
@@ -95,7 +83,7 @@ public class PlazaSocketHandler extends TextWebSocketHandler {
                 pet.getEvolutionStage().name(), image, pet.getPublicId(),
                 com.tamagochi.tamagochi.service.battle.BattleSkillService.current(pet).orElse(null)), params.getFirst("room"),
                 image == null ? PetImageUrls.of(imageKey) : null, extras);
-        starterQuestService.markDone(user.getId(), com.tamagochi.tamagochi.domain.quest.StarterQuest.MEET); // 첫걸음 퀘스트 "친구 배틀 또는 광장"
+        starterQuestService.markDone(user.getId(), com.tamagochi.tamagochi.domain.quest.StarterQuest.MEET);
     }
 
     @Override

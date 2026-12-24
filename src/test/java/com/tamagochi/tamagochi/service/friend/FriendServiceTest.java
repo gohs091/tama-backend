@@ -71,7 +71,7 @@ class FriendServiceTest {
         pet(2, nabi);
         when(thumbs.of("public/pets/n/baby.png")).thenReturn(Optional.of("data:image/png;base64,AAAA"));
 
-        FriendService.Accepted a = service.accept(me, "k7q2-9xma");   // 사람이 옮겨 적은 꼴이어도 된다
+        FriendService.Accepted a = service.accept(me, "k7q2-9xma");
 
         assertThat(a.fresh()).isTrue();
         assertThat(a.friend().code()).isEqualTo("K7Q2-9XMA");
@@ -128,13 +128,13 @@ class FriendServiceTest {
         Tamagotchi nabi = Tamagotchi.builder().name("나비").evolutionStage(EvolutionStage.BABY).hunger(50).strength(50).build();
         pet(2, nabi);
 
-        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 0));   // 아직 친구가 아니다
+        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 0));
         when(friendships.existsByUserIdAndFriendUserId(1L, 2L)).thenReturn(true);
 
         int fedBefore = nabi.getFeedCount();
         assertThat(service.treat(me, "K7Q2-9XMA", "meat")).isEqualTo(new FriendService.Treated(true, 4));
         assertThat(nabi.getHunger()).isEqualTo(50 - Tamagotchi.FEED_AMOUNT);
-        assertThat(nabi.getFeedCount()).isEqualTo(fedBefore);   // 주인이 먹인 횟수로 세지 않는다
+        assertThat(nabi.getFeedCount()).isEqualTo(fedBefore);
         org.mockito.ArgumentCaptor<FriendTreat> saved = org.mockito.ArgumentCaptor.forClass(FriendTreat.class);
         verify(treats).save(saved.capture());
         assertThat(saved.getValue().getMeats()).isEqualTo(1);
@@ -144,7 +144,7 @@ class FriendServiceTest {
         assertThat(service.treat(me, "K7Q29XMA", "pill")).isEqualTo(new FriendService.Treated(true, 3));
         assertThat(nabi.getStrength()).isEqualTo(50 + Tamagotchi.PILL_AMOUNT);
         for (int i = 0; i < 3; i++) service.treat(me, "K7Q29XMA", "meat");
-        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 0));   // 오늘은 다 줬다
+        assertThat(service.treat(me, "K7Q29XMA", "meat")).isEqualTo(new FriendService.Treated(false, 0));
         assertThat(nabi.getHunger()).isEqualTo(50 - Tamagotchi.FEED_AMOUNT * 4);
     }
 
@@ -173,7 +173,6 @@ class FriendServiceTest {
         assertThat(jiu.left()).isEqualTo(4);
         assertThat(jiu.note()).isNull();
 
-        // 친구가 남긴 한마디가 목록에 실려 온다 (아직 안 봤으면 fresh)
         when(notes.findByToUserId(1L)).thenReturn(List.of(new FriendNote(2L, 1L, "뭐해?", Instant.parse("2026-12-17T02:00:00Z"))));
         assertThat(service.list(me).get(0).note()).isEqualTo(new FriendService.Note("뭐해?", true));
 
@@ -189,8 +188,8 @@ class FriendServiceTest {
         service.remove(me, "K7Q2-9XMA");
         verify(friendships).deleteByUserIdAndFriendUserId(1L, 2L);
         verify(friendships).deleteByUserIdAndFriendUserId(2L, 1L);
-        verify(notes).deleteByFromUserIdAndToUserId(1L, 2L);   // 서로 남긴 한마디도 지운다
+        verify(notes).deleteByFromUserIdAndToUserId(1L, 2L);
         verify(notes).deleteByFromUserIdAndToUserId(2L, 1L);
-        service.remove(me, "틀린코드");   // 조용히 지나간다
+        service.remove(me, "틀린코드");
     }
 }

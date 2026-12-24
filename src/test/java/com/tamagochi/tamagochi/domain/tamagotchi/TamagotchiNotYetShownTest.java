@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 낙서 단계의 사람 그림은 남의 화면(광장 · 하루 이야기)에 나가지 않는다 (2026-12-17) */
 class TamagotchiNotYetShownTest {
 
     private static Tamagotchi.TamagotchiBuilder pet(EvolutionStage stage) {
@@ -34,7 +33,6 @@ class TamagotchiNotYetShownTest {
     void grownButNotPainted() {
         assertThat(pet(EvolutionStage.CHILD).ownDoodleId("own7").build().notYetShown()).isTrue();
         assertThat(pet(EvolutionStage.CHILD).ownDoodleId("own7").childImageKey(" ").build().notYetShown()).isTrue();
-        // 예전 방식(자랄 때 그 자리에서 그린다)의 끄적이는 그림이 비어 있어도 막지 않는다: 앱이 보내는 것도 자란 그림이다
         assertThat(pet(EvolutionStage.CHILD).build().notYetShown()).isFalse();
     }
 }

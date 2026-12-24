@@ -29,14 +29,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * 끄적이 그림 보강하기: 유저가 자기 끄적이 그림(낙서 · 스케치 · 완성작) 안에서 칸 몇 개의 색을 고친다. AI 는 부르지 않는다.
- * 앱은 처음 그림 기준으로 바뀐 칸 목록만 보내고, 서버가 처음 그림에 칠해 새 그림을 새 S3 키로 올린 뒤 그 모습의 그림을 새 것으로 가리킨다.
- * 처음 그림은 지우지 않고 키를 기억해 두어 언제든 되돌린다. 기술 · 타입 · 잉크 기록 · 방향은 건드리지 않는다.
- * 검사: 색은 처음 그림에 쓰인 색과 투명만, 칸은 처음 그림의 그려진 칸과 그 둘레 한 칸만, 처음 그림과 다른 칸은 최대 maxCells 칸,
- * 같은 모습은 minInterval 안에 다시 저장하지 못한다. 기록은 tamagotchi.retouch_json (모습 → 처음 키 · 보강 키 · 고친 칸 · 저장 때).
- * 스위치(tamagotchi.retouch.enabled)가 꺼져 있으면 빈이 없다 (API 404).
- */
 @Service
 @ConditionalOnProperty(name = "tamagotchi.retouch.enabled", havingValue = "true")
 @Slf4j
@@ -45,10 +37,8 @@ public class RetouchService {
     static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private static final TypeReference<Map<String, StageState>> STATES = new TypeReference<>() {};
 
-    /** 칸 하나: 좌표와 색 ("#rrggbb", 투명은 null) */
     public record Change(Integer x, Integer y, String color) {}
 
-    /** 한 모습의 보강 기록. key 가 지금 그림 키와 다르면(다른 길로 그림이 바뀜) 지난 기록이다 */
     record StageState(String base, String key, long at, List<Change> changes) {}
 
     private final TamagotchiRepository repository;
@@ -69,7 +59,6 @@ public class RetouchService {
         this.minIntervalMs = minIntervalSeconds * 1000L;
     }
 
-    /** 고칠 그림: 처음 그림의 칸 · 쓸 수 있는 색 · 고칠 수 있는 칸 · 지금 저장된 보강. 고칠 수 없으면 editable=false 와 reason */
     @Transactional(readOnly = true)
     public Map<String, Object> view(User user, String rawStage) {
         String stage = stage(rawStage);
@@ -85,7 +74,6 @@ public class RetouchService {
         return open(stage, grid, st, base, current);
     }
 
-    /** 처음 그림 기준 바뀐 칸 전체 목록으로 그림을 다시 만든다. 빈 목록은 되돌리기와 같다 */
     @Transactional
     public Map<String, Object> save(User user, String rawStage, List<Change> changes) {
         String stage = stage(rawStage);
@@ -129,15 +117,11 @@ public class RetouchService {
         return out;
     }
 
-    /** 처음 그림으로 되돌린다 (보강한 적이 없어도 된다) */
     @Transactional
     public Map<String, Object> revert(User user, String rawStage) {
         return save(user, rawStage, List.of());
     }
 
-    // ------------------------------------------------------------------
-
-    /** 받은 목록을 검사해 처음 그림과 실제로 다른 칸만 (칸 번호 → 색) 돌려준다 */
     TreeMap<Integer, Integer> check(RetouchGrid.Grid grid, List<Change> changes) {
         int g = RetouchGrid.GRID;
         if (changes == null) changes = List.of();
@@ -155,7 +139,7 @@ public class RetouchService {
             if (color == null || (color != RetouchGrid.CLEAR && !palette.contains(color))) {
                 throw new CodedException("RETOUCH_BAD_COLOR", "이 그림에 쓰인 색만 쓸 수 있어요.");
             }
-            if (color == grid.cells()[i]) continue;   // 처음 그림과 같은 색: 바뀐 칸이 아니다
+            if (color == grid.cells()[i]) continue;
             if (!grid.allowed()[i]) throw new CodedException("RETOUCH_OUTSIDE", "그림 바깥에는 새로 그릴 수 없어요.");
             effective.put(i, color);
         }
@@ -213,7 +197,6 @@ public class RetouchService {
                 .orElseThrow(() -> new CodedException("RETOUCH_NO_PET", "키우는 끄적이가 없어요."));
     }
 
-    /** 지금 그림이 이 기록이 만든 그림일 때만 기록을 쓴다 (아니면 지금 그림이 새 처음 그림) */
     private static StageState valid(StageState st, String current) {
         return st != null && st.base() != null && current.equals(st.key()) ? st : null;
     }

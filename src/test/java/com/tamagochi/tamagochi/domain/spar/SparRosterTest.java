@@ -33,7 +33,6 @@ class SparRosterTest {
         assertThat(LandCatalog.family("ghost")).isPresent();
         assertThat(LandCatalog.regions().stream().flatMap(r -> r.inks().stream()).map(LandCatalog.Ink::id))
                 .doesNotContain("bonghwang", "family.wind");
-        // 새 잉크도 진화 문장으로 바뀐다
         assertThat(LandCatalog.absorbedPrompt("bonghwang", List.of("family.wind"), "adult")).contains("bonghwang");
     }
 
@@ -55,7 +54,7 @@ class SparRosterTest {
         assertThat(SparRoster.pick(top + 40, r, 0.0).maxLevel()).isEqualTo(top);
 
         long bosses = java.util.stream.IntStream.range(0, 20000).filter(i -> SparRoster.pick(50, r).boss()).count();
-        assertThat(bosses).isBetween(100L, 320L); // 1% 근처
+        assertThat(bosses).isBetween(100L, 320L);
     }
 
     @Test
@@ -78,7 +77,7 @@ class SparRosterTest {
     @Test
     @DisplayName("가중치 고르기: 굴린 값에 따라 가중치 구간의 잉크가 나온다")
     void pickWeighted() {
-        List<String> items = List.of("c", "r", "l"); // 4 / 1.5 / 0.5 → 합 6
+        List<String> items = List.of("c", "r", "l");
         java.util.Map<String, Double> w = java.util.Map.of("c", 4.0, "r", 1.5, "l", 0.5);
         assertThat(SparDropRules.pickWeighted(items, w::get, 0.0)).isEqualTo("c");
         assertThat(SparDropRules.pickWeighted(items, w::get, 0.66)).isEqualTo("c");

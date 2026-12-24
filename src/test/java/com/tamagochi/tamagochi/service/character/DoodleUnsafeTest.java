@@ -15,10 +15,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 부적절한 그림 거르기 (2026-12-16): 손그림 읽기 답의 unsafe 칸이 true 면 PhotoRejectedException("unsafe") 를 올리고,
- * 그 밖에는 전과 같다 (unsafe=false · 칸이 없으면 그대로, 주인공이 빈 답은 빈 값, 부르다 실패하면 빈 값). 모델은 부르지 않는다.
- */
 class DoodleUnsafeTest {
 
     private final ObjectMapper mapper = new ObjectMapper();

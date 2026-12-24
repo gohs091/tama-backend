@@ -11,7 +11,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-/** 받은 잉크 퀘스트. 줄은 INSERT IGNORE 로만 만든다: 같은 퀘스트 · 같은 기간은 한 줄뿐이고, 바뀐 줄 수로 내가 받았는지 안다 */
 public interface QuestClaimRepository extends JpaRepository<QuestClaim, Long> {
 
     List<QuestClaim> findByUserIdAndPeriodIn(Long userId, Collection<String> periods);

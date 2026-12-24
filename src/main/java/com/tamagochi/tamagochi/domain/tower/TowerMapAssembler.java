@@ -11,15 +11,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 시드로 맵 한 장을 조립한다 (M-1). 결정적이다: 같은 요청(시드·크기·몬스터 수)이면 언제나 같은 맵이 나온다
- * (자체 난수기 SplitMix64만 쓰고, 시각·해시 순서 같은 바깥 값은 쓰지 않는다).
- * 그림 한 장을 돌리거나 뒤집어 붙이지 않는다 — 칸마다 따로 판다:
- * 1) 왼쪽에서 오른쪽으로 띠를 나눠 빈터를 하나씩 놓고 (모양은 울퉁불퉁한 타원), 2) 이웃한 빈터를 구불구불한 길로 잇고,
- * 3) 곁방을 몇 개 달고, 4) 입구에서 닿지 않는 칸은 메우고, 5) 길을 끊지 않는 자리에만 장애물을 놓고, 6) 스폰을 흩어 놓는다.
- * 보스 맵은 오른쪽에 네모난 경기장과 그 뒤의 뒷방(구출 자리·출구)을 먼저 놓고, 왼쪽에 경기장까지 가는 길을 판다.
- * 일반 몬스터는 경기장 밖 길목에, 보스는 경기장 가운데에 선다.
- */
 public final class TowerMapAssembler {
 
     private TowerMapAssembler() {}
@@ -27,14 +18,11 @@ public final class TowerMapAssembler {
     public static final int MIN_WIDTH = 36;
     public static final int MIN_HEIGHT = 18;
 
-    /** 스폰은 입구에서 이만큼(칸, 가로·세로 중 큰 쪽) 떨어진다 */
     static final int SPAWN_ENTRY_DISTANCE = 5;
 
-    /** 조립 요청. normal·swarm·boss는 floors.json의 그 맵 몬스터 수, rescueNpcIds는 이 맵에 자리를 둘 NPC (없으면 빈 목록) */
     public record Request(int floor, int map, String faction, long seed, int width, int height, int tileSize,
                           int normal, int swarm, int boss, List<String> rescueNpcIds, Theme theme, boolean provisional) {}
 
-    /** SplitMix64. 자바 버전이 바뀌어도 같은 수열이 나오게 직접 적는다 */
     private static final class Rng {
         private long state;
 
@@ -50,13 +38,11 @@ public final class TowerMapAssembler {
             return z ^ (z >>> 31);
         }
 
-        /** lo ~ hi (둘 다 포함). hi가 lo보다 작으면 lo */
         int range(int lo, int hi) {
             if (hi <= lo) return lo;
             return lo + (int) Math.floorMod(next(), (long) (hi - lo + 1));
         }
 
-        /** 0 이상 1 미만 */
         double unit() {
             return (next() >>> 11) * 0x1.0p-53;
         }
@@ -75,7 +61,6 @@ public final class TowerMapAssembler {
             throw new IllegalStateException("구출 자리는 보스 맵에만 둬요: " + r.floor() + "층 맵 " + r.map());
         }
 
-        // 보스 맵: 경기장과 뒷방을 먼저 놓는다. 길·빈터는 그 왼쪽(maxX까지)에만 판다
         Arena arena = null;
         int backX = 0, backY = 0, backH = 0;
         int maxX = w - 2;
@@ -91,12 +76,11 @@ public final class TowerMapAssembler {
             backX = ax + aw + 1;
             fill(open, backX, backY, w - 1 - backX, backH);
             int doorY = backY + rng.range(1, backH - 3);
-            open[doorY][ax + aw] = true;       // 경기장과 뒷방 사이의 문 (두 칸)
+            open[doorY][ax + aw] = true;
             open[doorY + 1][ax + aw] = true;
             maxX = ax - 2;
         }
 
-        // 빈터: 왼쪽부터 띠마다 하나씩
         int stations = bossMap ? rng.range(3, 4) : rng.range(4, 6);
         int minX = 2;
         int span = maxX - minX + 1;
@@ -110,7 +94,6 @@ public final class TowerMapAssembler {
         for (int i = 0; i + 1 < stations; i++) corridor(open, rng, station[i], station[i + 1]);
         if (bossMap) corridor(open, rng, station[stations - 1], new Point(arena.x(), arena.center().y()));
 
-        // 곁방: 가장 가까운 빈터에 잇는다
         int sideRooms = rng.range(1, 3);
         for (int i = 0; i < sideRooms; i++) {
             Point room = new Point(rng.range(minX + 1, maxX - 1), rng.range(3, h - 4));
@@ -123,11 +106,9 @@ public final class TowerMapAssembler {
         Point entry = station[0];
         Point exit = bossMap ? new Point(w - 2, backY + backH / 2) : station[stations - 1];
 
-        // 입구에서 닿지 않는 칸은 메운다 (울퉁불퉁한 가장자리에서 떨어져 나온 칸)
         boolean[][] reached = reach(open, entry);
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) open[y][x] = reached[y][x];
 
-        // 구출 자리: 뒷방 안, 한 줄 걸러 하나씩
         List<Rescue> rescues = new ArrayList<>();
         for (int i = 0; i < r.rescueNpcIds().size(); i++) {
             int y = backY + 1 + 2 * i;
@@ -135,7 +116,6 @@ public final class TowerMapAssembler {
             rescues.add(new Rescue(backX + 1, y, r.rescueNpcIds().get(i)));
         }
 
-        // 장애물: 둘레 여덟 칸이 모두 열린 칸에만 놓는다 → 길이 끊기지 않는다. 포탈 곁과 경기장·뒷방에는 놓지 않는다
         boolean[][] obstacle = new boolean[h][w];
         for (int i = 0, attempts = w * h / 20; i < attempts; i++) {
             int x = rng.range(2, maxX - 1);
@@ -146,7 +126,6 @@ public final class TowerMapAssembler {
             obstacle[y][x] = true;
         }
 
-        // 못 들어가는 곳: 벽이던 칸만 바꾼다 (치장일 뿐, 충돌은 그대로)
         boolean[][] hazard = new boolean[h][w];
         int pools = rng.range(1, 3);
         for (int i = 0; i < pools; i++) {
@@ -162,7 +141,6 @@ public final class TowerMapAssembler {
 
         List<Spawn> spawns = spawns(r, rng, open, entry, exit, arena);
 
-        // 칸 종류
         Tile[][] tile = new Tile[h][w];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
@@ -195,7 +173,6 @@ public final class TowerMapAssembler {
                 List.copyOf(collision), entry, exit, spawns, arena, List.copyOf(rescues), r.theme(), r.provisional());
     }
 
-    /** 스폰 자리. 보스는 경기장 가운데 줄에, 나머지는 경기장 밖에 서로 멀리 흩어 놓는다 */
     private static List<Spawn> spawns(Request r, Rng rng, boolean[][] open, Point entry, Point exit, Arena arena) {
         int h = open.length;
         int w = open[0].length;
@@ -239,7 +216,7 @@ public final class TowerMapAssembler {
             spawns.add(new Spawn(p.x(), p.y(), i < r.normal() ? TowerMap.ROLE_NORMAL : TowerMap.ROLE_SWARM));
         }
         for (int i = 0; i < r.boss(); i++) {
-            int offset = (i + 1) / 2 * 2 * (i % 2 == 0 ? -1 : 1); // 0, +2, -2, +4, -4
+            int offset = (i + 1) / 2 * 2 * (i % 2 == 0 ? -1 : 1);
             int x = arena.center().x() + offset;
             if (!arena.contains(x, arena.center().y())) {
                 throw new IllegalStateException("경기장에 보스 자리가 모자라요: " + r.floor() + "층 맵 " + r.map());
@@ -253,7 +230,6 @@ public final class TowerMapAssembler {
         for (int y = y0; y < y0 + height; y++) for (int x = x0; x < x0 + width; x++) open[y][x] = true;
     }
 
-    /** 울퉁불퉁한 타원 빈터. 테두리 한 줄과 maxX 오른쪽은 건드리지 않는다 */
     private static void blob(boolean[][] open, Rng rng, Point c, int rx, int ry, int maxX) {
         int h = open.length;
         for (int y = Math.max(1, c.y() - ry); y <= Math.min(h - 2, c.y() + ry); y++) {
@@ -266,7 +242,6 @@ public final class TowerMapAssembler {
         open[c.y()][c.x()] = true;
     }
 
-    /** from에서 to까지 두 칸 너비로 판다. 가끔 옆으로 한 칸 샌다. x는 두 점 사이를 벗어나지 않는다 */
     private static void corridor(boolean[][] open, Rng rng, Point from, Point to) {
         int h = open.length;
         int w = open[0].length;
@@ -280,14 +255,13 @@ public final class TowerMapAssembler {
             int dy = Integer.signum(to.y() - y);
             int roll = rng.range(0, 9);
             if (roll < 2 && dx != 0) {
-                y = Math.max(2, Math.min(h - 3, y + (roll == 0 ? -1 : 1))); // 옆으로 샌다
+                y = Math.max(2, Math.min(h - 3, y + (roll == 0 ? -1 : 1)));
             } else if (dx != 0 && (dy == 0 || roll < 7)) {
                 x += dx;
             } else {
                 y += dy;
             }
         }
-        // 여기까지 오는 일은 없지만, 오면 곧게 잇는다
         while (x != to.x()) {
             x += Integer.signum(to.x() - x);
             carve(open, x, y, limitX);
@@ -300,7 +274,7 @@ public final class TowerMapAssembler {
 
     private static void carve(boolean[][] open, int x, int y, int limitX) {
         int h = open.length;
-        int x2 = x + 1 <= limitX ? x + 1 : x - 1; // 오른쪽 끝에서는 왼쪽으로 넓혀 두 칸 너비를 지킨다
+        int x2 = x + 1 <= limitX ? x + 1 : x - 1;
         int y2 = Math.min(h - 2, y + 1);
         open[y][x] = true;
         open[y][x2] = true;
@@ -317,7 +291,6 @@ public final class TowerMapAssembler {
         return true;
     }
 
-    /** from에서 상하좌우로 걸어서 닿는 칸 */
     private static boolean[][] reach(boolean[][] open, Point from) {
         int h = open.length;
         int w = open[0].length;

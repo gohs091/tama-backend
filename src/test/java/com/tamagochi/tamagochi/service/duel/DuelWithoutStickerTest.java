@@ -22,10 +22,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 듀얼만 켜고 스티커는 꺼진 앱 (운영에서 스티커를 아직 켜지 않은 때): 프로필 · 결과는 있고 가방만 404.
- * 사람끼리(광장 1대1 · 매일 대회)도 끈다 (운영 기본): 광장에 듀얼이 붙지 않고 판 보기 · 대회가 404, 밤 9시 점검도 없다. 스프링 문맥을 늘리지 않으려고 이 앱에서 함께 본다.
- */
 @SpringBootTest(properties = {"tamagotchi.duel.enabled=true", "tamagotchi.duel.friendly-enabled=false", "tamagotchi.duel.league-enabled=false"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

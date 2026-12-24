@@ -28,7 +28,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** 부화 · 진화 · 다시 시작 · 다시 그리기 때 끄적이 사건이 한 줄씩 남는다. 거절된 동작은 남기지 않는다 */
 class TamagotchiServiceUsageRecordTest {
 
     private final TamagotchiRepository repository = mock(TamagotchiRepository.class);
@@ -42,7 +41,6 @@ class TamagotchiServiceUsageRecordTest {
     void setUp() {
         service = service(recorder);
         when(user.getId()).thenReturn(1L);
-        // 진화에는 검은 잉크가 든다 (EvolutionInk): 넉넉히 둔다
         when(pointService.getWallet(user)).thenReturn(com.tamagochi.tamagochi.domain.point.PointWallet.builder().balance(100_000).build());
     }
 
@@ -64,7 +62,6 @@ class TamagotchiServiceUsageRecordTest {
         return Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).hunger(50).strength(50).build();
     }
 
-    /** 진화 가능 구간에 들어선 낙서 */
     private static Tamagotchi babyInZone() {
         int level = LevelRules.zoneStart(EvolutionStage.BABY);
         return Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(50).strength(50)

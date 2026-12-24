@@ -30,10 +30,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * 서버 판정 서비스 (API 없음): 한 사람의 판정 입력(끄적이 + 저장한 가방 · 작전)과 두 사람의 한 판.
- * DuelApiTest 와 같은 설정이라 스프링 문맥을 같이 쓴다. 아무것도 쓰지 않는지(가방 · 결과 표가 그대로인지)도 본다.
- */
 @SpringBootTest(properties = {"tamagotchi.duel.enabled=true", "tamagotchi.sticker.enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -88,7 +84,7 @@ class DuelMatchServiceTest {
         assertThat(ea.grown()).isEqualTo(2);
         assertThat(ea.player().deck()).containsExactly("border", "scribble", "skB", "shadow", "lastStand");
         assertThat(ea.player().plan()).isEqualTo("save");
-        assertThat(ea.player().fx().get(2)).isNotNull(); // 전설 잉크 · 운 0.2 → 붙는다
+        assertThat(ea.player().fx().get(2)).isNotNull();
         assertThat(eb.ready()).isTrue();
         assertThat(eb.grown()).isEqualTo(1);
 
@@ -100,7 +96,6 @@ class DuelMatchServiceTest {
         assertThat(o1.match().sides().get(0).name()).isEqualTo("꼬마");
         ObjectMapper om = new ObjectMapper();
         assertThat(om.writeValueAsString(o1)).isEqualTo(om.writeValueAsString(o2));
-        // 아무것도 쓰지 않는다
         assertThat(bags.count()).isEqualTo(bagRows);
         assertThat(results.count()).isEqualTo(resultRows);
     }
@@ -117,7 +112,7 @@ class DuelMatchServiceTest {
 
         User half = user("half");
         Tamagotchi ph = pet(half, EvolutionStage.ADULT, "반");
-        assertThat(service.entrant(half).why()).isEqualTo("BAG_NOT_READY"); // 가방을 저장한 적이 없다
+        assertThat(service.entrant(half).why()).isEqualTo("BAG_NOT_READY");
         bag(half, ph, Arrays.asList("border", null, "skB", "shadow", "lastStand"), "allin");
         DuelMatchService.Entrant e = service.entrant(half);
         assertThat(e.ready()).isFalse();
@@ -130,7 +125,7 @@ class DuelMatchServiceTest {
         DuelMatchService.Entrant eo = service.entrant(old);
         assertThat(eo.ready()).isTrue();
         assertThat(eo.player().plan()).isEqualTo("allin");
-        assertThat(eo.player().sv().get(2).A()).isEqualTo(78); // 잉크 없음 = 완성작 기본 숫자
+        assertThat(eo.player().sv().get(2).A()).isEqualTo(78);
         assertThat(eo.player().fx()).containsExactly(null, null, null);
     }
 }

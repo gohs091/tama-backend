@@ -13,7 +13,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 드래프트 규칙 표 · 세 장 (스프링 없이) */
 class DraftRulesTest {
 
     static final DraftRules RULES = DraftRules.load(StickerCatalog.load());
@@ -56,7 +55,6 @@ class DraftRulesTest {
         }
         assertThat(fifthLow).isZero();
         int total = tiers.values().stream().mapToInt(Integer::intValue).sum();
-        // 1 ~ 4번째: C 50 · U 32 · R 14 · SR 4% 근처
         assertThat(tiers.get(StickerTier.BASIC) * 100.0 / total).isBetween(44.0, 56.0);
         assertThat(tiers.get(StickerTier.STAR) * 100.0 / total).isBetween(26.0, 38.0);
         assertThat(tiers.get(StickerTier.SHINY) * 100.0 / total).isBetween(10.0, 18.0);

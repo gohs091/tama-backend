@@ -9,7 +9,6 @@ import java.io.UncheckedIOException;
 import java.util.Iterator;
 import java.util.Set;
 
-/** economy/*.json 을 읽는 작은 도우미. 깨진 값은 IllegalStateException (서버가 뜨지 않는다) */
 final class EconomyJson {
 
     private EconomyJson() {}
@@ -27,7 +26,6 @@ final class EconomyJson {
         if (n == null || !n.isObject()) throw new IllegalStateException(where + " 는 객체여야 해요");
     }
 
-    /** 밑줄(_)로 시작하는 칸은 설명이라 넘어간다. 모르는 칸이 있으면 오타로 본다 */
     static void requireKnownFields(JsonNode n, Set<String> known, String where) {
         for (Iterator<String> it = n.fieldNames(); it.hasNext(); ) {
             String f = it.next();

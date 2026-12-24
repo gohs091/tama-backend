@@ -27,14 +27,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 키운 방향 기록: 부른 자리에서는 메모리에만 더하고, 쓰기는 끄적이 · 날짜 한 줄에 한 번. 어떤 실패도 밖으로 던지지 않는다 */
 class PetGrowRecorderTest {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
-    /** 테스트에서 시간을 움직이는 시계 (한국 시간) */
     private static final class MutableClock extends Clock {
-        Instant now = Instant.parse("2026-11-30T03:00:00Z");   // 한국 시간 11/30 12:00
+        Instant now = Instant.parse("2026-11-30T03:00:00Z");
         @Override public ZoneId getZone() { return KST; }
         @Override public Clock withZone(ZoneId zone) { return this; }
         @Override public Instant instant() { return now; }
@@ -89,7 +87,7 @@ class PetGrowRecorderTest {
         assertThat(row.getLastPillAt()).isEqualTo(noon);
         assertThat(row.getStarveSpells()).isZero();
 
-        assertThat(recorder.flush()).isZero();   // 다 썼으면 더 쓸 것이 없다
+        assertThat(recorder.flush()).isZero();
     }
 
     @Test
@@ -102,7 +100,7 @@ class PetGrowRecorderTest {
         org.springframework.test.util.ReflectionTestUtils.setField(existing, "id", 7L);
 
         recorder.hunted(1L, pet);
-        clock.now = Instant.parse("2026-11-30T15:30:00Z");   // 한국 시간 12/1 00:30
+        clock.now = Instant.parse("2026-11-30T15:30:00Z");
         recorder.hunted(1L, pet);
         recorder.hunted(2L, pet());
 
@@ -117,13 +115,13 @@ class PetGrowRecorderTest {
     @Test
     @DisplayName("먹여서 굶주림 · 기운 없음이 끝났으면 그 구간의 길이를 더하고, 아직 이어지면 더하지 않는다")
     void spellsEndedByCare() {
-        Tamagotchi fed = pet();   // 먹인 뒤라 굶주림 표시가 없다
+        Tamagotchi fed = pet();
         LocalDateTime wall = LocalDateTime.now();
         recorder.cared(1L, fed, 1, 1, wall.minusMinutes(90), wall.minusMinutes(30));
 
         Tamagotchi stillEmpty = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(100).strength(0)
                 .hungryStartedAt(wall.minusMinutes(50)).strengthEmptySince(wall.minusMinutes(50)).build();
-        recorder.cared(1L, stillEmpty, 0, 0, wall.minusMinutes(50), wall.minusMinutes(50));   // 도시락이 모자라 여전히 0
+        recorder.cared(1L, stillEmpty, 0, 0, wall.minusMinutes(50), wall.minusMinutes(50));
 
         assertThat(recorder.flush()).isEqualTo(1);
         PetGrowDay row = saved(1).get(0);
@@ -141,14 +139,14 @@ class PetGrowRecorderTest {
         when(repository.saveAndFlush(any())).thenThrow(new IllegalStateException("DB 끊김"));
         recorder.hunted(1L, pet);
 
-        assertThatCode(recorder::flush).doesNotThrowAnyException();   // 1번째 실패
+        assertThatCode(recorder::flush).doesNotThrowAnyException();
         recorder.hunted(1L, pet);
-        assertThatCode(recorder::flush).doesNotThrowAnyException();   // 2번째 실패: 두 마리가 함께
+        assertThatCode(recorder::flush).doesNotThrowAnyException();
         ArgumentCaptor<PetGrowDay> captor = ArgumentCaptor.forClass(PetGrowDay.class);
         verify(repository, times(2)).saveAndFlush(captor.capture());
         assertThat(captor.getAllValues().get(1).getHunts()).isEqualTo(2);
 
-        recorder.flush();   // 3번째 실패: 버린다
+        recorder.flush();
         assertThat(recorder.flush()).isZero();
         verify(repository, times(3)).saveAndFlush(any());
     }
@@ -162,7 +160,7 @@ class PetGrowRecorderTest {
             recorder.hunted(1L, null);
             recorder.trained(1L, Tamagotchi.builder().publicId(null).evolutionStage(EvolutionStage.BABY).hunger(0).strength(0).build());
             recorder.cared(1L, null, 1, 1, null, null);
-            recorder.cared(1L, pet(), -3, -1, null, null);   // 더할 것이 없다
+            recorder.cared(1L, pet(), -3, -1, null, null);
             recorder.hunted(1L, pet());
             recorder.flush();
             recorder.stop();

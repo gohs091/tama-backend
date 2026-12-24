@@ -15,11 +15,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 장비 카탈로그 (resources/tower/gear.json). 지금 범위는 기본 무기 두 종(나무 붓·깃 펜촉)뿐이다.
- * 가격은 열매 정가만 허용한다. 잉크(유료로도 얻는 재화)나 다른 유료 가격이 있으면 로딩을 실패시킨다.
- * 전투력 숫자는 실리지 않는다. 수치는 임시이며, 밸런스를 바꿀 때는 JSON만 고친다.
- */
 public final class GearCatalog {
 
     private GearCatalog() {}
@@ -30,21 +25,13 @@ public final class GearCatalog {
     public enum Style { MELEE, RANGED }
     public enum Tier { T1 }
 
-    /** 정가. fruit만 허용한다 (잉크·조각은 이 카탈로그에 올 수 없다) */
     public record Price(int fruit) {}
 
-    /**
-     * 기본 무기. meleeDamage·rangedDamage는 자신의 스타일 쪽만 채울 수 있고, 지금은 둘 다 비워 둔다 (추가 피해 미정).
-     * 비운 쪽은 장착해도 그 공격 종류를 바꾸지 않는다 (맨손 = 시안 자이로 25·11 유지).
-     * unlockNpc는 가게 가드 훅(오쿠보 N-5). 이 카탈로그는 읽기만 하고, 구출 여부는 아직 검사하지 않는다.
-     */
     public record Weapon(String id, String emoji, String name, Slot slot, Style style, Tier tier, Price price,
                          int unlockFloor, String unlockNpc, Integer meleeDamage, Integer rangedDamage, String note) {}
 
-    /** 무기를 안 낀 기본 공격 */
     public record Unarmed(int meleeDamage, int rangedDamage, String note) {}
 
-    /** 지금 장착을 반영한 근접·원거리 기본 피해. 전투력 숫자가 아니다 */
     public record Attacks(int meleeDamage, int rangedDamage) {}
 
     private record Data(boolean provisional, String note, Unarmed unarmed, List<Weapon> weapons, Map<String, Weapon> byId) {}
@@ -72,7 +59,6 @@ public final class GearCatalog {
         return Optional.ofNullable(DATA.byId().get(id.trim()));
     }
 
-    /** 장착한 무기 id(없으면 맨손)로 근접·원거리 기본 피해를 계산한다 */
     public static Attacks attacks(String equippedWeaponId) {
         Unarmed bare = DATA.unarmed();
         int melee = bare.meleeDamage();
@@ -94,7 +80,6 @@ public final class GearCatalog {
         }
     }
 
-    /** 파일을 읽는 load와 테스트가 같이 쓴다. 깨진 값·잉크 가격·전투력 필드는 예외를 던진다 */
     static Data parse(JsonNode root) {
         requireObject(root, "tower/gear.json");
         rejectCombatPower(root, "tower/gear.json");
@@ -160,7 +145,6 @@ public final class GearCatalog {
         if (slot != Slot.WEAPON) {
             throw new IllegalStateException(where + " 는 지금 WEAPON 만 받을 수 있어요: " + slot);
         }
-        // 추가 피해는 미정일 수 있다. 채울 때는 자기 스타일 쪽만 (근접 무기에 rangedDamage 금지, 그 반대도 금지)
         if (style == Style.MELEE && ranged != null) {
             throw new IllegalStateException(where + " 근접 무기는 rangedDamage 를 비워야 해요 (원거리는 맨손 유지)");
         }
@@ -172,7 +156,6 @@ public final class GearCatalog {
 
     private static Price price(JsonNode n, String where) {
         requireObject(n, where);
-        // 잉크·조각 등 열매가 아닌 가격이 있으면 로딩 실패 (유료 재화로 전투력을 팔지 않기 위해)
         for (Iterator<String> it = n.fieldNames(); it.hasNext(); ) {
             String field = it.next();
             if (!"fruit".equals(field)) {
@@ -211,7 +194,6 @@ public final class GearCatalog {
         }
     }
 
-    /** 전투력 숫자(BP)는 데이터에 실리지 않는다 */
     private static void rejectCombatPower(JsonNode n, String where) {
         for (Iterator<String> it = n.fieldNames(); it.hasNext(); ) {
             String field = it.next();
@@ -266,7 +248,6 @@ public final class GearCatalog {
         return n;
     }
 
-    /** 필드가 없거나 null이면 비운다. 있으면 1 이상 */
     private static Integer optionalPositiveInt(JsonNode node, String field, String where) {
         JsonNode v = node.get(field);
         if (v == null || v.isNull()) return null;

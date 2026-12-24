@@ -14,12 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * 완성작 진화 전에 "디자인"을 먼저 한다 (텍스트 모델).
- * 원본·잉크·진영을 그대로 그림 모델에 던지면 재료를 하나씩 붙인 콜라주가 나와 불쾌한 골짜기가 생긴다.
- * 그래서 지금 모습 이미지와 재료를 보고 콘셉트 하나·배색·몸 구조·시선 포인트·부위로 정리한 설계서를 만들고,
- * 그림 모델은 그 설계서대로 그린다. 실패하면 빈 값 (호출하는 쪽은 기존 프롬프트로 그린다).
- */
 @Service
 @Slf4j
 public class EvolutionDesignService {
@@ -38,11 +32,6 @@ public class EvolutionDesignService {
         this.openAiClient = WebClient.builder().baseUrl("https://api.openai.com").build();
     }
 
-    /**
-     * @param currentPng 지금 모습(스케치) 이미지
-     * @param origin     처음 그린 그림 분석 (없으면 null)
-     * @param inkText    흡수한 잉크 문장 (없으면 null)
-     */
     public Optional<JsonNode> designFinal(byte[] currentPng, String mimeType, DoodleSubject origin, String inkText,
                                           String factionMotifs, String factionColors) {
         if (currentPng == null || currentPng.length == 0 || openAiApiKey == null || openAiApiKey.isBlank()) return Optional.empty();

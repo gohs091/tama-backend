@@ -31,7 +31,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 스위치가 꺼져 있을 때: 둘 다 꺼지면 API 가 없고, 하나만 꺼지면 그쪽은 비어 보이고 POST 는 거절한다 */
 class TodayOffTest {
 
     @Test
@@ -49,7 +48,6 @@ class TodayOffTest {
         verifyNoInteractions(stamps, claims, points);
     }
 
-    /** 기본 설정(운영에 배포만 했을 때): /api/today 가 없다 → 앱은 버튼을 그리지 않는다 */
     @Nested
     @SpringBootTest
     @AutoConfigureMockMvc
@@ -70,7 +68,6 @@ class TodayOffTest {
         }
     }
 
-    /** 퀘스트만 켰을 때: API 는 있고 출석 덩어리는 비어 있다 */
     @Nested
     @SpringBootTest(properties = "economy.quest.enabled=true")
     @AutoConfigureMockMvc

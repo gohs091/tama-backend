@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** 검은 잉크 벌이(economy.*). 기본값은 application.yml 과 같다 (EconomyRules.legacy). 잘못된 값이면 서버가 뜨지 않는다 */
 @Configuration
 public class EconomyConfig {
 
@@ -19,9 +18,13 @@ public class EconomyConfig {
             @Value("${economy.hunt.painter-double-kills-per-day:-1}") int huntPainterDoubleKillsPerDay,
             @Value("${economy.spar.light-cost:10}") int sparLightCost,
             @Value("${economy.spar.light-rounds-per-day:0}") int sparLightRoundsPerDay,
+            @Value("${economy.spar.rescue-per-day:20}") int sparRescuePerDay,
+            @Value("${economy.spar.rescue-win-ink:30}") int sparRescueWinInk,
+            @Value("${economy.spar.rescue-lose-ink:5}") int sparRescueLoseInk,
             @Value("${economy.attendance.enabled:false}") boolean attendanceEnabled,
             @Value("${economy.quest.enabled:false}") boolean questEnabled) {
         return new EconomyRules(huntPouchPerKill, huntPouchCap, huntPouchAdMultiplier, huntDrainEvery, huntLightKillsPerDay,
-                huntPainterDoubleKillsPerDay, sparLightCost, sparLightRoundsPerDay, attendanceEnabled, questEnabled);
+                huntPainterDoubleKillsPerDay, sparLightCost, sparLightRoundsPerDay,
+                sparRescuePerDay, sparRescueWinInk, sparRescueLoseInk, attendanceEnabled, questEnabled);
     }
 }

@@ -22,7 +22,7 @@ class StarterPetTest {
     @Test
     @DisplayName("목록의 기술은 앱이 그릴 수 있는 값이다: 다듬어도 그대로이고, 아이마다 세 단계에 하나씩 있다")
     void catalog_skillsAreValid() {
-        assertThat(StarterCatalog.all()).extracting(StarterCatalog.Starter::id).containsExactly("cat", "dog", "rabbit", "tiger", "train", "dino", "crow");   // 앱의 STARTER_INFO 와 같은 아이들
+        assertThat(StarterCatalog.all()).extracting(StarterCatalog.Starter::id).containsExactly("cat", "dog", "rabbit", "tiger", "train", "dino", "crow");
         for (StarterCatalog.Starter s : StarterCatalog.all()) {
             assertThat(s.kind()).isNotBlank();
             assertThat(s.skills()).hasSize(3);
@@ -56,12 +56,12 @@ class StarterPetTest {
         Tamagotchi pet = egg();
         pet.adoptStarter("rabbit");
         pet.hatch();
-        pet.reset(NOW);                       // 잡혀가서 다시 시작
+        pet.reset(NOW);
         assertThat(pet.isStarter()).isFalse();
-        assertThat(pet.hatchFree(NOW)).isFalse();   // 그리는 끄적이라면 두 번째 알은 붉은 잉크가 든다
-        pet.adoptStarter("rabbit");                 // 같은 스타팅으로 다시
+        assertThat(pet.hatchFree(NOW)).isFalse();
+        pet.adoptStarter("rabbit");
         assertThat(pet.hatchFree(NOW)).isTrue();
-        assertThat(pet.freeHatchAt()).isNull();     // 기다릴 것이 없다
+        assertThat(pet.freeHatchAt()).isNull();
         assertThat(TamagotchiResponse.from(pet, NOW).getHatchFreeBy()).isEqualTo("STARTER");
         assertThat(TamagotchiResponse.from(pet, NOW).isHatchFree()).isTrue();
     }
@@ -71,14 +71,14 @@ class StarterPetTest {
     void skill_followsStage() {
         Tamagotchi pet = egg();
         pet.adoptStarter("tiger");
-        assertThat(BattleSkillService.current(pet)).isEmpty();          // 알은 기술이 없다
+        assertThat(BattleSkillService.current(pet)).isEmpty();
         pet.hatch();
         assertThat(BattleSkillService.current(pet)).contains(StarterCatalog.find("tiger").orElseThrow().skills().get(0));
         assertThat(pet.getSkillTemplate()).isNull();
         TamagotchiResponse res = TamagotchiResponse.from(pet, NOW);
         assertThat(res.getStarterId()).isEqualTo("tiger");
         assertThat(res.getSkill().name()).isEqualTo("아기 발톱");
-        assertThat(res.getSketchImageUrl()).isNull();                   // 원본 그림이 없다: 앱은 starterId 로 그림을 채운다
+        assertThat(res.getSketchImageUrl()).isNull();
     }
 
     @Test

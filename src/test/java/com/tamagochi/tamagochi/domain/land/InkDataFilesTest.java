@@ -7,11 +7,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** resources/inks/ 잉크 파일 검사: 새 잉크를 추가할 때 빠뜨린 칸을 여기서 잡는다 */
 class InkDataFilesTest {
 
     private static List<LandCatalog.Ink> allInks() {
-        // 계열 28 + 잉크 394 (계열 잉크 id는 family.<key>)
         return java.util.stream.Stream.concat(
                         java.util.stream.Stream.of("beast", "bird", "insect", "spirit", "fish", "crustacean", "tentacle", "marine",
                                         "plant", "flower", "reptile", "primate", "clockwork", "electric", "steel", "engine",

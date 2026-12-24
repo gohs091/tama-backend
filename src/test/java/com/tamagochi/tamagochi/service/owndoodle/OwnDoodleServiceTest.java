@@ -39,23 +39,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 나만의 끄적이 보관함: 값을 한 번만 받고, 값을 받은 뒤에만 그리고, 그린 끄적이를 다시 데려온다.
- * 12/12: 첫 한 마리는 값이 없고(알 깨우기), 그림은 아껴 그린다 (깨어날 때 낙서 한 장, 자랄 때 그 단계의 세 장).
- * 스프링 문맥 없이 돈다 (테스트 문맥 수의 한계 때문에: build.gradle.kts 의 설명). 저장소 · 지갑 · 그리는 일은 가짜다.
- */
 class OwnDoodleServiceTest {
-
-    /** 1x1 PNG */
     private static final String SKETCH = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     private static final int PRICE = 27;
-    /** 서비스 시계: 2026-12-06 21:00 (한국) */
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 6, 21, 0);
 
     private final OwnDoodleRepository doodles = mock(OwnDoodleRepository.class);
     private final TamagotchiRepository pets = mock(TamagotchiRepository.class);
     private final PointService points = mock(PointService.class);
     private final EggSketchRepository eggs = mock(EggSketchRepository.class);
+    private final com.tamagochi.tamagochi.service.storage.PetImageFetcher fetcher = mock(com.tamagochi.tamagochi.service.storage.PetImageFetcher.class);
+    private final com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService tamagotchiService = mock(com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService.class);
     private final FakeStore store = new FakeStore();
     private final FakePainter painter = new FakePainter();
     private final List<OwnDoodle> saved = new ArrayList<>();
@@ -66,7 +60,7 @@ class OwnDoodleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new OwnDoodleService(doodles, pets, points, store, painter, Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneId.of("Asia/Seoul")), PRICE);
+        service = new OwnDoodleService(doodles, pets, points, store, painter, fetcher, tamagotchiService, eggs, Clock.fixed(Instant.parse("2026-12-06T12:00:00Z"), ZoneId.of("Asia/Seoul")), PRICE);
         when(doodles.save(any(OwnDoodle.class))).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(doodles.findByUserIdAndRequestId(eq(7L), anyString())).thenAnswer(inv -> saved.stream().filter(d -> d.getRequestId().equals(inv.getArgument(1))).findFirst());
         when(doodles.findByPublicId(anyString())).thenAnswer(inv -> saved.stream().filter(d -> d.getPublicId().equals(inv.getArgument(0))).findFirst());
@@ -76,10 +70,8 @@ class OwnDoodleServiceTest {
         when(eggs.findByUserId(7L)).thenAnswer(inv -> eggRows.stream().findFirst());
         when(eggs.save(any(EggSketch.class))).thenAnswer(inv -> { eggRows.add(inv.getArgument(0)); return inv.getArgument(0); });
         when(eggs.deleteByUserId(7L)).thenAnswer(inv -> { long n = eggRows.size(); eggRows.clear(); return n; });
-        service.useEggs(eggs);
     }
 
-    /** 그리는 일이 한 것처럼: 지금 그릴 것을 다 올리고 끝났다고 알린다 */
     private void paintAll(String id) {
         OwnDoodleViews.Job job = service.job(id).orElseThrow();
         for (String slot : job.missing()) service.painted(id, slot, "public/pets/" + id + "/" + slot + ".abcd1234.png", OwnDoodle.STAGES.contains(slot) ? "right" : null);
@@ -87,12 +79,10 @@ class OwnDoodleServiceTest {
         service.finished(id);
     }
 
-    /** 이미 한 마리가 있는 사람 (다음 것부터 값이 있다) */
     private void haveOne() {
         saved.add(OwnDoodle.bought(7L, "req-old-0001", null, 0, NOW));
     }
 
-    /** 예전 끄적이처럼 아홉 장을 한꺼번에 그리게 한다 (paint_up_to 가 비어 있던 행) */
     private static void legacy(OwnDoodle d) {
         ReflectionTestUtils.setField(d, "paintUpTo", null);
     }
@@ -109,14 +99,14 @@ class OwnDoodleServiceTest {
         d.ready(NOW);
         assertThat(d.isReady()).isTrue();
 
-        assertThat(d.grow(1)).isTrue();   // 다 그려 둔 것에 새로 그릴 것: 다시 그리는 중
+        assertThat(d.grow(1)).isTrue();
         assertThat(d.getStatus()).isEqualTo(OwnDoodle.PAINTING);
         assertThat(d.needed()).containsExactly("baby", "child", "child-back", "child-thumb");
         assertThat(d.missing()).containsExactly("child", "child-back", "child-thumb");
         assertThatThrownBy(() -> d.ready(NOW)).isInstanceOf(IllegalStateException.class);
         assertThat(d.grow(1)).isFalse();
         assertThat(d.grow(0)).isFalse();
-        assertThat(d.getPaintUpTo()).isEqualTo(1);   // 내리지 않는다
+        assertThat(d.getPaintUpTo()).isEqualTo(1);
         for (String s : List.of("child", "child-back", "child-thumb")) d.keep(s, "k-" + s);
         d.ready(NOW);
 
@@ -126,12 +116,10 @@ class OwnDoodleServiceTest {
         assertThat(d.grow(5)).isFalse();
         assertThat(d.getPaintUpTo()).isEqualTo(2);
 
-        // 그리는 중에 자라면 칸만 올리고(그리는 쪽이 끝낼 때 이어 그린다) false
         OwnDoodle painting = OwnDoodle.bought(7L, "req-0002", null, 0, NOW);
         assertThat(painting.grow(1)).isFalse();
         assertThat(painting.missing()).containsExactly("baby", "child", "child-back", "child-thumb");
 
-        // 예전 끄적이: 아홉 장 다 있어야 하고, 자라도 바뀌지 않는다
         OwnDoodle old = OwnDoodle.bought(7L, "req-0003", null, 0, NOW);
         legacy(old);
         assertThat(old.needed()).isEqualTo(OwnDoodle.SLOTS);
@@ -177,7 +165,7 @@ class OwnDoodleServiceTest {
     @DisplayName("알 깨우기: 아침(morning)은 그린 다음 날부터, 광고 · iOS 는 바로. 값 없이 낙서 한 장만 그리고 알은 지운다")
     void hatch() {
         assertThatThrownBy(() -> service.hatch(user, "req-hatch1", "ad", null, null)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "NO_EGG");
-        eggRows.add(EggSketch.of(7L, SKETCH, SKETCH, LocalDateTime.of(2026, 12, 6, 8, 0)));   // 오늘 아침에 그렸다
+        eggRows.add(EggSketch.of(7L, SKETCH, SKETCH, LocalDateTime.of(2026, 12, 6, 8, 0)));
         assertThatThrownBy(() -> service.hatch(user, "req-hatch1", "morning", null, null)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "EGG_NOT_YET");
         assertThatThrownBy(() -> service.hatch(user, "req-hatch1", "night", null, null)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "BAD_VIA");
         assertThat(saved).isEmpty();
@@ -198,7 +186,6 @@ class OwnDoodleServiceTest {
         assertThat(eggRows).isEmpty();
         verify(points, never()).useRedInk(any(), anyInt(), anyString());
 
-        // 같은 요청이 다시 오면 그 끄적이 (알이 없어도). 다른 요청은 이미 깨어났다
         assertThat(service.hatch(user, "req-hatch1", "ad", null, null).id()).isEqualTo(item.id());
         eggRows.add(EggSketch.of(7L, SKETCH, SKETCH, LocalDateTime.of(2026, 12, 5, 23, 0)));
         assertThatThrownBy(() -> service.hatch(user, "req-hatch2", "morning", null, null)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", "ALREADY_HATCHED");
@@ -212,7 +199,7 @@ class OwnDoodleServiceTest {
         eggRows.add(EggSketch.of(7L, SKETCH, SKETCH, LocalDateTime.of(2026, 12, 5, 23, 59)));
         assertThat(service.hatch(user, "req-morning", "morning", null, null).status()).isEqualTo("PAINTING");
 
-        saved.clear();   // 다른 사람이 처음 깨우는 것처럼
+        saved.clear();
         eggRows.add(EggSketch.of(7L, SKETCH, SKETCH, NOW.minusMinutes(1)));
         assertThat(service.hatch(user, "req-ios-001", "ios", null, null).status()).isEqualTo("PAINTING");
     }
@@ -262,14 +249,14 @@ class OwnDoodleServiceTest {
         legacy(saved.get(1));
         service.painted(id, "baby", "k-baby", "left");
         service.painted(id, "baby-back", "k-baby-back", null);
-        assertThatThrownBy(() -> service.finished(id)).isInstanceOf(IllegalStateException.class);   // 아직 일곱 장이 없다
+        assertThatThrownBy(() -> service.finished(id)).isInstanceOf(IllegalStateException.class);
         service.failed(id, "그림 모델이 답하지 않아요");
         OwnDoodleViews.Item stopped = service.shelf(user).doodles().get(1);
         assertThat(stopped.status()).isEqualTo("FAILED");
         assertThat(stopped.painted()).isEqualTo(2);
         assertThat(stopped.total()).isEqualTo(9);
         assertThat(stopped.canRetry()).isTrue();
-        assertThat(service.job(id)).isEmpty();   // 멈춘 것은 다시 그리라고 하기 전에는 일감이 아니다
+        assertThat(service.job(id)).isEmpty();
 
         assertThat(service.retry(user, id).status()).isEqualTo("PAINTING");
         assertThat(painter.asked).containsExactly(id, id);
@@ -282,8 +269,8 @@ class OwnDoodleServiceTest {
         assertThat(done.kind()).isEqualTo("까마귀");
         assertThat(done.looks()).hasSize(3).allSatisfy(l -> { assertThat(l.side()).isNotNull(); assertThat(l.back()).isNotNull(); assertThat(l.thumb()).isNotNull(); });
         assertThat(done.looks().get(0).facing()).isEqualTo("left");
-        verify(points, times(1)).useRedInk(any(), anyInt(), anyString());   // 다시 그려도 값은 한 번
-        assertThat(service.retry(user, id).status()).isEqualTo("READY");    // 다 그린 것은 다시 그리지 않는다
+        verify(points, times(1)).useRedInk(any(), anyInt(), anyString());
+        assertThat(service.retry(user, id).status()).isEqualTo("READY");
         assertThat(painter.asked).hasSize(2);
     }
 
@@ -303,7 +290,7 @@ class OwnDoodleServiceTest {
         String id = service.buy(user, SKETCH, "req-0001").id();
         Tamagotchi egg = Tamagotchi.builder().name("끄적이").evolutionStage(EvolutionStage.EGG).build();
         when(pets.findActiveByUserId(7L)).thenReturn(Optional.of(egg));
-        assertThatThrownBy(() -> service.adopt(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_READY");   // 낙서도 아직
+        assertThatThrownBy(() -> service.adopt(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_READY");
         paintAll(id);
 
         Tamagotchi pet = service.adopt(user, id);
@@ -312,18 +299,16 @@ class OwnDoodleServiceTest {
         assertThat(pet.isStarter()).isFalse();
         assertThat(pet.hatchFree()).isTrue();
         assertThat(pet.getBabyImageKey()).endsWith("/baby.abcd1234.png");
-        assertThat(pet.getChildImageKey()).isNull();   // 스케치는 자랄 때 그린다
+        assertThat(pet.getChildImageKey()).isNull();
         assertThat(pet.getAdultImageKey()).isNull();
         assertThat(pet.getSketchImageKey()).contains("/sketch.");
 
-        // 잡혀가서 새 알이 됐다: 표시는 비지만 보관함에는 그대로 있어서 값 없이 다시 데려온다
         pet.reset(LocalDateTime.of(2026, 12, 7, 9, 0));
         assertThat(pet.getOwnDoodleId()).isNull();
         assertThat(pet.getBabyImageKey()).isNull();
         assertThat(service.adopt(user, id).getOwnDoodleId()).isEqualTo(id);
         verify(points, never()).useRedInk(any(), anyInt(), anyString());
 
-        // 알이 아니면 못 데려온다. 남의 끄적이도 못 데려온다
         Tamagotchi grown = Tamagotchi.builder().name("끄적이").evolutionStage(EvolutionStage.BABY).build();
         when(pets.findActiveByUserId(7L)).thenReturn(Optional.of(grown));
         assertThatThrownBy(() -> service.adopt(user, id)).isInstanceOf(IllegalStateException.class);
@@ -343,7 +328,7 @@ class OwnDoodleServiceTest {
         Tamagotchi gone = Tamagotchi.builder().name("떠난 아이").evolutionStage(EvolutionStage.CHILD).ownDoodleId(id).deadAt(NOW).build();
         when(pets.findAllByOwnDoodleIdAndStatus(id, PetStatus.ACTIVE)).thenReturn(List.of(pet, gone));
 
-        service.grown(pet);   // 낙서: 그릴 것이 없다
+        service.grown(pet);
         assertThat(painter.asked).containsExactly(id);
 
         pet.evolve(EvolutionStage.CHILD);
@@ -351,7 +336,7 @@ class OwnDoodleServiceTest {
         assertThat(painter.asked).containsExactly(id, id);
         OwnDoodleViews.Item growing = service.shelf(user).doodles().get(0);
         assertThat(growing).extracting(OwnDoodleViews.Item::status, OwnDoodleViews.Item::painted, OwnDoodleViews.Item::total).containsExactly("PAINTING", 1, 4);
-        service.grown(pet);   // 두 번 불러도 한 번
+        service.grown(pet);
         assertThat(painter.asked).hasSize(2);
 
         paintAll(id);
@@ -361,7 +346,6 @@ class OwnDoodleServiceTest {
         assertThat(gone.getChildImageKey()).isNull();
         verify(points, never()).useRedInk(any(), anyInt(), anyString());
 
-        // 완성작을 잉크 모습으로 입고 있으면 그 단계 그림은 건드리지 않는다
         pet.keepInkLook("adult", "look-1", "public/looks/look-1/side.png", "left");
         pet.evolve(EvolutionStage.ADULT);
         service.grown(pet);
@@ -376,7 +360,7 @@ class OwnDoodleServiceTest {
         String id = service.buy(user, SKETCH, "req-0001").id();
         OwnDoodleViews.Job first = service.job(id).orElseThrow();
         assertThat(first.missing()).containsExactly("baby");
-        assertThat(saved.get(0).grow(1)).isFalse();   // 그리는 중이라 칸만 올린다
+        assertThat(saved.get(0).grow(1)).isFalse();
         service.painted(id, "baby", "k-baby", "right");
         service.finished(id);
         assertThat(saved.get(0).getStatus()).isEqualTo("PAINTING");
@@ -398,12 +382,10 @@ class OwnDoodleServiceTest {
         assertThatThrownBy(() -> service.read(user, SKETCH)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_READ_LIMIT");
         assertThat(painter.reads).isEqualTo(OwnDoodleService.READS_PER_DAY);
 
-        // 거북이가 아니라 강아지라고 고쳐서 산다
         OwnDoodleViews.Item item = service.buy(user, SKETCH, "req-0001", null, " 강아지 ");
         assertThat(item.kind()).isEqualTo("강아지");
         assertThat(service.job(item.id()).orElseThrow().kind()).isEqualTo("강아지");
         assertThatThrownBy(() -> service.buy(user, SKETCH, "req-0002", null, "가".repeat(21))).isInstanceOf(CodedException.class).extracting("code").isEqualTo("BAD_KIND");
-        // 이름 없이 사면 그릴 때 정한다
         assertThat(service.job(service.buy(user, SKETCH, "req-0003").id()).orElseThrow().kind()).isNull();
     }
 
@@ -416,16 +398,14 @@ class OwnDoodleServiceTest {
         when(pets.findActiveByUserId(7L)).thenReturn(Optional.of(grown));
         assertThatThrownBy(() -> service.adopt(user, id)).isInstanceOf(IllegalStateException.class);
         List<User> restarted = new ArrayList<>();
-        service.useRestarter(u -> { restarted.add(u); grown.reset(LocalDateTime.of(2026, 12, 7, 9, 0)); return grown; });
+        when(tamagotchiService.reset(any(User.class))).thenAnswer(inv -> { restarted.add(inv.getArgument(0)); grown.reset(LocalDateTime.of(2026, 12, 7, 9, 0)); return grown; });
         Tamagotchi pet = service.adopt(user, id, true);
         assertThat(restarted).containsExactly(user);
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.EGG);
         assertThat(pet.getOwnDoodleId()).isEqualTo(id);
         assertThat(pet.isStarter()).isFalse();
-        // 스타팅을 키우다 바꿔 데려온 알도 그냥 깨운다 (첫 알이 아니어도 붉은 잉크가 들지 않는다)
         assertThat(pet.hatchFree()).isTrue();
         assertThat(pet.hatchFree(LocalDateTime.of(2026, 12, 7, 9, 1))).isTrue();
-        // 이미 알이면 새로 돌리지 않는다
         service.adopt(user, id, true);
         assertThat(restarted).hasSize(1);
     }
@@ -436,8 +416,8 @@ class OwnDoodleServiceTest {
         String id = service.buy(user, SKETCH, "req-0001").id();
         assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_NOT_READY");
         paintAll(id);
-        assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_IMAGE_MISSING");   // 받아 오는 길이 없다
-        service.useFetcher(key -> key.getBytes());
+        assertThatThrownBy(() -> service.sides(user, id)).isInstanceOf(CodedException.class).extracting("code").isEqualTo("OWN_DOODLE_IMAGE_MISSING");
+        when(fetcher.fetch(anyString())).thenAnswer(inv -> inv.<String>getArgument(0).getBytes());
         assertThat(service.sides(user, id).keySet()).containsExactly("BABY");
         saved.get(0).grow(2);
         paintAll(id);

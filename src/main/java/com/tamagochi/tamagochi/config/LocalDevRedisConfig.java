@@ -13,11 +13,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 로컬 개발(localdev 프로필) 전용: Redis 없이 앱이 돌도록 메모리에서 흉내 낸다.
- * 서버가 Redis를 쓰는 곳(중복 요청 방지 키, 하루 횟수 카운터, 이미지 생성 한도)에 필요한 동작만 구현했다.
- * 운영·테스트 설정에서는 만들어지지 않는다.
- */
 @Configuration
 @Profile("localdev")
 public class LocalDevRedisConfig {
@@ -41,7 +36,6 @@ public class LocalDevRedisConfig {
 
         @Override
         public void afterPropertiesSet() {
-            // 연결 팩토리가 없어도 되도록 검증을 건너뛴다
         }
 
         @Override
@@ -105,7 +99,6 @@ public class LocalDevRedisConfig {
             return true;
         }
 
-        /** set(key, value) / set(key, value, Duration) / set(key, value, long, TimeUnit) */
         private synchronized void set(String key, String value, Object[] args) {
             long ttlMillis = 0;
             if (args.length == 4) ttlMillis = ((TimeUnit) args[3]).toMillis((Long) args[2]);

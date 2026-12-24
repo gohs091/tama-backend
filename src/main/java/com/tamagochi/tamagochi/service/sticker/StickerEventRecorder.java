@@ -18,14 +18,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 앱이 보내는 스티커 화면 사건(문구점 열기 · 확률 화면 셋 · 사기 취소 · 수첩 열기 · 뜯기 연출)을 sticker_event 에 남긴다.
- * UsageRecorder 와 같은 방식이라 원래 흐름에 끼어들지 않는다:
- * - 어느 메서드도 예외를 던지지 않는다. 모르는 사건 · 값이면 조용히 버린다. 저장에 실패하면 로그만 남긴다.
- * - 저장은 스레드 하나짜리 실행기에서 한다. 부른 쪽은 일을 넣고 바로 돌아간다(큐가 넘치면 그 줄은 버린다).
- * - 한 사람이 1분에 {@link #PER_MINUTE}개를 넘게 보내면 넘친 것은 버린다.
- * tamagotchi.sticker.enabled 가 true 일 때만 만들어진다.
- */
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "tamagotchi.sticker.enabled", havingValue = "true")
@@ -38,7 +30,6 @@ public class StickerEventRecorder {
     private final StickerService stickerService;
     private final Clock clock;
     private final ExecutorService executor;
-    /** 사람마다 [분, 그 분에 받은 수] */
     private final ConcurrentHashMap<Long, long[]> rate = new ConcurrentHashMap<>();
 
     @Autowired
@@ -63,7 +54,6 @@ public class StickerEventRecorder {
         }
     }
 
-    /** 앱이 보낸 사건 하나. 받았으면 true (버렸으면 false). 예외를 던지지 않는다 */
     public boolean record(Long userId, String typeRaw, String packRaw, String detailRaw, Integer count) {
         try {
             if (userId == null || typeRaw == null) return false;
@@ -73,7 +63,7 @@ public class StickerEventRecorder {
             } catch (IllegalArgumentException e) {
                 return false;
             }
-            if (!type.fromApp()) return false;   // 서버가 적는 사건은 앱이 보낼 수 없다
+            if (!type.fromApp()) return false;
             String detail = detailRaw == null || detailRaw.isBlank() ? null : detailRaw.trim().toUpperCase(Locale.ROOT);
             if (detail != null && !type.details().contains(detail)) return false;
             String pack = packRaw == null || packRaw.isBlank() ? null
@@ -89,7 +79,7 @@ public class StickerEventRecorder {
                 }
             });
             return true;
-        } catch (Exception e) {   // 큐가 넘침 등
+        } catch (Exception e) {
             log.warn("스티커 화면 사건을 넣지 못함 (버림) - user: {}, type: {}", userId, typeRaw, e);
             return false;
         }
@@ -98,7 +88,7 @@ public class StickerEventRecorder {
     private boolean allow(Long userId) {
         long minute = clock.millis() / 60_000;
         long[] slot = rate.compute(userId, (k, v) -> v == null || v[0] != minute ? new long[]{minute, 1} : new long[]{minute, v[1] + 1});
-        if (rate.size() > 50_000) rate.entrySet().removeIf(e -> e.getValue()[0] != minute);   // 지난 분은 비운다
+        if (rate.size() > 50_000) rate.entrySet().removeIf(e -> e.getValue()[0] != minute);
         return slot[1] <= PER_MINUTE;
     }
 }

@@ -14,7 +14,6 @@ import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 전투 규칙 데이터 골격(resources/tower/*.json)이 읽히고, 시안에서 옮긴 값·임시 표시·꺼 둔 플래그가 그대로인지 */
 class TowerCombatDataTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper()
@@ -54,7 +53,6 @@ class TowerCombatDataTest {
         assertThat(charged.get("mpCost").asInt()).isEqualTo(20);
         assertThat(charged.get("chargeSeconds").asDouble()).isEqualTo(1.5);
         assertThat(charged.get("cooldownSeconds").asDouble()).isEqualTo(2.5);
-        // 배율 표: 시간% / 피해% / 밀림% / MP%
         int[][] table = {{9, 117, 27, 0}, {-9, 18, 27, 36}, {-18, 36, 27, 18}, {0, 36, 72, 54}};
         for (int i = 0; i < 4; i++) {
             JsonNode s = root.get("skills").get(i);
@@ -103,7 +101,7 @@ class TowerCombatDataTest {
         assertThat(root.get("provisional").asBoolean()).isTrue();
         assertThat(root.get("status").asText()).isEqualTo("미정");
         assertThat(root.get("nodes").isArray()).isTrue();
-        assertThat(root.get("nodes")).isEmpty(); // 노드 트리는 H-3에서 채운다
+        assertThat(root.get("nodes")).isEmpty();
         JsonNode rules = root.get("pointRules");
         assertThat(rules.get("decided").isNull()).isTrue();
         assertThat(rules.get("document").get("pointsPerLevel").asInt()).isEqualTo(1);

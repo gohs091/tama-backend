@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** 광장 신고. 운영자가 훑어볼 수 있게 신고당한 사람의 최근 말(줄바꿈으로 이은 열 줄)과 방 열쇠를 같이 남긴다 */
 @Entity
 @Table(name = "plaza_report")
 @Getter
@@ -24,7 +23,6 @@ public class PlazaReport {
     @Column(name = "target_id", nullable = false)
     private Long targetId;
 
-    /** chat | name | etc */
     @Column(name = "reason", nullable = false, length = 16)
     private String why;
 

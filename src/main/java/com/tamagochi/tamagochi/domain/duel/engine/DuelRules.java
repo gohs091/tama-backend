@@ -5,33 +5,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 카드 듀얼의 임시 숫자 (프론트 판정 40판 = 계산판 sim40 과 같은 값). 밸런스를 다시 잡으면 프론트 계산판 · 기대값 파일과 함께 여기를 바꾸고 {@link #RULE_VERSION} 을 올린다.
- * 출처 (tama-frontend src/duel/dev): duelCore.ts 의 DUEL_RULE_DRAFT · DUEL_CARD_NAMES · DUEL_CARD_ICONS,
- * effects.ts 의 EFFECT_RULE, skillRules.ts 의 SKILL_RULE, duelBrain.ts 의 PLANS · BRAIN.
- * 기대값 파일(reference-duels-40.json)의 rule 과 같은지 DuelReferenceTest 가 본다.
- */
 public final class DuelRules {
 
     private DuelRules() {}
 
-    /** 읽기 전용 표. null 열쇠로 찾아도 예외 없이 null (Map.of 는 null 열쇠에 예외를 던진다) */
     static <K, V> Map<K, V> nullSafe(Map<K, V> m) {
         return Collections.unmodifiableMap(new java.util.HashMap<>(m));
     }
 
-    /** 판정 규칙 판 (계산판 번호. 40: 딱지를 번갈아 켠다) */
     public static final String RULE_VERSION = "40";
 
-    /** 턴 플레이어(먼저 켜거나 넘기는 쪽)를 정하는 법: ALT 턴마다 번갈아 · LOSER 지난 턴에 진 쪽 · WINNER 이긴 쪽 (1턴은 운, 아무도 잃지 않은 턴 뒤는 번갈아) */
     public enum Lead { ALT, LOSER, WINNER }
 
-    /** 켜기가 끝나는 법: BOTH 두 쪽이 잇달아 넘기면 · LEAD 턴 플레이어가 넘기면 (상대가 한 번이라도 고른 뒤) */
     public enum ArmEnd { BOTH, LEAD }
 
-    /** 주인 결정(2026-12-01): 이긴 쪽이 먼저 내보이고 진 쪽이 보고 맞선다 */
     public static final Lead LEAD = Lead.WINNER;
-    /** 운의 자리: 1턴의 턴 플레이어 */
     public static final int LEAD_SALT = 61;
     public static final ArmEnd END = ArmEnd.BOTH;
 
@@ -43,7 +31,6 @@ public final class DuelRules {
     public static final int MAX_TURNS = 60;
     public static final int FACTION_DISCOUNT = 5;
     public static final int DISCOUNT_FROM = 10;
-    /** 방어가 필살기를 막을 때 그래도 들어가는 몫 [막는 쪽이 낙서 · 스케치 · 완성작] */
     public static final double[] GUARD_LEAK = {0.5, 0, 0};
     public static final int BORDER_FLOOR = 6;
     public static final int ICE_REST = 3;
@@ -52,13 +39,8 @@ public final class DuelRules {
     public static final int RUST_MAX = 3;
     public static final int FUSION_BELOW = 936, FUSION_WINNER_LOSS = 30, FUSION_EXTRA_LOSS = 5;
     public static final int CONFUSE_SALT = 31, SUMMON_SALT = 50, FUSION_SALT = 77;
-    /** 계열 면역: 그 상태 이상이 안 듣는 계열 */
     public static final Map<String, String> IMMUNE = DuelRules.nullSafe(Map.of("poison", "plant", "rust", "steel", "curse", "ghost", "ice", "ice"));
 
-    /**
-     * 스티커 하나의 규칙. c 값 · cd 쉬는 턴 · max 최대 횟수(0은 제한 없음) · p 효과 크기 · p2 둘째 크기 · life 배수진 금 · need 수집가 조건
-     * passive 늘 붙음 · body 이 몸만 · f 진영(값 할인) · to 자세가 바꾸는 타입 · sk 기술 바꾸기가 바꾸는 기술 · kind
-     */
     public record CardRule(int c, int cd, int max, Double p, Double p2, Integer life, Integer need, boolean passive,
                            String body, String f, String to, String sk, String kind) {}
 
@@ -113,14 +95,12 @@ public final class DuelRules {
         CARDS = Collections.unmodifiableMap(m);
     }
 
-    /** 스티커 규칙 (모르는 id 면 예외: 가방은 판정이 아는 스티커만 들고 와야 한다) */
     public static CardRule card(String id) {
         CardRule c = CARDS.get(id);
         if (c == null) throw new IllegalArgumentException("판정이 모르는 계책: " + id);
         return c;
     }
 
-    /** 가방에 넣을 수 있는 스티커 (진화 · 합체 진화는 가방에 넣지 않는다) */
     public static boolean bagCard(String id) {
         return id != null && CARDS.containsKey(id) && !"evo".equals(id) && !"fusion".equals(id);
     }
@@ -150,36 +130,24 @@ public final class DuelRules {
         return CARD_NAMES.getOrDefault(id, id);
     }
 
-    // ── 고유 효과 (effects.ts 의 EFFECT_RULE) ──
-    /** 하트가 적을 때의 금 */
     public static final int FX_LOW = 30;
     public static final int FX_COIN_SALT = 91, FX_JACK_SALT = 92;
-    /** 덜 잃기의 바닥 */
     public static final int FX_FLOOR = 6;
-    /** 등급별로 효과가 붙을 확률(%) */
     public static final Map<String, Integer> FX_ATTACH = DuelRules.nullSafe(Map.of("COMMON", 30, "RARE", 55, "LEGEND", 85));
-    /** 등급별 단계 가중치 [단계 1, 2, 3] */
     public static final Map<String, int[]> FX_WEIGHT = DuelRules.nullSafe(Map.of("COMMON", new int[]{85, 15, 0}, "RARE", new int[]{40, 60, 0}, "LEGEND", new int[]{5, 50, 45}));
-    /** 단계별로 깎는 기술 숫자(%) [단계 1, 2, 3] */
     public static final int[] FX_CUT = {1, 3, 5};
-    /** 깎는 틀 (틀 id 또는 fxKey) */
     public static final Map<String, Integer> FX_CUT_ON = DuelRules.nullSafe(Map.of("coin-flip", 1, "regrow", 1));
 
-    // ── 끄적이마다의 숫자 (skillRules.ts 의 SKILL_RULE) ──
-    /** 모습별 기본 기술 숫자 [A, B, C] */
     public static final int[][] SKILL_BASE = {{36, 30, 24}, {54, 45, 36}, {78, 65, 52}};
     public static final Map<String, Integer> SKILL_GRADE = DuelRules.nullSafe(Map.of("COMMON", 10, "RARE", 20, "LEGEND", 30));
     public static final double INK_SCALE = 1.5;
     public static final int TWICE_UP = 15, TWICE_DOWN = 10;
     public static final double AURA = 0.7, GROW = 0.3, LEAN = 0.45;
-    /** 잃는 하트 [낙서에게, 스케치에게, 완성작에게] (잉크 몫이 기운 쪽: A · B · C · even) */
     public static final Map<String, int[]> LOST_POINTS = DuelRules.nullSafe(Map.of("A", new int[]{40, 14, 6}, "B", new int[]{28, 24, 8}, "C", new int[]{20, 20, 20}, "even", new int[]{30, 20, 10}));
     public static final double NO_ZERO_BONUS = 1.25;
     public static final int[] EVO_BASE = {5, 10}, EVO_PER_OVR = {10, 20};
     public static final int EVO_MIN = 1;
 
-    // ── 두뇌 (duelBrain.ts 의 PLANS · BRAIN) ──
-    /** 작전의 무게 (정수: 하트의 1/100) */
     public record PlanWeights(int mem, int memLate, int myLow, int oppLow, int use, int waste, int strong, int strongLate, int match) {}
 
     public static final Map<String, PlanWeights> PLANS;

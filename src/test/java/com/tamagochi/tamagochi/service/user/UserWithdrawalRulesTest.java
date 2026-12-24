@@ -12,7 +12,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 탈퇴의 작은 규칙들: 유저 행이 묘비가 되는 꼴, 저장소가 꺼져 있을 때의 그림 지우기 */
 class UserWithdrawalRulesTest {
 
     @Test

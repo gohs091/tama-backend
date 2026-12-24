@@ -13,13 +13,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
-/**
- * DB(base64)에 남은 끄적이 그림을 S3로 옮긴다. storage.s3.enabled와 storage.s3.migrate(S3_MIGRATE_EXISTING)가 둘 다 켜져 있을 때만,
- * 서버가 뜬 뒤 백그라운드에서 한 번 돈다. 옮긴 그림은 DB의 base64를 지우고 키만 남긴다. 여러 번 돌아도 안전하다.
- * 다 옮긴 뒤에는 S3_MIGRATE_EXISTING을 끄고, base64 칸이 모두 비었는지 확인한 다음 칸을 지운다.
- */
 @Component
-@Order(2) // 공개 ID를 먼저 채운다 (PetIdentityMigration)
+@Order(2)
 @Slf4j
 public class PetImageS3Migration implements ApplicationRunner {
 
@@ -67,7 +62,6 @@ public class PetImageS3Migration implements ApplicationRunner {
         log.info("끄적이 그림 S3 이전 끝 - 옮긴 그림 {}장, 실패 {}마리", moved, failed);
     }
 
-    /** 한 마리의 단계 그림을 옮긴다. 옮긴 장 수를 돌려준다 */
     int migrateOne(Long id) {
         Tamagotchi pet = repository.findById(id).orElse(null);
         if (pet == null) return 0;

@@ -124,7 +124,7 @@ class PromotionServiceTest {
         ArgumentCaptor<PromotionGrant> saved = ArgumentCaptor.forClass(PromotionGrant.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getTrainingSessionId()).isEqualTo("s1");
-        assertThat(saved.getValue().getGrantDate()).isEqualTo(LocalDate.of(2026, 10, 26)); // KST 기준 날짜
+        assertThat(saved.getValue().getGrantDate()).isEqualTo(LocalDate.of(2026, 10, 26));
         assertThat(saved.getValue().getClickCount()).isEqualTo(85);
     }
 

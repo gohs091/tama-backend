@@ -25,14 +25,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 사람끼리 한 판의 기록 (duel_match): 저장본 뜨기 · 계산해 남기기 · 다시 보기. 광장 1대1과 매일 대회가 함께 쓴다.
- * - {@link #ready(User)} 지금 끄적이 + 저장한 가방 → 계산 입력 저장본 (아무것도 쓰지 않는다)
- * - {@link #record} 저장본 둘과 판 번호로 한 판을 계산해 남기고, 두 사람이 받을 모양(각자 기준으로 상대 가방을 가린 것)을 돌려준다
- * - {@link #view(long, Long)} 내가 낀 판을 다시 계산해 내 기준으로 가려 준다
- * - {@link #spectate(long, int)} 판에 끼지 않은 사람에게 (지난 대회 결승 다시 보기): 두 쪽 가방을 다 가린다
- * tamagotchi.duel.enabled 가 true 일 때만 만들어진다 (부르는 쪽은 1대1 · 대회 스위치를 따로 본다).
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -47,14 +39,12 @@ public class DuelMatchBook {
     private final UserRepository userRepository;
     private final Clock clock;
 
-    /** 저장본 (input) 또는 못 나가는 까닭 (need: NO_PET · EGG · BAG_NOT_READY) */
     public record Ready(DuelInput input, String need) {
         public boolean ok() {
             return input != null;
         }
     }
 
-    /** 한 판의 기록과 두 사람이 받을 모양 */
     public record Recorded(DuelMatch row, MatchView forA, MatchView forB) {}
 
     @Transactional(readOnly = true)
@@ -75,12 +65,10 @@ public class DuelMatchBook {
         return user == null ? new Ready(null, "NO_PET") : ready(user);
     }
 
-    /** 저장본 둘로 한 판 (DB 를 보지 않는다). outcome.match 는 a 가 받는 모양, forB 는 b 가 받는 모양 (둘 다 아직 안 가렸다) */
     public static DuelMatchService.Both compute(DuelInput a, DuelInput b, int seed) {
         return DuelMatchService.playBoth(a.player(), b.player(), a.face(), b.face(), seed);
     }
 
-    /** 한 판을 계산해 남기고 두 사람이 받을 모양을 돌려준다 */
     @Transactional
     public Recorded record(String kind, long aUserId, DuelInput a, long bUserId, DuelInput b, int seed, Long leagueId) {
         DuelMatchService.Both both = compute(a, b, seed);
@@ -89,7 +77,6 @@ public class DuelMatchBook {
                 view(row, 1, both.forB(), petName(a), nickname(aUserId)));
     }
 
-    /** 이미 계산한 한 판을 남긴다 (대회: 한꺼번에 계산한 뒤 한 트랜잭션에 적는다) */
     @Transactional
     public DuelMatch save(String kind, long aUserId, DuelInput a, long bUserId, DuelInput b, DuelMatchService.Outcome o, Long leagueId) {
         int[] life = o.life();
@@ -97,7 +84,6 @@ public class DuelMatchBook {
                 o.winner(), o.turns(), life[0], life[1], leagueId, LocalDateTime.now(clock)));
     }
 
-    /** 내가 낀 판을 내 기준으로 (안 꼈거나 없으면 빈 값). 다시 계산해 기록과 다르면(규칙이 바뀜) match 없이 결과만 */
     @Transactional(readOnly = true)
     public Optional<MatchView> view(long matchId, Long userId) {
         DuelMatch row = repository.findById(matchId).orElse(null);
@@ -111,13 +97,8 @@ public class DuelMatchBook {
         return Optional.of(view(row, you, match, foe == null ? null : foe.name(), foeNick));
     }
 
-    /** 판에 끼지 않은 사람이 보는 한 판: view 는 you 쪽 기준이지만 두 가방을 다 가렸다, player 는 you 쪽 사람 (foe 와 같은 꼴) */
     public record Spectated(MatchView view, Foe player) {}
 
-    /**
-     * 판에 끼지 않은 사람이 보는 한 판 (지난 대회 결승 다시 보기. 없으면 빈 값). you(0 · 1) 쪽 기준으로 다시 계산하고 두 쪽 가방을 다 가린다:
-     * 어느 쪽이든 그 판에서 켜진 계책만 보인다 (내가 낀 판에서 상대 쪽이 보이는 것과 같은 수준). 다시 계산할 수 없으면 match 없이 결과만 (replayable=false)
-     */
     @Transactional(readOnly = true)
     public Optional<Spectated> spectate(long matchId, int you) {
         if (you != 0 && you != 1) return Optional.empty();
@@ -134,7 +115,6 @@ public class DuelMatchBook {
         return Optional.of(new Spectated(v, new Foe(nickname(you == 0 ? row.getAUserId() : row.getBUserId()), petName(mine))));
     }
 
-    /** 저장본 둘로 다시 계산한 you 기준 판 (아직 안 가렸다). 규칙 판이 바뀌었거나, 기록과 다르거나, 계산이 실패하면 null */
     private static DuelMatchView.Match replay(DuelMatch row, DuelInput a, DuelInput b, int you) {
         if (!DuelRules.RULE_VERSION.equals(row.getRuleVersion()) || a == null || b == null) return null;
         try {
@@ -150,7 +130,6 @@ public class DuelMatchBook {
         return null;
     }
 
-    /** you 기준의 응답 (match 가 있으면 상대 가방을 가린다) */
     private static MatchView view(DuelMatch row, int you, DuelMatchView.Match match, String foePet, String foeNick) {
         DuelMatchView.Match shown = match == null ? null : DuelMatchMask.forViewer(match, you);
         return new MatchView(row.getId(), row.getKind(), you, row.getRuleVersion(), row.getCreatedAt(), new Foe(foeNick, foePet),

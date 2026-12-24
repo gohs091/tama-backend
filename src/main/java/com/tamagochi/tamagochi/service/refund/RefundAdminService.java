@@ -36,29 +36,17 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * 환불 처리 화면(관리자)의 일: 주문을 찾아 "산 것이 남아 있는지" 보여 주고, 환불이 끝난 주문의 잉크를 거둔다.
- * <p>
- * 환불 흐름: 유저가 토스 앱에서 환불을 요청 → 토스 콘솔 "환불 내역"에 주문 번호가 뜬다 → 주인이 7영업일 안에 승인/반려한다.
- * 토스는 산 것을 썼는지 모르므로 판단은 우리 기록으로 한다. 환불이 끝나도 잉크는 저절로 빠지지 않아서 여기서 거둔다.
- * (정기결제인 화가 회원은 토스 웹훅이 REVOKED 를 알려 주면 {@link PainterMembershipService} 가 혜택을 거둔다.)
- * <p>
- * 잉크 주문 = point_transaction 에서 키가 "iap-" + 주문 번호인 지급(EARN) 내역. 거둔 기록 = 키가 "refund-" + 주문 번호인 사용(USE) 내역.
- * 거둔 기록이 있으면 다시 거두지 않는다.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class RefundAdminService {
-
-    /** 환불된 주문의 잉크를 거둔 내역의 키 앞머리 (point_transaction.idempotency_key = 이것 + 주문 번호) */
     public static final String REFUND_KEY_PREFIX = "refund-";
 
-    static final int MAX_ORDERS = 200;          // 최근 주문 · 찾기 결과의 상한
-    static final int MAX_SCAN = 100;            // 한 번에 토스에 묻는 주문 수
-    static final int MAX_SCAN_ERRORS = 3;       // 토스 호출이 이만큼 연달아 실패하면 멈춘다
-    private static final int MAX_USERS = 20;            // 닉네임으로 찾을 때 보는 유저 수
-    private static final int MAX_ORDERS_PER_USER = 50;  // 유저 한 명에게서 보는 잉크 주문 수
+    static final int MAX_ORDERS = 200;
+    static final int MAX_SCAN = 100;
+    static final int MAX_SCAN_ERRORS = 3;
+    private static final int MAX_USERS = 20;
+    private static final int MAX_ORDERS_PER_USER = 50;
     private static final int MAX_NOTE = 200;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
@@ -70,12 +58,9 @@ public class RefundAdminService {
     private final IapOrderStatusReader statusReader;
     private final Clock clock;
 
-    // ---------- 화면에 주는 모양 ----------
-
     public record UserView(Long id, String userCode, String nickname) {
     }
 
-    /** 지금 지갑: 붉은 잉크와 검은 잉크 */
     public record WalletView(int redInk, int ink) {
     }
 
@@ -85,26 +70,17 @@ public class RefundAdminService {
     public record ProductView(String name, String sku, int priceWon) {
     }
 
-    /** 이미 거뒀는지와 거둔 양 · 시각 */
     public record ReclaimView(boolean done, int amount, String at) {
     }
 
-    /** 주문 한 건. kind 는 INK(잉크 묶음) 또는 MEMBERSHIP(화가 회원) */
     public interface OrderView {
         String kind();
 
         String orderId();
 
-        /** 정렬용: 산 시각 */
         String at();
     }
 
-    /**
-     * 잉크 주문. currency 는 RED(붉은 잉크) 또는 INK(예전 앱의 검은 잉크, legacy = true).
-     * hint · refundableAmount 는 그 주문이 준 잉크와 같은 잉크의 지금 잔액으로 어림한 것이다 ({@link RefundHints#judgeInk}).
-     * product 는 지급량으로 거꾸로 찾은 상품이라 표에 없는 양이면 null 이다.
-     * inkSpentAfter(그 뒤로 쓴 검은 잉크)는 예전 앱 주문에만 있다.
-     */
     public record InkOrder(String kind, String orderId, UserView user, String purchasedAt, String currency, boolean legacy,
                            int granted, ProductView product, WalletView wallet,
                            long redInkSpentAfter, long redInkBoughtAfter, Long inkSpentAfter,
@@ -115,7 +91,6 @@ public class RefundAdminService {
         }
     }
 
-    /** 화가 회원 주문. planName · cycleDays · priceWon · proRata 는 표에 없는 SKU 면 null 이다 */
     public record MembershipOrder(String kind, String orderId, UserView user, String sku, String planName, Integer cycleDays,
                                   Integer priceWon, String status, boolean accessGranted, boolean autoRenew,
                                   String createdAt, String expiresAt, String revokedAt, RefundHints.ProRata proRata) implements OrderView {
@@ -128,7 +103,6 @@ public class RefundAdminService {
     public record Lookup(List<FoundUser> users, List<OrderView> orders) {
     }
 
-    /** 최근 주문 표의 한 줄 (토스에 묻지 않고, 잔액도 보지 않는 가벼운 줄) */
     public record RecentRow(String kind, String orderId, UserView user, String at, String name, Integer priceWon,
                             String status, boolean reclaimed, int reclaimedAmount) {
     }
@@ -136,10 +110,6 @@ public class RefundAdminService {
     public record Recent(int days, List<RecentRow> orders) {
     }
 
-    /**
-     * 잉크를 거둔 결과. requested: 거두려던 양(이미 거둔 주문을 다시 부르면 null), reclaimed: 실제로 거둔 양,
-     * shortfall: 지갑이 모자라 못 거둔 양(다시 부른 경우에는 그 주문이 준 양에서 거둔 양을 뺀 것), alreadyReclaimed: 전에 이미 거둔 주문이라 이번에는 빼지 않았다.
-     */
     public record ReclaimResult(String orderId, String currency, Integer requested, int reclaimed, int shortfall,
                                 boolean alreadyReclaimed, WalletView wallet, String reclaimedAt, String message) {
     }
@@ -147,17 +117,10 @@ public class RefundAdminService {
     public record ScanHit(InkOrder order, IapOrderStatus toss) {
     }
 
-    /**
-     * 환불된 주문 찾기의 결과. candidates: 아직 거두지 않은 최근 잉크 주문 수, checked: 토스가 답한 수, failed: 토스 호출이 실패한 수,
-     * stoppedEarly: 연달아 실패해서 중간에 멈췄다, checkOff: 이 서버는 토스 확인이 꺼져 있다, refunded: 환불이 끝난 주문들.
-     */
     public record ScanResult(int days, int candidates, int checked, int failed, boolean stoppedEarly, boolean checkOff,
                              String message, List<ScanHit> refunded) {
     }
 
-    // ---------- 찾기 ----------
-
-    /** 주문 번호 · 유저 코드 · 닉네임(지금 · 예전) 가운데 넣은 것으로 주문을 찾는다. 새것부터 */
     public Lookup lookup(String orderId, String code, String nickname) {
         boolean byOrder = orderId != null && !orderId.isBlank();
         boolean byCode = code != null && !code.isBlank();
@@ -167,7 +130,7 @@ public class RefundAdminService {
         }
 
         Map<Long, WalletView> wallets = new HashMap<>();
-        Map<String, OrderView> orders = new LinkedHashMap<>();   // 종류 + 주문 번호로 겹치지 않게
+        Map<String, OrderView> orders = new LinkedHashMap<>();
         if (byOrder) {
             String id = cleanOrderId(orderId);
             findInkPurchase(id).ifPresent(t -> orders.put("INK " + id, inkOrder(t, wallets)));
@@ -204,19 +167,10 @@ public class RefundAdminService {
         return new Lookup(found, sorted);
     }
 
-    /** 토스에 그 주문의 지금 상태를 묻는다 (확인이 꺼진 서버에서는 "확인 꺼짐") */
     public IapOrderStatus tossStatus(String orderId) {
         return statusReader.read(cleanOrderId(orderId));
     }
 
-    // ---------- 잉크 거두기 ----------
-
-    /**
-     * 환불된 주문의 잉크를 지갑에서 뺀다. 붉은 잉크 주문이면 붉은 잉크를, 예전 앱 주문이면 검은 잉크를 뺀다.
-     * amount 를 비우면 그 주문이 준 만큼. 지갑이 모자라면 있는 만큼만 빼고(0 아래로 내려가지 않는다) 못 뺀 양을 알려 준다.
-     * 같은 주문을 다시 부르면 또 빼지 않고 처음 결과를 돌려준다 (하나도 못 뺀 경우에도 기록은 남는다).
-     * 토스에서 환불(REFUNDED)이 끝난 주문만 거둔다. force 이거나 토스 확인이 꺼진 서버면 묻지 않는다.
-     */
     @Transactional
     public ReclaimResult reclaim(String rawOrderId, Integer amount, String note, boolean force) {
         String orderId = cleanOrderId(rawOrderId);
@@ -288,9 +242,6 @@ public class RefundAdminService {
                 new WalletView(wallet.redInkBalance(), wallet.getBalance()), time(at), message);
     }
 
-    // ---------- 최근 주문 · 환불된 주문 찾기 ----------
-
-    /** 최근 days 일의 잉크 · 화가 회원 주문. 토스에 묻지 않는다. 새것부터 200건까지 */
     public Recent recent(int days) {
         int d = Math.max(1, Math.min(days, 365));
         LocalDateTime since = LocalDateTime.now(clock).minusDays(d);
@@ -319,10 +270,6 @@ public class RefundAdminService {
         return new Recent(d, rows.size() > MAX_ORDERS ? List.copyOf(rows.subList(0, MAX_ORDERS)) : rows);
     }
 
-    /**
-     * 최근 days 일의 잉크 주문 가운데 아직 거두지 않은 것을 토스에 하나씩 물어, 환불이 끝난 것을 돌려준다.
-     * 한 번에 100건까지(새것부터). 토스 호출이 연달아 실패하면 멈추고 그렇게 알린다.
-     */
     public ScanResult scan(int days) {
         int d = Math.max(1, Math.min(days, 90));
         if (!statusReader.enabled()) {
@@ -369,9 +316,6 @@ public class RefundAdminService {
         return new ScanResult(d, candidates.size(), checked, failed, stopped, false, message, hits);
     }
 
-    // ---------- 안쪽 ----------
-
-    /** 키가 "iap-" + 주문 번호인 지급 내역 (유저가 만든 다른 내역이 같은 키를 쓴 경우를 거르려고 지급(EARN)만 본다) */
     private Optional<PointTransaction> findInkPurchase(String orderId) {
         return transactionRepository.findWithUserByIdempotencyKey(PointService.IAP_KEY_PREFIX + orderId)
                 .filter(t -> t.getType() == TransactionType.EARN);
@@ -381,7 +325,6 @@ public class RefundAdminService {
         return transactionRepository.findByKeyPrefixSince(TransactionType.EARN, PointService.IAP_KEY_PREFIX, since, PageRequest.of(0, MAX_ORDERS));
     }
 
-    /** 주문 번호 → 그 주문의 거둔 기록 (있는 것만) */
     private Map<String, PointTransaction> reclaimsOf(List<PointTransaction> purchases) {
         Map<String, PointTransaction> out = new HashMap<>();
         if (purchases.isEmpty()) return out;
@@ -396,7 +339,6 @@ public class RefundAdminService {
         return out;
     }
 
-    /** 그 주문의 거둔 기록이 맞는가: 같은 유저의, 같은 잉크를 뺀(USE) 내역이어야 한다 */
     private static boolean isReclaimOf(PointTransaction reclaim, PointTransaction purchase) {
         return reclaim.getType() == TransactionType.USE
                 && Objects.equals(reclaim.getUser().getId(), purchase.getUser().getId())
@@ -430,9 +372,7 @@ public class RefundAdminService {
         Integer cycleDays = null;
         if (plan != null) {
             cycleDays = (int) plan.cycle().toDays();
-            // 지금 이용 기간: 끝나는 시각에서 주기만큼 앞. 끝나는 시각을 모르면 결제한 때부터
             LocalDateTime end = m.getExpiresAt() != null ? m.getExpiresAt() : m.getCreatedAt().plus(plan.cycle());
-            // 이미 환불 · 회수된 주문이면 그때까지 쓴 것으로 센다
             LocalDateTime usedUntil = m.getRevokedAt() != null ? m.getRevokedAt() : LocalDateTime.now(clock);
             proRata = RefundHints.proRata(end.minus(plan.cycle()), usedUntil, cycleDays, plan.priceWon());
         }
@@ -452,7 +392,6 @@ public class RefundAdminService {
         return new UserView(u.getId(), NicknameRules.formatCode(u.getUserCode()), u.getNickname());
     }
 
-    /** 유저를 못 찾은 주문(지워진 유저)은 번호만 싣는다 */
     private static UserView userView(User u, Long userId) {
         return u != null ? userView(u) : new UserView(userId, null, null);
     }
@@ -469,7 +408,6 @@ public class RefundAdminService {
         return s;
     }
 
-    /** 로그에 남길 메모: 줄바꿈을 지우고 길이를 자른다 */
     private static String cleanNote(String note) {
         if (note == null) return "";
         String s = note.replaceAll("[\\p{Cntrl}]+", " ").strip();

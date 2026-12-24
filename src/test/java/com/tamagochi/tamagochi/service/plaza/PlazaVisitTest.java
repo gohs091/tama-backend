@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 광장 방문 기록: 방에 들어왔던 사람이 나갈 때 한 줄 (머문 시간 · 방 종류 · 잡은 마릿수 · 말한 횟수) */
 class PlazaVisitTest {
 
     private final AtomicLong now = new AtomicLong(1_000_000);
@@ -43,7 +42,6 @@ class PlazaVisitTest {
 
     private long userId(FakePeer p) { return Long.parseLong(p.id.substring(1)); }
 
-    /** i 번 몬스터 자리로 가서 죽을 때까지 때린다 (레벨 0: 한 번에 피해 1) */
     private void kill(FakePeer p, int i) {
         now.addAndGet(200);
         plaza.onMessage(p, "{\"t\":\"move\",\"x\":" + spawns.get(i).x() + ",\"y\":" + spawns.get(i).y() + "}");
@@ -92,7 +90,7 @@ class PlazaVisitTest {
         FakePeer p = enter(true);
         say(p, "안녕");
         now.addAndGet(100);
-        plaza.onMessage(p, "{\"t\":\"chat\",\"text\":\"너무 빨리 또\"}");   // 1.5초 안: 막힌다
+        plaza.onMessage(p, "{\"t\":\"chat\",\"text\":\"너무 빨리 또\"}");
         assertThat(p.last("chatNo").path("why").asText()).isEqualTo("fast");
 
         plaza.disconnect(p);
@@ -114,7 +112,7 @@ class PlazaVisitTest {
 
     @Test
     void 연결만_하고_방에_들어오지_않았으면_남기지_않는다() {
-        FakePeer p = connect();   // hello 를 보내지 않았다
+        FakePeer p = connect();
 
         plaza.disconnect(p);
 
@@ -133,7 +131,7 @@ class PlazaVisitTest {
         assertThat(visits).hasSize(1);
         assertThat(visits.get(0).userId()).isEqualTo(n);
 
-        plaza.disconnect(first);   // 소켓이 닫히며 한 번 더 불려도 또 남지 않는다
+        plaza.disconnect(first);
         assertThat(visits).hasSize(1);
     }
 
@@ -146,8 +144,7 @@ class PlazaVisitTest {
         plaza.onMessage(a, "{\"t\":\"leave\"}");
 
         assertThat(a.closed).isTrue();
-        assertThat(b.last("leave").path("id").asText()).isEqualTo(aId);   // 남은 사람은 나갔다는 알림을 받는다
-        // 나간 자리가 비어 같은 사람이 다시 들어올 수 있다
+        assertThat(b.last("leave").path("id").asText()).isEqualTo(aId);
         FakePeer again = new FakePeer("again");
         plaza.connect(again, new PlazaService.Profile(userId(a), "닉", "끄적", 0, "CHILD", "https://cdn.example/pet.png", "pubA", null), null);
         plaza.onMessage(again, "{\"t\":\"hello\",\"v\":3}");

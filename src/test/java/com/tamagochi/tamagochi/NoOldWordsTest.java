@@ -18,12 +18,6 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 사용자 글에 옛 이름 "딱지" · "스티커" · "듀얼"이 남지 않았는지 (2026-12-01 주인 결정: 딱지 · 스티커 → 계책, 12-02: 듀얼 → 겨루기. 프론트 noOldWords.test.ts 와 같은 일).
- * <p>
- * 본다: src/main/java 의 문자열 글(예외 메시지 · 응답 글 · 효과 문장 · 판정 기록), src/main/resources 의 .json 값.
- * 빼는 것: 주석 · 코드 이름(문자열 밖) · 로그 글(log.xxx( 로 시작하는 문장) · JSON 의 "_" 로 시작하는 설명 칸 · 등딱지(거북 등껍질).
- */
 class NoOldWordsTest {
 
     private static final Pattern OLD = Pattern.compile("딱지|스티커|듀얼");
@@ -102,13 +96,9 @@ class NoOldWordsTest {
         }
     }
 
-    /**
-     * 주석을 건너뛰며 문자열 · 글 덩이(""") 를 찾아, 옛 이름이 든 것 가운데 로그 문장 안이 아닌 것을 "파일:줄 글" 로.
-     * 로그 문장인지는 그 문자열 앞의 문장 머리(마지막 ; { } 다음부터)에 log.xxx( 가 있는지로 본다.
-     */
     static List<String> literalHits(String src, String where) {
         List<String> out = new ArrayList<>();
-        StringBuilder code = new StringBuilder();   // 주석 · 문자열을 뺀 코드 (문장 머리를 찾는 데 쓴다)
+        StringBuilder code = new StringBuilder();
         int i = 0, n = src.length();
         while (i < n) {
             char c = src.charAt(i);

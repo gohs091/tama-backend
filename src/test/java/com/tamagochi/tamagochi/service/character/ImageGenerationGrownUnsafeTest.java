@@ -20,14 +20,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 부적절한 그림 (2026-12-16): 처음 만들 때(ownRead · 낙서)만 막고, 이미 태어난 끄적이의 진화(ownChild · ownAdult)와
- * 저장해 둔 정체가 없을 때 다시 읽기(originFor)에서는 거절을 삼키고 정체 없이(null) 이어 간다.
- * 그림 모델은 부르지 않는다: 디자인 단계에서 멈추게 하고, 디자인에 넘어간 정체만 본다.
- */
 class ImageGenerationGrownUnsafeTest {
-
-    /** 1x1 PNG */
     private static final byte[] PNG = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
     private final DoodleSubjectService subjects = mock(DoodleSubjectService.class);

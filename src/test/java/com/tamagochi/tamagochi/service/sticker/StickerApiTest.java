@@ -19,7 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 스티커 API (켠 앱): 주소 · 응답 모양 · 오류 코드 · 화면 사건 · 인증. 프론트 메모(sticker-pack-api-note.md)와 같은 모양 */
 class StickerApiTest extends StickerTestSupport {
 
     @Autowired MockMvc mvc;

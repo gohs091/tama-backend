@@ -32,7 +32,6 @@ public class UserController {
         return ResponseEntity.ok(UserResponse.from(userProfileService.ensureProfile(user)));
     }
 
-    /** 내 유저 코드와 닉네임 */
     @GetMapping("/me/{tossUserId}")
     public ResponseEntity<?> me(@PathVariable String tossUserId) {
         return ResponseEntity.ok(UserResponse.from(userProfileService.ensureProfile(userIdentity.resolve(tossUserId))));
@@ -51,10 +50,6 @@ public class UserController {
         private String tossUserId;
     }
 
-    /**
-     * 탈퇴(내 정보 지우기). 되돌릴 수 없다: 그림 · 닉네임 · 토스 계정과의 연결을 지운다 (결제 기록은 법이 정한 기간 동안 남는다).
-     * 자동 결제가 켜진 화가 회원이면 거절한다. 같은 계정으로 다시 들어오면 새 유저로 처음부터 시작한다
-     */
     @PostMapping("/withdraw")
     public ResponseEntity<?> withdraw(@RequestBody WithdrawRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());
@@ -62,7 +57,6 @@ public class UserController {
         return ResponseEntity.ok(java.util.Map.of("withdrawn", true));
     }
 
-    /** 닉네임 바꾸기 (다른 사람과 같아도 된다) */
     @PostMapping("/nickname")
     public ResponseEntity<?> changeNickname(@RequestBody NicknameRequest request) {
         User user = userIdentity.resolve(request.getTossUserId());

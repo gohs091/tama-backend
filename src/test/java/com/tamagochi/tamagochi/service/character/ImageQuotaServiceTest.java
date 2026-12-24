@@ -51,7 +51,7 @@ class ImageQuotaServiceTest {
         java.util.function.BooleanSupplier painter = () -> { asked.incrementAndGet(); return true; };
         for (int i = 0; i < 3; i++) assertThat(service.tryAcquire("p1", painter)).isTrue();
         assertThat(asked.get()).isZero();
-        assertThat(service.tryAcquire("p1", painter)).isTrue();   // 4번째: 유저 한도(3)를 넘었지만 통과
+        assertThat(service.tryAcquire("p1", painter)).isTrue();
         assertThat(asked.get()).isEqualTo(1);
     }
 
@@ -59,7 +59,7 @@ class ImageQuotaServiceTest {
     @DisplayName("화가 회원도 전체 일일 한도는 넘지 못한다")
     void painterStillBoundByGlobalLimit() {
         for (int i = 0; i < 5; i++) assertThat(service.tryAcquire("p1", () -> true)).isTrue();
-        assertThat(service.tryAcquire("p1", () -> true)).isFalse();  // 전체 6번째 → 거부
+        assertThat(service.tryAcquire("p1", () -> true)).isFalse();
     }
 
     @Test
@@ -75,9 +75,9 @@ class ImageQuotaServiceTest {
     void releaseGivesBackFailedAttempt() {
         for (int i = 0; i < 3; i++) service.tryAcquire("u1");
         assertThat(service.tryAcquire("u1")).isFalse();
-        service.release("u1");                              // 세 번 중 한 번이 실패로 끝났다
+        service.release("u1");
         assertThat(userCount("u1")).isEqualTo(2L);
-        assertThat(service.tryAcquire("u1")).isTrue();     // 한 번 더 그릴 수 있다
+        assertThat(service.tryAcquire("u1")).isTrue();
         assertThat(service.tryAcquire("u1")).isFalse();
     }
 
@@ -107,8 +107,8 @@ class ImageQuotaServiceTest {
         assertThat(service.tryAcquire("a")).isTrue();
         assertThat(service.tryAcquire("b")).isTrue();
         assertThat(service.tryAcquire("b")).isTrue();
-        assertThat(service.tryAcquire("c")).isTrue();   // 전체 5번째
-        assertThat(service.tryAcquire("c")).isFalse();  // 전체 6번째 → 거부
+        assertThat(service.tryAcquire("c")).isTrue();
+        assertThat(service.tryAcquire("c")).isFalse();
     }
 
     @Test
@@ -130,10 +130,10 @@ class ImageQuotaServiceTest {
     @Test
     @DisplayName("진화 그림은 단계마다 하루 2번(처음 1번 + 실패했을 때 다시 1번)까지만 그린다")
     void evolvedLimitIsFirstTryPlusOneRetry() {
-        assertThat(service.tryAcquireEvolved("u1", "child")).isTrue();   // 처음 그리기
-        assertThat(service.tryAcquireEvolved("u1", "child")).isTrue();   // 실패했을 때 다시 한 번
-        assertThat(service.tryAcquireEvolved("u1", "child")).isFalse();  // 그 뒤로는 거절 (다시 그리기 몫은 없다)
-        assertThat(service.tryAcquireEvolved("u1", "adult")).isTrue();   // 단계마다 따로 센다
-        assertThat(service.tryAcquireEvolved("u2", "child")).isTrue();   // 유저마다 따로 센다
+        assertThat(service.tryAcquireEvolved("u1", "child")).isTrue();
+        assertThat(service.tryAcquireEvolved("u1", "child")).isTrue();
+        assertThat(service.tryAcquireEvolved("u1", "child")).isFalse();
+        assertThat(service.tryAcquireEvolved("u1", "adult")).isTrue();
+        assertThat(service.tryAcquireEvolved("u2", "child")).isTrue();
     }
 }

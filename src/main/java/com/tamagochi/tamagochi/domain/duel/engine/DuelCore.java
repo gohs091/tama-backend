@@ -8,22 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 카드 듀얼 판정의 규칙 부분 (프론트 src/duel/dev/duelCore.ts 를 줄 단위로 옮긴 것. 함수 이름과 순서도 같다).
- * 한 턴을 푸는 {@link #resolveTurn} 은 상태(S)를 받아 바꾼다: 두뇌({@link DuelBrain})가 복사한 상태에 돌려 어림하고, 판정({@link DuelJudge})이 진짜 턴에 돌린다.
- * 화면용 기록(events · 칸 표시 · note)은 log 일 때만 만든다. 소수 셈은 프론트와 같은 순서의 double 곱셈이라 같은 값이 나온다.
- */
 public final class DuelCore {
 
     private DuelCore() {}
 
     static final String[] SKILLS = {"A", "B", "C"};
-    /** 상대를 건드리는 딱지 (켠 순서의 뒤부터 푼다) */
     static final String[] TOUCH = {"eraser", "ice", "roar"};
-    /** 켠 순서대로 타입을 바꾸는 딱지 */
     static final String[] TYPE_CARDS = {"stA", "stB", "stC", "mirror"};
 
-    /** x 타입이 y 타입을 이기기 쉬운가 (사슬 B > A > C > B) */
     public static boolean beats(String x, String y) {
         return ("B".equals(x) && "A".equals(y)) || ("A".equals(x) && "C".equals(y)) || ("C".equals(x) && "B".equals(y));
     }
@@ -34,13 +26,11 @@ public final class DuelCore {
 
     static final Map<String, String> SKILL_LABELS = DuelRules.nullSafe(Map.of("A", "필살기", "B", "공격", "C", "방어"));
 
-    /** 늘 붙는 스티커: 늘 붙음 표시가 있거나, 쉬는 턴도 횟수 제한도 없다 */
     public static boolean alwaysOn(String k) {
         CardRule c = DuelRules.card(k);
         return c.passive() || (c.cd() == 0 && c.max() == 0);
     }
 
-    /** 스티커 하나의 값 (같은 진영이고 값이 discountFrom 이상이면 싸다) */
     public static int cardCost(String k, String faction) {
         CardRule c = DuelRules.card(k);
         boolean off = faction != null && !faction.isEmpty() && faction.equals(c.f()) && c.c() >= DuelRules.DISCOUNT_FROM;
@@ -52,7 +42,6 @@ public final class DuelCore {
         return b == null || b.equals(body);
     }
 
-    /** 필살기가 방어에 막힐 때 들어가는 몫 */
     static double leakOf(int dst, boolean push, double pierce) {
         double g = DuelRules.GUARD_LEAK[dst];
         if (push) g = Math.max(g, DuelRules.card("push").p());
@@ -63,7 +52,6 @@ public final class DuelCore {
         return new SideState[]{new SideState(), new SideState()};
     }
 
-    // ── 고유 효과 가운데 상태를 보는 것 ──
     static DuelFx fxNow(Fighter[] P, SideState[] S, int i) {
         return P[i].fxAt(S[i].stage);
     }
@@ -83,12 +71,10 @@ public final class DuelCore {
         return c.max() != 0 ? c.max() + (boosts(P, S, i, id, "max") ? 1 : 0) : 0;
     }
 
-    /** 하트를 깎되 0이 되지는 않는다 (1이 남는다) */
     static void sting(SideState x, int v) {
         x.life = Math.max(Math.min(1, x.life), x.life - v);
     }
 
-    /** 하트를 채운다 (처음 하트를 넘지 않는다). 채운 양 */
     static int mend(SideState x, int v) {
         int h = Math.max(0, Math.min(v, DuelRules.START_LIFE - x.life));
         x.life += h;
@@ -99,7 +85,6 @@ public final class DuelCore {
         return "evo".equals(id) || "fusion".equals(id);
     }
 
-    /** 스티커 태우기가 버릴 스티커 */
     static String burnPick(Fighter[] P, SideState[] S, int i, DuelFx f, List<String> on) {
         List<String> d = P[i].deck();
         if (!"any".equals(f.sticker())) {
@@ -110,7 +95,6 @@ public final class DuelCore {
         return null;
     }
 
-    /** 턴이 시작할 때 켜지는 효과 (독 다음): 새순 · 비상 간식. only 가 0 · 1 이면 그쪽만. 쪽마다 얻은 하트 */
     static int[] fxTick(Fighter[] P, SideState[] S, int t, int only) {
         int[] out = {0, 0};
         for (int i = 0; i < 2; i++) {
@@ -138,7 +122,7 @@ public final class DuelCore {
     static boolean ready(Fighter[] P, SideState[] S, int i, String id) {
         CardRule c = DuelRules.card(id);
         if (!usable(id, P[i].body()) || S[i].burned.contains(id)) return false;
-        if (S[i].tune.slotLock() && S[i].tune.locked(P[i].slotOf(id), S[i].stage)) return false; // 드래프트: 진화해서 닫힌 칸
+        if (S[i].tune.slotLock() && S[i].tune.locked(P[i].slotOf(id), S[i].stage)) return false;
         return c.passive() || !(S[i].cdOf(id) > 0 || spent(P, S, i, id));
     }
 
@@ -150,14 +134,12 @@ public final class DuelCore {
         return alwaysOn(id) && (S[i].paid.contains(id) || cardCost(id, P[i].faction()) == 0 || "shortcut".equals(id));
     }
 
-    /** 이번 턴에 두뇌가 켤지 말지 고를 수 있는 스티커 (칸 순서) */
     static List<String> choices(Fighter[] P, SideState[] S, int i) {
         List<String> out = new ArrayList<>();
         for (String id : P[i].deck()) if (ready(P, S, i, id) && !autoOn(P, S, i, id) && costNow(P, S, i, id) <= S[i].mem) out.add(id);
         return out;
     }
 
-    /** 이번 턴에 더 고를 수 있는 계책 수 (드래프트 한 턴 상한에서 붙어 있는 늘 켜짐을 뺀 것. 상한이 없으면 아주 큰 수) */
     static int armRoom(Fighter[] P, SideState[] S, int i) {
         if (S[i].tune.maxArms() <= 0) return Integer.MAX_VALUE;
         int auto = 0;
@@ -167,7 +149,6 @@ public final class DuelCore {
 
     record Armed(List<String> list, int left, List<Integer> at) {}
 
-    /** 켠 목록 (칸 순서). 고른 것의 값 합이 남은 메모리를 넘으면 뒤 칸부터 빠진다 */
     static Armed armedList(Fighter[] P, SideState[] S, int i, List<String> arm) {
         int left = S[i].mem;
         List<String> a = new ArrayList<>();
@@ -193,15 +174,10 @@ public final class DuelCore {
         return new Armed(a, left, at);
     }
 
-    /** 켠 순서의 한 걸음: side 쪽이 card 를 켰다 (넘김이면 card 가 null). JSON 은 [쪽, 딱지] */
     @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.ARRAY)
     @com.fasterxml.jackson.annotation.JsonPropertyOrder({"side", "card"})
     public record Arm(int side, String card) {}
 
-    /**
-     * 이번 턴에 켠 자리 [쪽] id → 자리: 고르지 않아도 붙어 있는 것은 -100 + 칸 번호(가장 먼저), 켠 것은 order 에서의 자리.
-     * order 가 없으면(두뇌가 모습을 고를 때의 어림) 두 쪽이 0쪽부터 한 장씩 번갈아 켠 것으로 본다
-     */
     static List<Map<String, Integer>> posMap(Fighter[] P, List<List<String>> arms, List<Arm> order) {
         List<Arm> ord = order;
         if (ord == null) {
@@ -217,7 +193,6 @@ public final class DuelCore {
         return pos;
     }
 
-    /** 턴 플레이어 (먼저 켜거나 넘기는 쪽): 1턴은 운, 그 뒤는 DuelRules.LEAD 로 (아무도 잃지 않은 턴 뒤는 번갈아). prev 지난 턴의 턴 플레이어 (없으면 -1) */
     static int leadOf(int t, int seed, int lastL, int prev) {
         if (t == 0 || prev < 0) return DuelRandom.roll(seed, 0, 0, DuelRules.LEAD_SALT, 2);
         if (lastL >= 0 && DuelRules.LEAD == DuelRules.Lead.LOSER) return lastL;
@@ -225,19 +200,16 @@ public final class DuelCore {
         return 1 - prev;
     }
 
-    /** 메모리가 찬다 (턴이 시작할 때. 첫 턴은 처음 값 그대로). lastL 지난 턴에 하트를 잃은 쪽 (없으면 -1) */
     static void income(SideState[] S, int t, int lastL) {
         if (t == 0) return;
         for (int i = 0; i < 2; i++) S[i].mem = Math.min(DuelRules.MEM_CAP, S[i].mem + DuelRules.MEM_INCOME + (lastL == i ? DuelRules.MEM_LOSE_BONUS + S[i].tune.loseMem() : 0));
     }
 
-    /** 모습 고르기의 결과. bounce 오뚝이로 덜 낸 진화 수 · bounceOff 덜 낸 연필심 · heal 진화 회복으로 얻은 하트 */
     static final class FormPay {
         int from, stage, pay, sc, bounce, bounceOff, heal;
         boolean cut, isShort;
     }
 
-    /** 모습 고르기: target 까지 한 단계씩 진화하며 메모리를 낸다. 모자라면 그 아래에서 멈춘다. 내려가는 것은 값이 없다 */
     static FormPay applyForm(Fighter[] P, SideState[] S, int i, int target) {
         SideState x = S[i];
         int[] ec = P[i].evoCost();
@@ -266,12 +238,11 @@ public final class DuelCore {
                 }
             }
             if (off != 0 && !cutNow) c = Math.max(1, c - off);
-            // 드래프트(DuelTune): 진 쪽이 낙서로 돌아간 뒤 이미 가 본 모습까지 다시 오를 때
             if (!cutNow && x.tune.rebuy() && x.stage + 1 <= x.reached) {
                 c = rebought < x.tune.freeSteps() ? 0 : (int) Math.round(c * x.tune.rebuyPct() / 100.0);
                 rebought++;
             }
-            if (x.tune.freeEvo()) { // 드래프트: 진화는 연필심 0
+            if (x.tune.freeEvo()) {
                 c = 0;
                 first = 0;
                 cutNow = false;
@@ -304,7 +275,6 @@ public final class DuelCore {
         return out;
     }
 
-    /** 독: 턴이 시작할 때 (모습을 고른 뒤) */
     static boolean[] poisonTick(SideState[] S) {
         boolean[] hit = {false, false};
         int p = (int) (double) DuelRules.card("poison").p();
@@ -320,7 +290,6 @@ public final class DuelCore {
         return hit;
     }
 
-    /** 화면용 칸 상태 */
     static List<DuelSlot> slotsOf(Fighter[] P, SideState[] S, int i) {
         List<DuelSlot> out = new ArrayList<>();
         for (String id : P[i].deck()) {
@@ -334,13 +303,8 @@ public final class DuelCore {
         return out;
     }
 
-    /**
-     * 한 턴의 선택: log 화면용 기록 · noLuck 운 없이(두뇌의 어림) · force 맞붙어 이기는 쪽을 정해 둔다(-1 이면 없음)
-     * order 이번 턴에 켠 순서 (넘김 빼고). null 이면 두 쪽이 0쪽부터 한 장씩 번갈아 켠 것으로 본다 (posMap)
-     */
     record TurnOpt(boolean log, boolean noLuck, int force, List<Arm> order) {}
 
-    /** 화면에 필요해서 진짜 턴에만 만드는 것 */
     static final class TurnRecordRaw {
         List<DuelEvent> events;
         List<List<DuelSlot>> slots;
@@ -359,13 +323,11 @@ public final class DuelCore {
         List<List<String>> fired, lit, on;
         int[] spend, limited, memAt;
         String[] fx;
-        /** 받아친 수 [쪽] · 받아쳐서 켜진 딱지 [쪽] (지우개 · 얼음이 상대가 먼저 켠 것을 노림, 자세 · 거울이 상대가 바꾼 타입을 되받음) */
         int[] reply;
         List<List<String>> answered;
         TurnRecordRaw rec;
     }
 
-    /** 맞붙기: 켠 스티커(arms)로 한 턴을 푼다. S 를 바꾼다 */
     static TurnResult resolveTurn(Fighter[] P, SideState[] S, int t, int seed, List<List<String>> arms, TurnOpt opt) {
         return new Turn(P, S, t, seed, opt).run(arms, opt.order());
     }
@@ -378,7 +340,6 @@ public final class DuelCore {
         DuelFx fx;
     }
 
-    /** 한 턴을 푸는 동안의 값 (프론트 resolveTurn 의 지역 변수들) */
     private static final class Turn {
         final Fighter[] P;
         final SideState[] S;
@@ -412,14 +373,12 @@ public final class DuelCore {
             return e;
         }
 
-        /** 고유 효과가 켜짐: text 가 null 이면 기록에 이름만 */
         DuelEvent fxSay(int k, String text) {
             fxOn[k] = true;
             if (log) note.add((k == 0 ? "효과 " : "상대 효과 ") + DuelEffects.fxName(FX[k].t()) + (text == null ? "" : ": " + text));
             return ev(k, "fx").fx(FX[k].t());
         }
 
-        // 프론트 resolveTurn 의 지역 변수 (한 메서드가 너무 크면 JIT 가 컴파일하지 않아서 단계마다 메서드로 나눴다. 순서는 그대로)
         int mul;
         List<List<String>> L, E;
         List<List<Integer>> at;
@@ -433,7 +392,6 @@ public final class DuelCore {
         long[] pw = {0, 0};
         boolean kept;
         int[] spend, limited;
-        /** 켠 자리 [쪽] id → 자리 · 받아친 수 · 받아쳐서 켜진 딱지 */
         List<Map<String, Integer>> pos;
         final int[] reply = {0, 0};
         final List<List<String>> answered = List.of(new ArrayList<>(), new ArrayList<>());
@@ -470,7 +428,6 @@ public final class DuelCore {
             return finish();
         }
 
-        /** 스티커 봉인 · 몸 스티커 막기: 상대의 그 스티커는 이번 턴에 없는 것과 같다 */
         private void seal() {
             for (int i = 0; i < 2; i++) {
                 int os = 1 - i;
@@ -495,10 +452,6 @@ public final class DuelCore {
             pos = posMap(P, arms, order);
         }
 
-        /**
-         * 상대를 건드리는 카드: 지우개, 얼음, 쿵쿵 포효. 나중에 켠 것부터 푼다(같은 자리면 0쪽 먼저). 이미 지워지거나 얼어붙은 것은 아무 일도 하지 않는다.
-         * 지우개 · 얼음이 노리는 것: 상대가 그보다 먼저 켠 것 가운데 가장 늦게 켠 한 장. 먼저 켠 것이 없으면 그 뒤에 켠 첫 장
-         */
         private void touchFoe() {
             List<Object[]> tch = new ArrayList<>();
             for (int i = 0; i < 2; i++) for (String k : TOUCH) if (L.get(i).contains(k)) tch.add(new Object[]{i, k, pos.get(i).get(k)});
@@ -558,7 +511,6 @@ public final class DuelCore {
             }
         }
 
-        /** 지우개(ice=false: 진화 빼고) · 얼음(ice=true: 늘 붙음 표시 빼고)이 노리는 상대의 딱지 (없으면 null) */
         private String aim(int o, int p, boolean ice) {
             String b = null, a = null;
             int bp = Integer.MIN_VALUE, ap = Integer.MAX_VALUE;
@@ -578,7 +530,6 @@ public final class DuelCore {
             return b != null ? b : a;
         }
 
-        /** 도구 쓰기: 쉬고 있던 내 스티커 가운데 가장 비싼 것을 바로 깨운다 (값이 같으면 앞 주머니) */
         private void tool() {
             for (int i = 0; i < 2; i++) {
                 if (!E.get(i).contains("tool")) continue;
@@ -601,7 +552,7 @@ public final class DuelCore {
                 if (pk != null) {
                     String woke = pk;
                     List<String> keepE = E.get(i), ne = new ArrayList<>();
-                    pos.get(i).put(woke, pos.get(i).get("tool")); // 깨운 딱지는 도구 쓰기를 켠 자리에 켠 것으로 본다
+                    pos.get(i).put(woke, pos.get(i).get("tool"));
                     S[i].cd.put(woke, 0);
                     left[i] -= pcost;
                     for (String id : dk) if (keepE.contains(id) || id.equals(woke)) ne.add(id);
@@ -615,7 +566,6 @@ public final class DuelCore {
             }
         }
 
-        /** 이번 턴 두 쪽의 값, 그리고 저주 */
         private void valsAndCurse() {
             for (int i = 0; i < 2; i++) {
                 Vals v = new Vals();
@@ -625,7 +575,7 @@ public final class DuelCore {
                 v.fx = FX[i];
                 V[i] = v;
             }
-            for (int i = 0; i < 2; i++) { // 저주: 걸려 있거나, 상대가 이번 턴에 건다
+            for (int i = 0; i < 2; i++) {
                 int o2 = 1 - i;
                 V[i].cursed = S[i].curse > 0;
                 boolean comes = V[o2].has.contains("curse") && !P[i].fam().equals(DuelRules.IMMUNE.get("curse"));
@@ -639,7 +589,6 @@ public final class DuelCore {
             }
         }
 
-        /** 타입: 지금 모습의 타입. 타입 바꾸기가 먼저(서로의 원래 타입을 보고 동시에), 자세 · 거울은 바뀐 타입 위에서 */
         private void types() {
             String[] TB0 = {P[0].types()[V[0].stage], P[1].types()[V[1].stage]}, TB = TB0.clone();
             for (int i = 0; i < 2; i++) {
@@ -653,7 +602,6 @@ public final class DuelCore {
                 }
             }
             TY = TB.clone();
-            // 자세 · 거울: 켠 순서대로(같은 자리면 0쪽 먼저), 그때의 두 타입을 보고 켜진다. 자세는 내 짝이 나아질 때 내 타입을 바꾸고, 거울은 내가 불리한 짝이면 둘의 타입을 맞바꾼다
             List<Object[]> tys = new ArrayList<>();
             for (int i = 0; i < 2; i++) for (String k : TYPE_CARDS) if (V[i].has.contains(k)) tys.add(new Object[]{i, k, pos.get(i).get(k)});
             tys.sort((x, y) -> (Integer) x[2] - (Integer) y[2] != 0 ? (Integer) x[2] - (Integer) y[2] : (Integer) x[0] - (Integer) y[0]);
@@ -685,7 +633,6 @@ public final class DuelCore {
             }
         }
 
-        /** 기술: 내 기술 = 상대 타입의 글자. 혼란 가루가 먼저, 그다음 기술 바꾸기 */
         private void skills() {
             SKT = new String[]{TY[1], TY[0]};
             SK0 = SKT.clone();
@@ -760,7 +707,6 @@ public final class DuelCore {
             }
         }
 
-        /** 미끄러지기, 또는 맞붙기 (스티커 태우기 · 한 판 걸기 · 위력 · 소환 · 잃는 하트 · 이긴 쪽과 진 쪽의 효과) */
         private void clash() {
             if (V[0].has.contains("slide") && !V[0].fus && V[1].stage > V[0].stage) sl = 0;
             else if (V[1].has.contains("slide") && !V[1].fus && V[0].stage > V[1].stage) sl = 1;
@@ -771,7 +717,6 @@ public final class DuelCore {
                 ev(sl, "slide").card("slide");
                 if (log) note.add(sl == 0 ? "미끄러지기: 잃지 않고 빠짐" : "상대가 미끄러져 빠짐");
             } else {
-                // 스티커 태우기: 운을 뺀 어림으로 이대로는 지고, 태우면 이길 때만 태운다
                 String[] cand = {null, null};
                 for (int i = 0; i < 2; i++) if (DuelFx.is(V[i].fx, "sticker-burn") && !S[i].fxUsed[V[i].stage]) cand[i] = burnPick(P, S, i, V[i].fx, E.get(i));
                 if (cand[0] != null || cand[1] != null) {
@@ -797,7 +742,6 @@ public final class DuelCore {
                         fxSay(i, DuelRules.cardName(bk) + " 버림 +" + V[i].fx.x()).target(bk).amount(V[i].fx.x());
                     }
                 }
-                // 한 판 걸기: 운을 빼고 어림한 내 위력이 상대보다 클 때 건다
                 long[] est = {pow(0, 0, 0, true), pow(1, 0, 0, true)};
                 boolean betOn = false;
                 double betP = DuelRules.card("bet").p();
@@ -826,7 +770,6 @@ public final class DuelCore {
             }
         }
 
-        /** 맞붙은 턴의 잃는 하트와 그 뒤 (그림자 · 기습 · 수집가 · 한 판 걸기 · 테두리 · 덜 잃기 · 버티기 · 쪽쪽 · 이긴 쪽과 진 쪽의 효과) */
         private void losses(boolean betOn) {
             double betP = DuelRules.card("bet").p();
             {
@@ -870,7 +813,6 @@ public final class DuelCore {
                     }
                     if (log && l == 0) note.add("테두리");
                 }
-                // 덜 잃기 · 계열 막이: 테두리 다음, 같은 바닥
                 int soft = DuelFx.is(fl, "soft-fall") ? fl.xv() : (DuelFx.is(fl, "fam-shield") && java.util.Objects.equals(P[w].famOf(V[w].stage), fl.family()) ? fl.xv() : 0);
                 if (soft != 0) {
                     int full2 = lost;
@@ -887,7 +829,6 @@ public final class DuelCore {
                         ev(l, "fusionDice").card("fusion").amount(DuelRules.FUSION_EXTRA_LOSS).flipped(false);
                     }
                 }
-                // 버티기: 진 턴에 낙서로 돌아가지 않고, 잃는 하트가 p배 (내가 낙서가 아닐 때)
                 if (lost > 0 && V[l].has.contains("hold") && S[l].stage > 0) {
                     kept = true;
                     lost = Math.max(1, (int) Math.round(lost * DuelRules.card("hold").p()));
@@ -928,7 +869,6 @@ public final class DuelCore {
             }
         }
 
-        /** 상태 이상을 건다 (스티커 · 묻히기) */
         private void statuses() {
             for (int i = 0; i < 2; i++) {
                 int o3 = 1 - i;
@@ -954,7 +894,6 @@ public final class DuelCore {
                     String st = ft.status();
                     boolean imm = DuelRules.IMMUNE.containsKey(st) && P[o3].fam().equals(DuelRules.IMMUNE.get(st));
                     if (imm) {
-                        // 계열 면역
                     } else if (proof(P, S, o3, st)) fxSay(o3, "안 걸림").status(st);
                     else if (st.equals("poison")) {
                         S[o3].poison = ft.turns() != null && ft.turns() != 0 ? ft.turns() : DuelRules.POISON_TURNS;
@@ -977,7 +916,6 @@ public final class DuelCore {
             }
         }
 
-        /** 화면용: 막힌 칸과 효과를 낸 칸 (쉬는 턴을 세기 전에) */
         private void viewSlots() {
             if (log) {
                 for (int i = 0; i < 2; i++) {
@@ -997,7 +935,6 @@ public final class DuelCore {
             }
         }
 
-        /** 켜진 스티커의 값을 메모리에서 낸다 (늘 붙는 스티커는 처음 한 번). 쉬는 턴 · 쓴 횟수 */
         private void pay() {
             spend = new int[]{0, 0};
             limited = new int[]{0, 0};
@@ -1033,7 +970,6 @@ public final class DuelCore {
             }
         }
 
-        /** 얼음 묻히기(상대 가방에서 쉬지 않는 맨 뒤 칸 한 장을 쉬게 함), 그리고 쉬는 턴 · 상태 이상이 한 턴 준다 */
         private void iceAndTick() {
             for (int i = 0; i < 2; i++) {
                 if (!iceTouch[i]) continue;
@@ -1057,9 +993,7 @@ public final class DuelCore {
             }
         }
 
-        /** 숨 고르기 · 효과 드러남 · 진 쪽은 낙서로, 그리고 결과 */
         private TurnResult finish() {
-            // 숨 고르기: 이 모습으로 턴을 지면 연필심 +x (상한을 넘지 않는다)
             if (sl < 0 && lost > 0 && DuelFx.is(V[l].fx, "doodle-dodge")) {
                 int m0 = S[l].mem;
                 S[l].mem = Math.min(DuelRules.MEM_CAP, S[l].mem + V[l].fx.xv());
@@ -1113,10 +1047,6 @@ public final class DuelCore {
             return out;
         }
 
-        /**
-         * 위력 (천분율로 맞춘 정수). base 를 주면(소환한 선대) 기술 숫자 대신 그 값으로 잰다. quiet: 운과 기록 없이 어림만.
-         * 곱셈 순서는 프론트와 같다: p × m × tm × 운
-         */
         long pow(int i, int salt, int base, boolean quiet) {
             int o = 1 - i;
             Vals v = V[i];
@@ -1193,7 +1123,6 @@ public final class DuelCore {
                         if (log && i == 0) note.add("같은 색 덧칠");
                     }
                 }
-                // 스티커 김 빼기(상대의 효과): 내 스티커가 올린 만큼을 비율만큼만 남긴다
                 DuelFx fo = V[o].fx, f = v.fx;
                 if (DuelFx.is(fo, "sticker-damp")) {
                     double p0 = P[i].sv()[v.stage].get(SK[i]), up = p * m - p0;

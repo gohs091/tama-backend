@@ -26,7 +26,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** 원정은 출발한 지 60분이 지나면 집으로 돌아온 것으로 본다. 가방은 그대로다 */
 class ExpeditionTimeoutTest extends TowerLunchTestSupport {
 
     @Autowired TowerProgressRepository progressRepository;
@@ -47,10 +46,9 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
 
     @AfterEach
     void restoreClock() {
-        clock.now = start; // 다른 테스트와 시계를 같이 쓴다
+        clock.now = start;
     }
 
-    /** 출발한 뒤로 이만큼 지난 시각으로 시계를 옮긴다 */
     private void sinceDeparture(long minutes, long seconds) {
         clock.now = start.plusSeconds(minutes * 60 + seconds);
     }
@@ -59,7 +57,6 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         return progressRepository.findByUserId(user.getId()).orElseThrow();
     }
 
-    /** 가방에 도시락 n개를 챙겨 떠난 유저 */
     private User departedWithLunchboxes(int n) {
         User user = newUser(3 * n, 100);
         if (n > 0) {
@@ -101,14 +98,14 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         assertThat(v.result().endReason()).isNull();
         assertThat(v.bagCount()).isEqualTo(2);
         assertThat(progress(user).getDepartedAt()).isNotNull();
-        assertThat(towerService.clearMap(user).result().mapCleared()).isTrue(); // 맵도 계속 통과할 수 있다
+        assertThat(towerService.clearMap(user).result().mapCleared()).isTrue();
     }
 
     @Test
     @DisplayName("60분 1초 뒤 get(): 집으로 돌아와 있고 endReason=TIME_UP, 가방 개수 그대로, departedAt은 비워진다")
     void timeUpAfter60Minutes() {
         User user = departedWithLunchboxes(2);
-        towerService.clearMap(user); // 1층 맵 2까지 갔다
+        towerService.clearMap(user);
         sinceDeparture(60, 1);
 
         TowerService.View v = towerService.get(user);
@@ -118,13 +115,12 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         assertThat(v.result().mapCleared()).isFalse();
         assertThat(v.bagCount()).isEqualTo(2);
         assertThat(v.expeditionSecondsLeft()).isNull();
-        assertThat(v.satiety()).isEqualTo(65);     // 포만감·진행은 그대로
+        assertThat(v.satiety()).isEqualTo(65);
         assertThat(v.currentMap()).isEqualTo(2);
         assertThat(progress(user).getDepartedAt()).isNull();
         assertThat(progress(user).isOnExpedition()).isFalse();
         assertThat(lunchService.get(user).bag()).containsEntry("lunchbox", 2);
 
-        // 한 번 알린 뒤에는 평소 상태다
         v = towerService.get(user);
         assertThat(v.onExpedition()).isFalse();
         assertThat(v.result().expeditionEnded()).isFalse();
@@ -154,10 +150,10 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         assertThat(v.satiety()).isEqualTo(100);
         assertThat(v.currentMap()).isEqualTo(1);
         assertThat(v.bagCount()).isEqualTo(1);
-        assertThat(progress(user).isOnExpedition()).isFalse(); // 귀가가 저장됐다
+        assertThat(progress(user).isOnExpedition()).isFalse();
         assertCode(() -> towerService.clearMap(user), "NOT_ON_EXPEDITION");
 
-        User other = departedWithLunchboxes(0); // 시계는 이미 61분 뒤: 지금 떠난 원정이다
+        User other = departedWithLunchboxes(0);
         sinceDeparture(61 + 61, 0);
         v = towerService.returnHome(other);
         assertThat(v.onExpedition()).isFalse();
@@ -191,7 +187,7 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         assertThat(progress(user).isOnExpedition()).isFalse();
         assertThat(progress(user).getDepartedAt()).isNull();
 
-        tamagotchiService.recover(user, key()); // 고기가 들어가는 회복도 된다
+        tamagotchiService.recover(user, key());
         assertThat(pet(user).satiety()).isEqualTo(65);
     }
 
@@ -228,7 +224,7 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         assertThat(progress(user).isOnExpedition()).isFalse();
 
         User other = newUser(0, 80);
-        towerService.depart(other, null); // 시계는 이미 61분 뒤: 지금 떠난 원정이다
+        towerService.depart(other, null);
         assertCode(() -> redrawService.redraw(other), "ON_EXPEDITION");
         clock.now = clock.now.plusSeconds(3601);
         redrawService.redraw(other);
@@ -261,11 +257,11 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         sinceDeparture(30, 0);
         User fresh = departedWithLunchboxes(1);
 
-        scheduler.sweep(); // 아직 아무도 만료가 아니다
+        scheduler.sweep();
         assertThat(progress(late).isOnExpedition()).isTrue();
         assertThat(progress(fresh).isOnExpedition()).isTrue();
 
-        sinceDeparture(60, 1); // late는 60분 1초, fresh는 30분 1초
+        sinceDeparture(60, 1);
         scheduler.sweep();
 
         assertThat(progress(late).isOnExpedition()).isFalse();
@@ -273,7 +269,7 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         assertThat(progress(fresh).isOnExpedition()).isTrue();
         assertThat(progress(fresh).getDepartedAt()).isNotNull();
 
-        TowerService.View v = towerService.get(late); // 이미 접혀 있으니 이번 조회가 끝낸 것이 아니다
+        TowerService.View v = towerService.get(late);
         assertThat(v.onExpedition()).isFalse();
         assertThat(v.result().expeditionEnded()).isFalse();
         assertThat(v.bagCount()).isEqualTo(2);
@@ -287,7 +283,7 @@ class ExpeditionTimeoutTest extends TowerLunchTestSupport {
         ReflectionTestUtils.setField(legacy, "departedAt", null);
         progressRepository.save(legacy);
 
-        sinceDeparture(600, 0); // 떠난 지 오래됐지만 기록이 없다
+        sinceDeparture(600, 0);
         TowerService.View v = towerService.get(user);
         assertThat(v.onExpedition()).isTrue();
         assertThat(progress(user).getDepartedAt()).isNotNull();

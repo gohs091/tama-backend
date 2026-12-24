@@ -22,10 +22,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 사람끼리 듀얼(광장 1대1 · 대회) 테스트의 바탕: 듀얼과 스티커를 켠 앱(메모리 DB). DuelMatchServiceTest 와 같은 설정이라 스프링 문맥을 같이 쓴다.
- * 1대1 · 대회 스위치는 application.yml 의 로컬 · 테스트 기본(켬)이다.
- */
 @SpringBootTest(properties = {"tamagotchi.duel.enabled=true", "tamagotchi.sticker.enabled=true"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -63,7 +59,6 @@ public abstract class DuelPvpTestSupport {
         bags.saveAndFlush(b);
     }
 
-    /** 완성작 + 가방 (나갈 수 있다) */
     protected User adult(String tag, String name) {
         User u = user(tag);
         Tamagotchi p = pet(u, EvolutionStage.ADULT, name);
@@ -73,7 +68,6 @@ public abstract class DuelPvpTestSupport {
         return u;
     }
 
-    /** 스케치 + 가방 (나갈 수 있다) */
     protected User child(String tag, String name) {
         User u = user(tag);
         Tamagotchi p = pet(u, EvolutionStage.CHILD, name);

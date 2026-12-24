@@ -54,7 +54,7 @@ class MeetBattleRecorderTest {
         when(pets.findActiveByUserId(1L)).thenReturn(Optional.of(a));
         when(pets.findActiveByUserId(2L)).thenReturn(Optional.of(b));
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(repo.countBattles(anyLong(), any())).thenReturn(2L); // 이번이 세 번째 판
+        when(repo.countBattles(anyLong(), any())).thenReturn(2L);
 
         MeetBattleRecorder.Rewards r = recorder.record(1L, 2L, 1, null, 40, 20);
 
@@ -84,7 +84,7 @@ class MeetBattleRecorderTest {
         when(pets.findActiveByUserId(1L)).thenReturn(Optional.of(a));
         when(a.battleShortage(MeetBattleRules.BATTLE_COST)).thenReturn("배가 고파서");
         when(repo.countBattles(eq(1L), any())).thenReturn(2L);
-        assertThat(recorder.blockReason(1L)).isNull();          // 아직 무료
+        assertThat(recorder.blockReason(1L)).isNull();
         when(repo.countBattles(eq(1L), any())).thenReturn(3L);
         assertThat(recorder.blockReason(1L)).isEqualTo("배가 고파서");
     }

@@ -8,10 +8,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * 끄적이 그림 보강하기 (retouch-api-note.md): 고칠 그림 받기 · 고친 칸 저장 · 처음 그림으로 되돌리기. 내 끄적이만.
- * 스위치(tamagotchi.retouch.enabled, PET_RETOUCH_ENABLED)가 꺼져 있으면 만들어지지 않는다 (404).
- */
 @RestController
 @RequestMapping("/api/tamagotchi/retouch")
 @RequiredArgsConstructor

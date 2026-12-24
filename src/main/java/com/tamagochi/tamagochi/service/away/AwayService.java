@@ -62,34 +62,13 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-/**
- * 하루 이야기 (2026-12-08 주인: 접히는 계책 겨루기의 계산을 살린다). 내가 없는 동안 끄적이가 광장에서 다른 끄적이들과 겨루고 온 이야기를 홈에서 한 줄씩 들려준다.
- * <pre>
- *   날이 바뀌고 처음 물어볼 때(GET /api/away) 그날의 이야기를 만든다: 세 판을 계책 겨루기의 판정 · 두뇌로 두고(DuelJudge), 판마다 한 줄(AwayStoryTeller)
- *     → 앱: 끄적이가 "광장에서 놀다 왔어!" → 시트에 한 줄씩 → (가끔) 주워 온 응원카드를 받는다(take): 침공의 응원카드에 들어간다
- * </pre>
- * - 화면에는 숫자도 규칙도 없다. 져도 잃는 것이 없다. 상대에게는 아무 일도 일어나지 않는다 (내 이야기일 뿐이다).
- * - 내 가방: 지금 가진 응원카드 가운데 몸에 맞는 앞 다섯 장. 그래서 침공에서 모은 카드가 이야기를 바꾼다.
- * - 상대: 요즘 광장에 다녀간 사람들의 끄적이(나와 키운 단계가 가까운 순서). 모자라면 스파링 상대로 채운다 (가방은 내 가방 장수만큼). 서로 차단한 사람은 만나지 않는다.
- * - 주워 오는 응원카드는 보장이 아니다 (12/8 주인: "이긴 날에도 못 주워 와도 돼"): 이긴 판마다 FOUND_PER_WIN, 하루에 한 장까지.
- *   가방이 꽉 찼으면 가장 약한 카드보다 센 것만 주워 오고, 받으면 그 카드와 바뀐다 (재 보니 오래된 카드를 밀어내면 침공을 오히려 덜 버텼다).
- * - 새 끄적이의 첫날에는 이야기가 없다 (다음 날부터). 같은 날에는 같은 이야기다.
- * - 응원카드가 침공의 것이라 침공을 받는 끄적이에게만 있다 (알 · 그림이 다 있지 않은 끄적이 · 떠난 끄적이는 AWAY_NOT_READY).
- * 한 사람의 일은 하루 이야기 줄(away_state)을 잠그고 차례로 한다. tamagotchi.invasion.enabled 와 tamagotchi.away.enabled 가 둘 다 켜져 있을 때만 만들어진다.
- * 숫자(판 수 · 확률 · 같은 단계일 확률 · 며칠 안에 다녀간 사람)는 아직 임시 값이다.
- */
 @Slf4j
 @Service
 @ConditionalOnProperty(name = {"tamagotchi.invasion.enabled", "tamagotchi.away.enabled"}, havingValue = "true")
 public class AwayService {
-
-    /** 하루에 겨루는 판 수 */
     static final int MEETS = 3;
-    /** 이긴 판마다 응원카드를 주워 올 확률 (하루에 한 장까지) */
     static final double FOUND_PER_WIN = 0.15;
-    /** 스파링 상대로 채울 때: 나와 같은 단계일 확률 (아니면 한 단계 위나 아래) */
     static final double SAME_STAGE = 0.7;
-    /** 이 날수 안에 광장에 다녀간 사람 가운데서 상대를 찾는다 · 한 번에 살펴보는 사람 수 */
     static final int RECENT_DAYS = 7, CANDIDATES = 12;
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -102,9 +81,8 @@ public class AwayService {
     private final PlazaBlockRepository blocks;
     private final InvasionService invasion;
     private final InvasionRules rules;
-    /** 듀얼 프로필(계보 · 키운 방향)은 듀얼 기능이 꺼져 있어도 읽는다: 빈이 아니라 직접 만든 것을 쓴다 */
     private final DuelProfileService profiles;
-    private volatile Clock clock;   // 테스트만 useClock 으로 바꾼다
+    private volatile Clock clock;
     private final TransactionTemplate tx;
     private final boolean devEnabled;
 
@@ -129,9 +107,6 @@ public class AwayService {
         this.clock = clock;
     }
 
-    // ── 하는 일 ──
-
-    /** 내가 없는 동안 있었던 일. 날이 바뀌고 처음이면 그날의 이야기를 만든다 */
     public Day story(User user) {
         InvasionViews.Home home = ready(user);
         return locked(user, (s, pet, now) -> {
@@ -145,7 +120,6 @@ public class AwayService {
         });
     }
 
-    /** 봤다: 주워 온 응원카드가 있으면 내 응원카드에 넣는다 (한 번만) */
     public Day take(User user) {
         ready(user);
         return locked(user, (s, pet, now) -> {
@@ -161,7 +135,6 @@ public class AwayService {
         });
     }
 
-    /** 개발: 오늘의 이야기를 지금 새로 만든다 (tamagotchi.invasion.rush-enabled 가 켜져 있을 때만). card: true 면 카드를 주워 오게, false 면 못 주워 오게, null 이면 굴린다 */
     public Day devNew(User user, Boolean card) {
         if (!devEnabled) throw new CodedException("AWAY_DEV_OFF", "쓸 수 없는 기능이에요.");
         InvasionViews.Home home = ready(user);
@@ -171,13 +144,10 @@ public class AwayService {
         });
     }
 
-    // ── 속 ──
-
     private interface Work<T> {
         T run(AwayState state, Tamagotchi pet, LocalDateTime now);
     }
 
-    /** 침공을 받는 끄적이인지 본다 (아니면 AWAY_NOT_READY). 침공 줄이 지금 끄적이에 맞춰진다: 가진 응원카드를 여기서 읽는다 */
     private InvasionViews.Home ready(User user) {
         try {
             return invasion.home(user);
@@ -186,14 +156,12 @@ public class AwayService {
         }
     }
 
-    /** 하루 이야기 줄을 잠그고 일한다. 끄적이가 바뀌었으면 새로 시작한다 (오늘은 이야기가 없다) */
     private <T> T locked(User user, Work<T> work) {
         Long userId = user.getId();
         if (!states.existsByUserId(userId)) {
             try {
                 tx.executeWithoutResult(st -> states.saveAndFlush(AwayState.blank(userId, LocalDateTime.now(clock))));
             } catch (DataIntegrityViolationException e) {
-                // 같은 사람의 요청이 겹쳐 다른 쪽이 먼저 만들었다: 그 줄을 쓴다
             }
         }
         return tx.execute(st -> {
@@ -205,7 +173,6 @@ public class AwayService {
         });
     }
 
-    /** 그날의 이야기를 만든다: 세 판을 두고, 판마다 한 줄, 가끔 주워 온 카드. salt 가 같으면 같은 이야기 */
     private Stored make(User user, Tamagotchi pet, InvasionViews.Home home, LocalDate day, long salt, Boolean forceCard, LocalDateTime now) {
         DuelInkTable table = DuelInkTable.get();
         DuelFighters.Me me = DuelFighters.me(profiles.profile(pet), table);
@@ -228,7 +195,6 @@ public class AwayService {
             Cut cut = null;
             if (s.turn() != null) {
                 DuelMatchView.Turn t = m.turns().get(s.turn());
-                // 독으로 끝난 판은 까닭 계책이 장면에 서지 않는다 (맞붙은 턴이 아니다)
                 CutCard card = s.card() == null || "poison".equals(s.cause()) ? null : new CutCard(s.card(), DuelRules.cardName(s.card()));
                 cut = new Cut(new int[]{t.sides().get(0).stage(), t.sides().get(1).stage()}, card);
             }
@@ -239,7 +205,6 @@ public class AwayService {
         String found = null;
         if (lucky) {
             List<String> offer = new ArrayList<>(rules.offer(mix(seed, 9), home.starter(), owned, home.passives()));
-            // 가방이 꽉 찼으면 가장 약한 카드보다 센 것만 주워 온다 (받으면 그 카드와 바뀐다). 그런 카드가 없으면 못 주워 온 날이다
             if (owned.size() >= rules.maxCards()) {
                 int floor = rules.strength(rules.weakest(owned));
                 offer.removeIf(c -> rules.strength(c) <= floor);
@@ -249,7 +214,6 @@ public class AwayService {
         return new Stored(meets, found);
     }
 
-    /** 겨룰 때의 가방: 가진 응원카드 가운데 판정이 아는 가방 계책이고 몸에 맞는 앞 다섯 장 */
     static List<String> deck(List<String> cards, String body) {
         List<String> deck = new ArrayList<>();
         for (String c : cards) {
@@ -263,7 +227,6 @@ public class AwayService {
 
     record Opponent(Foe foe, JudgePlayer player) {}
 
-    /** 만날 끄적이 셋: 요즘 광장에 다녀간 사람들의 끄적이(키운 단계가 가까운 순서), 모자라면 스파링 상대 */
     private List<Opponent> opponents(User user, int grown, int myCards, DuelInkTable table, Random r, LocalDateTime now) {
         Long me = user.getId();
         List<Long> ids = new ArrayList<>(visits.recentVisitors(me, now.minusDays(RECENT_DAYS), PageRequest.of(0, CANDIDATES)));
@@ -274,14 +237,14 @@ public class AwayService {
         for (Long id : ids) {
             if (blocked.contains(id)) continue;
             Tamagotchi p = pets.findActiveByUserId(id).orElse(null);
-            if (p == null || p.isDead() || p.getEvolutionStage() == null || p.getEvolutionStage() == EvolutionStage.EGG || p.getPublicId() == null || p.notYetShown()) continue;   // 낙서 단계의 사람 그림은 남의 화면에 나가지 않는다
+            if (p == null || p.isDead() || p.getEvolutionStage() == null || p.getEvolutionStage() == EvolutionStage.EGG || p.getPublicId() == null || p.notYetShown()) continue;
             found.add(p);
         }
-        found.sort(Comparator.comparingInt(p -> Math.abs(stageOf(p) - grown)));   // 같은 거리면 섞은 차례 그대로
+        found.sort(Comparator.comparingInt(p -> Math.abs(stageOf(p) - grown)));
         List<Opponent> out = new ArrayList<>();
         for (Tamagotchi p : found) {
             if (out.size() >= MEETS) break;
-            if (blocks.existsByUserIdAndBlockedUserId(p.getUser().getId(), me)) continue;   // 나를 차단한 사람
+            if (blocks.existsByUserIdAndBlockedUserId(p.getUser().getId(), me)) continue;
             DuelFighters.Me m = DuelFighters.me(profiles.profile(p), table);
             if (m == null) continue;
             List<String> cards = invasionStates.findByUserId(p.getUser().getId())
@@ -317,11 +280,6 @@ public class AwayService {
                 "left".equals(facing) || "right".equals(facing) ? facing : null);
     }
 
-    /**
-     * 스파링 상대 한 마리를 겨룰 수 있는 끄적이로: 떨어뜨리는 잉크 두 개를 계보로, 몸 · 계열은 그 잉크의 것, 키운 방향 · 가방은 그 상대의 이름으로 정한다
-     * (같은 상대는 늘 같은 끄적이다). 그림은 스파링 그림.
-     * cards: 가방의 장수 — 내 가방만큼만 든다 (응원카드가 두 장뿐인 갓 태어난 끄적이가 다섯 장을 든 상대에게 늘 지지 않게. 적어도 한 장)
-     */
     static Opponent bot(SparRoster.Enemy e, int stage, int cards, DuelInkTable table) {
         Random br = new Random(mix(e.id().hashCode(), 31));
         List<String> inks = e.drops().stream().filter(id -> table.skill(id) != null).limit(2).toList();
@@ -360,7 +318,6 @@ public class AwayService {
         return new Day(day, d.meets(), d.found() == null ? null : rules.card(d.found()), s.isSeen());
     }
 
-    /** 씨앗 섞기 (이웃한 씨앗끼리 첫 숫자가 닮지 않게) */
     static long mix(long seed, long salt) {
         long x = seed * 0x9E3779B97F4A7C15L + salt * 0xBF58476D1CE4E5B9L;
         x ^= x >>> 31;

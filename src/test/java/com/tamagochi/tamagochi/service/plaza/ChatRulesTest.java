@@ -72,9 +72,9 @@ class ChatRulesTest {
 
     @Test
     void 띄어_쓴_평범한_문장은_짧은_낱말에_안_걸린다() {
-        assertThat(ChatRules.banned("다시 발표 하자")).isFalse();   // 다 붙이면 "시발" 이 되는 문장
-        assertThat(ChatRules.banned("병원 신기해")).isFalse();      // 다 붙이면 "병신" 이 되는 문장
-        assertThat(ChatRules.banned("a sex b")).isTrue();           // 짧은 영문 낱말은 낱말로 있으면 막힌다
+        assertThat(ChatRules.banned("다시 발표 하자")).isFalse();
+        assertThat(ChatRules.banned("병원 신기해")).isFalse();
+        assertThat(ChatRules.banned("a sex b")).isTrue();
     }
 
     @Test

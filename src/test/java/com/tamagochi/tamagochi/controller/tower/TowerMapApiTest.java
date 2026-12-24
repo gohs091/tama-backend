@@ -16,7 +16,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 맵 읽기 주소(M-1): 맵 한 장·층 전체, 맵이 없는 층의 거절, 그리고 예전 탑 응답이 그대로인지 */
 class TowerMapApiTest extends TowerLunchTestSupport {
 
     @Autowired MockMvc mvc;
@@ -40,7 +39,7 @@ class TowerMapApiTest extends TowerLunchTestSupport {
                 .andExpect(jsonPath("$.tileSize").value(32))
                 .andExpect(jsonPath("$.tiles.length()").value(first.height()))
                 .andExpect(jsonPath("$.tiles[0].length()").value(first.width()))
-                .andExpect(jsonPath("$.tiles[0][0]").value(2))          // 테두리는 벽
+                .andExpect(jsonPath("$.tiles[0][0]").value(2))
                 .andExpect(jsonPath("$.collision.length()").value(first.height()))
                 .andExpect(jsonPath("$.collision[0][0]").value(1))
                 .andExpect(jsonPath("$.entry.x").value(first.entry().x()))

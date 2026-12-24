@@ -8,10 +8,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 드래프트 판의 규칙 (DuelTune.DRAFT, 주인 12/2): 진화는 연필심 0 · 진화하면 칸 닫힘(스케치 4번 · 완성작 4 · 5번) · 한 턴 3장 (늘 켜짐 포함).
- * 손잡이를 안 켠 판(NONE)은 예전 판과 같다 (기대값 파일 시험이 따로 본다).
- */
 class DuelTuneTest {
 
     static List<JudgePlayer[]> pairs() throws Exception {
@@ -31,7 +27,7 @@ class DuelTuneTest {
         for (JudgePlayer[] p : pairs()) {
             for (DuelBrain.Ctl c : List.of(DuelBrain.AUTO, DuelBrain.BRAIN)) {
                 DuelRaw.Duel d = DuelJudge.duel(p[0], p[1], 7 + n++, c, c, DuelTune.DRAFT);
-                assertThat(d.paid()).containsExactly(0, 0); // 진화 연필심 0
+                assertThat(d.paid()).containsExactly(0, 0);
                 for (DuelRaw.Turn t : d.log()) {
                     if (t.arm() == null) continue;
                     for (int i = 0; i < 2; i++) {

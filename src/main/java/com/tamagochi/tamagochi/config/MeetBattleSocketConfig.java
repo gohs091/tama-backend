@@ -9,7 +9,6 @@ import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
-/** 만나서 배틀 실시간 연결: /ws/battle?token=...&create=1 (방 만들기) 또는 &room=CODE (QR로 들어가기) */
 @Configuration
 @EnableWebSocket
 @RequiredArgsConstructor
@@ -24,7 +23,6 @@ public class MeetBattleSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(handler, "/ws/battle").setAllowedOriginPatterns(allowedOrigins);
-        // 끄적 광장: /ws/plaza?token=... (&room=열쇠 면 친구가 있는 방으로)
         registry.addHandler(plazaHandler, "/ws/plaza").setAllowedOriginPatterns(allowedOrigins);
     }
 

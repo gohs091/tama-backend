@@ -53,18 +53,17 @@ class YardTest {
     void buyAndPlaceProps() {
         Yard yard = new Yard(null, t0);
         assertThatThrownBy(() -> yard.buyProp("bush")).hasMessageContaining("열매");
-        yard.harvest(t0);                         // 열매 3
-        yard.buyProp("bush");                     // 3 → 0
+        yard.harvest(t0);
+        yard.buyProp("bush");
         assertThat(yard.getFruit()).isZero();
         assertThat(yard.stored("bush")).isEqualTo(1);
 
         yard.place("s0", "bush");
         assertThat(yard.stored("bush")).isZero();
         assertThatThrownBy(() -> yard.place("s1", "bush")).hasMessageContaining("보관 중");
-        yard.place("s0", "bush");                 // 같은 자리 같은 소품: 그대로
-        yard.place("s1", null);                   // 빈 자리 비우기: 그대로
+        yard.place("s0", "bush");
+        yard.place("s1", null);
 
-        // 옮기기: 비우고 다른 자리에
         yard.place("s0", null);
         yard.place("s2", "bush");
         assertThat(yard.getSlots()).containsOnlyKeys("s2");
@@ -77,7 +76,7 @@ class YardTest {
     void placingOverAPropReturnsItToStorage() {
         Yard yard = new Yard(null, t0);
         Instant now = t0;
-        for (int i = 0; i < 4; i++) { yard.harvest(now); now = now.plus(YardCatalog.GROW); } // 열매 12
+        for (int i = 0; i < 4; i++) { yard.harvest(now); now = now.plus(YardCatalog.GROW); }
         yard.buyProp("bush");
         yard.buyProp("mailbox");
         yard.place("s0", "bush");
@@ -97,7 +96,7 @@ class YardTest {
         yard.useBackground("dark-area", "nature-spirits");
         assertThat(yard.getBackground()).isEqualTo("dark-area");
 
-        yard.useBackground("nature-spirits", "nature-spirits"); // 내 진영으로 돌아가면 비운다
+        yard.useBackground("nature-spirits", "nature-spirits");
         assertThat(yard.getBackground()).isNull();
         assertThatThrownBy(() -> yard.addBackground("moon")).isInstanceOf(IllegalArgumentException.class);
     }
@@ -106,18 +105,18 @@ class YardTest {
     void 방_가구는_종류가_맞는_방_자리에만_놓고_마당_소품과_섞이지_않는다() {
         Yard yard = new Yard(null, t0);
         yard.addFruit(40);
-        yard.buyProp("bed-wood");                 // 12
-        yard.buyProp("lamp");                     // 8
-        yard.buyProp("bush");                     // 3
+        yard.buyProp("bed-wood");
+        yard.buyProp("lamp");
+        yard.buyProp("bush");
         assertThat(yard.getFruit()).isEqualTo(17);
 
         yard.place("r-bed", "bed-wood");
         yard.place("r-s1", "lamp");
         assertThat(yard.getSlots()).containsEntry("r-bed", "bed-wood").containsEntry("r-s1", "lamp");
-        assertThatThrownBy(() -> yard.place("r-w0", "lamp")).hasMessageContaining("놓을 수 없어요");   // 스탠드는 벽에 못 건다
-        assertThatThrownBy(() -> yard.place("s0", "lamp")).hasMessageContaining("놓을 수 없어요");     // 방 가구는 마당에 못 놓는다
-        assertThatThrownBy(() -> yard.place("r-s0", "bush")).hasMessageContaining("놓을 수 없어요");   // 마당 소품은 방에 못 놓는다
-        yard.place("r-bed", null);                // 침대를 빼면 기본 침대로 돌아간다 (자리만 비움)
+        assertThatThrownBy(() -> yard.place("r-w0", "lamp")).hasMessageContaining("놓을 수 없어요");
+        assertThatThrownBy(() -> yard.place("s0", "lamp")).hasMessageContaining("놓을 수 없어요");
+        assertThatThrownBy(() -> yard.place("r-s0", "bush")).hasMessageContaining("놓을 수 없어요");
+        yard.place("r-bed", null);
         assertThat(yard.stored("bed-wood")).isEqualTo(1);
     }
 
@@ -127,23 +126,23 @@ class YardTest {
         yard.addFruit(40);
         yard.buyProp("frame");
         yard.buyProp("lamp");
-        yard.place("r-w4", "frame");                // 벽 장식 자리는 여섯 개
+        yard.place("r-w4", "frame");
         yard.place("r-s5", "lamp");
 
         yard.moveRoom("r-w4", 500, 300);
         assertThat(yard.getRoomPos()).containsEntry("r-w4", "500,300");
-        yard.moveRoom("r-w4", 500, 900);            // 벽 장식을 바닥으로 끌면 벽 아래 끝에 멈춘다
+        yard.moveRoom("r-w4", 500, 900);
         assertThat(yard.getRoomPos()).containsEntry("r-w4", "500,600");
-        yard.moveRoom("r-s5", -50, 100);            // 가구를 벽으로 끌면 바닥 위 끝·왼쪽 끝에 멈춘다
+        yard.moveRoom("r-s5", -50, 100);
         assertThat(yard.getRoomPos()).containsEntry("r-s5", "60,715");
 
-        yard.moveRoom("r-bed", 300, 800);           // 침대는 기본 이불이어도 옮길 수 있다
+        yard.moveRoom("r-bed", 300, 800);
         assertThat(yard.getRoomPos()).containsEntry("r-bed", "300,800");
         assertThatThrownBy(() -> yard.moveRoom("r-s0", 500, 800)).hasMessageContaining("빈 자리");
         assertThatThrownBy(() -> yard.moveRoom("r-wallpaper", 500, 300)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> yard.moveRoom("s0", 500, 300)).isInstanceOf(IllegalArgumentException.class);
 
-        yard.place("r-w4", null);                   // 빼면 둔 곳도 잊는다
+        yard.place("r-w4", null);
         assertThat(yard.getRoomPos()).doesNotContainKey("r-w4");
     }
 }

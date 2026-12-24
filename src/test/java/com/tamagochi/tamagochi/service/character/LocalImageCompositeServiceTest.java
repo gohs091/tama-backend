@@ -24,9 +24,6 @@ class LocalImageCompositeServiceTest {
         System.setProperty("java.awt.headless", "true");
     }
 
-    // ----------------------------------------------------------------
-    // 테스트용 스케치 이미지 생성 헬퍼 (흰 배경 + 검은 원)
-    // ----------------------------------------------------------------
     private static String makeSketchBase64(int width, int height) throws Exception {
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
@@ -44,9 +41,6 @@ class LocalImageCompositeServiceTest {
         return Base64.getEncoder().encodeToString(baos.toByteArray());
     }
 
-    // ----------------------------------------------------------------
-    // 기본 파이프라인 검증: 결과물이 유효한 PNG base64인지 확인
-    // ----------------------------------------------------------------
     @Test
     @DisplayName("기본 파이프라인 - 유효한 PNG base64 반환")
     void generate_returnsValidPngBase64() throws Exception {
@@ -62,9 +56,6 @@ class LocalImageCompositeServiceTest {
         assertThat(decoded.getHeight()).isEqualTo(512);
     }
 
-    // ----------------------------------------------------------------
-    // 7대 팩션 모두 에러 없이 처리되는지 확인
-    // ----------------------------------------------------------------
     @ParameterizedTest
     @ValueSource(strings = {
         "nature-spirits", "deep-savers", "nightmare-soldiers",
@@ -78,9 +69,6 @@ class LocalImageCompositeServiceTest {
                 .doesNotThrowAnyException();
     }
 
-    // ----------------------------------------------------------------
-    // data: 접두사가 붙은 base64도 올바르게 처리하는지 확인
-    // ----------------------------------------------------------------
     @Test
     @DisplayName("data:image/png;base64, 접두사 포함 입력 처리")
     void generate_withDataUrlPrefix() throws Exception {
@@ -90,13 +78,10 @@ class LocalImageCompositeServiceTest {
         assertThat(result).startsWith("data:image/png;base64,");
     }
 
-    // ----------------------------------------------------------------
-    // 정사각형이 아닌 스케치도 올바르게 512×512로 출력되는지 확인
-    // ----------------------------------------------------------------
     @Test
     @DisplayName("비정방형 스케치 - 출력은 512x512")
     void generate_nonSquareSketch_outputIs512() throws Exception {
-        String sketchBase64 = makeSketchBase64(300, 150); // 가로 직사각형
+        String sketchBase64 = makeSketchBase64(300, 150);
         String result = service.generate(sketchBase64, "dragons-roar");
         String raw = result.substring("data:image/png;base64,".length());
         BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(raw)));
@@ -104,9 +89,6 @@ class LocalImageCompositeServiceTest {
         assertThat(decoded.getHeight()).isEqualTo(512);
     }
 
-    // ----------------------------------------------------------------
-    // 잘못된 base64 입력 시 예외 발생 확인
-    // ----------------------------------------------------------------
     @Test
     @DisplayName("유효하지 않은 이미지 데이터 - IllegalArgumentException")
     void generate_invalidImage_throwsException() {

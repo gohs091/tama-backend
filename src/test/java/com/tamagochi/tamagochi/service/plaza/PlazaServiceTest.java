@@ -14,7 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlazaServiceTest {
 
     private static final ObjectMapper OM = new ObjectMapper();
-    /** 진짜 4×4 PNG. 광장은 앱이 보낸 그림을 읽어 보고 받으므로 가짜 base64 를 쓰지 않는다 */
     static final String PNG4 = pngDataUrl();
 
     private static String pngDataUrl() {
@@ -44,7 +43,6 @@ class PlazaServiceTest {
         long count(String t) { return got.stream().filter(m -> m.path("t").asText().equals(t)).count(); }
     }
 
-    /** 한 사람이 들어온다 (그림은 CDN 주소가 있는 것으로) */
     private FakePeer enter(String inviteKey) { return enter(inviteKey, 3); }
 
     private FakePeer enter(String inviteKey, int level) {
@@ -57,15 +55,14 @@ class PlazaServiceTest {
 
     private static final PlazaService.EventTimes T = PlazaService.EventTimes.HOURLY;
 
-    /** 다음 정각으로 가서 모이기 → 준비(주어진 사람들이 참가) → 밀어내기까지 넘긴다 */
     private void startFight(FakePeer... joiners) {
         now.set((now.get() / T.period() + 1) * T.period());
-        plaza.tick();                                   // 모이기
+        plaza.tick();
         now.addAndGet(T.gather());
-        plaza.tick();                                   // 준비: 놀이터 안에 있는 앱이 참가를 알린다
+        plaza.tick();
         for (FakePeer p : joiners) plaza.onMessage(p, "{\"t\":\"join\"}");
         now.addAndGet(T.ready());
-        plaza.tick();                                   // 밀어내기
+        plaza.tick();
     }
 
     private static List<String> ids(JsonNode array) {
@@ -91,15 +88,15 @@ class PlazaServiceTest {
         FakePeer first = enter(null);
         for (int i = 1; i < PlazaService.CAP; i++) enter(null);
         assertThat(plaza.roomCount()).isEqualTo(1);
-        FakePeer overflow = enter(null);                       // 21번째는 새 방
+        FakePeer overflow = enter(null);
         assertThat(plaza.roomCount()).isEqualTo(2);
         assertThat(overflow.last("room").path("no").asInt()).isNotEqualTo(first.last("room").path("no").asInt());
 
-        FakePeer friend = enter(first.last("room").path("key").asText());   // 초대받은 친구는 꽉 찬 방으로
+        FakePeer friend = enter(first.last("room").path("key").asText());
         assertThat(friend.last("room").path("no").asInt()).isEqualTo(first.last("room").path("no").asInt());
         assertThat(friend.last("room").path("members")).hasSize(PlazaService.CAP + 1);
 
-        FakePeer next = enter(null);                           // 다음 사람은 자리 남은 방 가운데 북적이는 방(두 번째 방)
+        FakePeer next = enter(null);
         assertThat(next.last("room").path("no").asInt()).isEqualTo(overflow.last("room").path("no").asInt());
     }
 
@@ -114,7 +111,7 @@ class PlazaServiceTest {
         assertThat(plaza.roomCount()).isZero();
         assertThat(plaza.recentCount()).isEqualTo(2);
 
-        FakePeer c = enter(null);                              // 혼자 들어온 사람에게는 다녀간 끄적이를 채워 보낸다
+        FakePeer c = enter(null);
         assertThat(c.last("room").path("members")).hasSize(1);
         assertThat(c.last("room").path("ghosts")).hasSize(2);
         assertThat(c.last("room").path("ghosts").get(0).path("id").asText()).startsWith("g");
@@ -127,19 +124,19 @@ class PlazaServiceTest {
         now.addAndGet(1000);
         plaza.onMessage(a, "{\"t\":\"move\",\"x\":5000,\"y\":-30}");
         assertThat(b.last("move").path("id").asText()).isEqualTo(aId);
-        assertThat(b.last("move").path("x").asInt()).isEqualTo(980);     // 광장 밖으로는 못 나간다
+        assertThat(b.last("move").path("x").asInt()).isEqualTo(980);
         assertThat(b.last("move").path("y").asInt()).isZero();
-        assertThat(a.count("move")).isZero();                            // 보낸 사람에게는 돌려보내지 않는다
-        plaza.onMessage(a, "{\"t\":\"move\",\"x\":100,\"y\":100}");        // 바로 또 보내면 버린다
+        assertThat(a.count("move")).isZero();
+        plaza.onMessage(a, "{\"t\":\"move\",\"x\":100,\"y\":100}");
         assertThat(b.count("move")).isEqualTo(1);
 
         plaza.onMessage(a, "{\"t\":\"emote\",\"k\":\"bow\",\"to\":\"" + b.last("room").path("me").asText() + "\"}");
         assertThat(b.last("emote").path("k").asText()).isEqualTo("bow");
         now.addAndGet(1000);
-        plaza.onMessage(a, "{\"t\":\"emote\",\"k\":\"<script>\"}");        // 정해진 인사만 받는다
+        plaza.onMessage(a, "{\"t\":\"emote\",\"k\":\"<script>\"}");
         assertThat(b.count("emote")).isEqualTo(1);
         now.addAndGet(1000);
-        plaza.onMessage(b, "{\"t\":\"emote\",\"k\":\"bow\",\"to\":\"" + aId + "\",\"re\":true}");   // 답 인사는 표시를 달아 전한다
+        plaza.onMessage(b, "{\"t\":\"emote\",\"k\":\"bow\",\"to\":\"" + aId + "\",\"re\":true}");
         assertThat(a.last("emote").path("re").asBoolean()).isTrue();
     }
 
@@ -151,19 +148,19 @@ class PlazaServiceTest {
         plaza.onMessage(a, "{\"t\":\"sleep\",\"on\":true}");
         assertThat(b.last("sleep").path("id").asText()).isEqualTo(aId);
         assertThat(b.last("sleep").path("on").asBoolean()).isTrue();
-        assertThat(a.count("sleep")).isZero();                            // 보낸 사람에게는 돌려보내지 않는다
+        assertThat(a.count("sleep")).isZero();
         now.addAndGet(1000);
-        plaza.onMessage(a, "{\"t\":\"sleep\",\"on\":true}");               // 이미 자고 있으면 다시 알리지 않는다
+        plaza.onMessage(a, "{\"t\":\"sleep\",\"on\":true}");
         assertThat(b.count("sleep")).isEqualTo(1);
 
-        FakePeer c = enter(null);                                         // 나중에 온 사람은 room에서 자는 것을 안다
+        FakePeer c = enter(null);
         JsonNode aInC = null;
         for (JsonNode n : c.last("room").path("members")) if (n.path("id").asText().equals(aId)) aInC = n;
         assertThat(aInC).isNotNull();
         assertThat(aInC.path("sleep").asBoolean()).isTrue();
 
         now.addAndGet(1000);
-        plaza.onMessage(a, "{\"t\":\"move\",\"x\":300,\"y\":300}");        // 걸으면 깬다
+        plaza.onMessage(a, "{\"t\":\"move\",\"x\":300,\"y\":300}");
         FakePeer d = enter(null);
         for (JsonNode n : d.last("room").path("members")) if (n.path("id").asText().equals(aId)) assertThat(n.has("sleep")).isFalse();
     }
@@ -188,45 +185,45 @@ class PlazaServiceTest {
         String strongId = strong.last("room").path("me").asText(), weakId = weak.last("room").path("me").asText();
         String otherId = other.last("room").path("me").asText();
         startFight(strong, weak, other);
-        plaza.onMessage(weak, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");    // 쏜 적이 없는 사람에게 맞았다는 알림은 버린다
+        plaza.onMessage(weak, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");
         assertThat(other.count("knock")).isZero();
         now.addAndGet(5000);
         plaza.onMessage(strong, "{\"t\":\"skill\",\"x\":500,\"y\":500,\"tx\":580,\"ty\":500,\"d\":1}");
-        assertThat(strong.last("skill")).isNotNull();                              // 쓴 사람도 받는다
+        assertThat(strong.last("skill")).isNotNull();
         assertThat(weak.last("skill").path("id").asText()).isEqualTo(strongId);
-        assertThat(weak.last("skill").path("d").asInt()).isEqualTo(1);             // 바라보는 쪽
-        plaza.onMessage(strong, "{\"t\":\"skill\",\"x\":500,\"y\":500,\"tx\":580,\"ty\":500,\"d\":1}");   // 쉬는 시간 안에는 못 쓴다
+        assertThat(weak.last("skill").path("d").asInt()).isEqualTo(1);
+        plaza.onMessage(strong, "{\"t\":\"skill\",\"x\":500,\"y\":500,\"tx\":580,\"ty\":500,\"d\":1}");
         assertThat(weak.count("skill")).isEqualTo(1);
-        assertThat(weak.count("knock")).isZero();                                  // 쏜 것만으로는 튕기지 않는다 (피할 수 있다)
+        assertThat(weak.count("knock")).isZero();
 
-        plaza.onMessage(weak, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");    // 맞은 본인이 알린다
+        plaza.onMessage(weak, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");
         assertThat(other.last("knock").path("id").asText()).isEqualTo(weakId);
         assertThat(other.last("knock").path("by").asText()).isEqualTo(strongId);
-        assertThat(other.last("knock").path("kb").asDouble()).isEqualTo(1.32);     // 16레벨 위 → 1 + 16×0.02
-        assertThat(other.last("knock").path("s").asInt()).isPositive();            // 벽에 튕길 때 모두 같은 길로 튕기게 하는 씨앗
-        plaza.onMessage(weak, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");    // 같은 기술에 두 번 맞지 않는다
+        assertThat(other.last("knock").path("kb").asDouble()).isEqualTo(1.32);
+        assertThat(other.last("knock").path("s").asInt()).isPositive();
+        plaza.onMessage(weak, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");
         assertThat(other.count("knock")).isEqualTo(1);
-        plaza.onMessage(other, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");   // 같은 길에 있던 다른 끄적이도 맞는다
+        plaza.onMessage(other, "{\"t\":\"hit\",\"by\":\"" + strongId + "\"}");
         assertThat(weak.last("knock").path("id").asText()).isEqualTo(otherId);
-        plaza.onMessage(strong, "{\"t\":\"hit\",\"by\":\"" + strongId + "\",\"id\":\"" + weakId + "\"}");   // 쏜 사람이 남을 대신해 알릴 수는 없다
+        plaza.onMessage(strong, "{\"t\":\"hit\",\"by\":\"" + strongId + "\",\"id\":\"" + weakId + "\"}");
         assertThat(other.count("knock")).isEqualTo(2);
 
         now.addAndGet(5000);
         plaza.onMessage(weak, "{\"t\":\"skill\",\"x\":500,\"y\":500,\"tx\":420,\"ty\":500,\"d\":-1}");
         now.addAndGet(PlazaService.HIT_WINDOW_MS + 1);
-        plaza.onMessage(strong, "{\"t\":\"hit\",\"by\":\"" + weakId + "\"}");    // 너무 늦은 알림은 버린다
+        plaza.onMessage(strong, "{\"t\":\"hit\",\"by\":\"" + weakId + "\"}");
         assertThat(other.count("knock")).isEqualTo(2);
         plaza.onMessage(weak, "{\"t\":\"skill\",\"x\":500,\"y\":500,\"tx\":420,\"ty\":500,\"d\":-1}");
         plaza.onMessage(strong, "{\"t\":\"hit\",\"by\":\"" + weakId + "\"}");
-        assertThat(other.last("knock").path("kb").asDouble()).isEqualTo(0.7);      // 낮은 레벨이 쳐도 하한만큼은 밀린다
+        assertThat(other.last("knock").path("kb").asDouble()).isEqualTo(0.7);
         assertThat(PlazaService.knockback(10, 10)).isEqualTo(1.0);
-        assertThat(PlazaService.knockback(60, 1)).isEqualTo(1.4);                  // 상한
+        assertThat(PlazaService.knockback(60, 1)).isEqualTo(1.4);
     }
 
     @Test
     void 다녀간_끄적이는_쏜_사람이_알리면_튕기고_그_사람이_다시_들어오면_지우라고_알린다() {
         FakePeer gone = enter(null);
-        plaza.disconnect(gone);                                                    // 닉1이 다녀갔다
+        plaza.disconnect(gone);
         FakePeer a = enter(null), b = enter(null);
         assertThat(a.last("room").path("ghosts")).hasSize(1);
         String ghostId = a.last("room").path("ghosts").get(0).path("id").asText();
@@ -236,13 +233,12 @@ class PlazaServiceTest {
         startFight(a, b);
         now.addAndGet(5000);
         plaza.onMessage(a, "{\"t\":\"skill\",\"x\":500,\"y\":500,\"tx\":580,\"ty\":500,\"d\":1}");
-        plaza.onMessage(b, "{\"t\":\"hit\",\"by\":\"" + aId + "\",\"id\":\"" + ghostId + "\"}");   // 쏜 사람이 아니면 자기만 맞았다고 알릴 수 있다
+        plaza.onMessage(b, "{\"t\":\"hit\",\"by\":\"" + aId + "\",\"id\":\"" + ghostId + "\"}");
         assertThat(a.last("knock").path("id").asText()).isEqualTo(b.last("room").path("me").asText());
-        plaza.onMessage(a, "{\"t\":\"hit\",\"by\":\"" + aId + "\",\"id\":\"" + ghostId + "\"}");   // 쏜 사람이 다녀간 끄적이를 맞혔다고 알린다
+        plaza.onMessage(a, "{\"t\":\"hit\",\"by\":\"" + aId + "\",\"id\":\"" + ghostId + "\"}");
         assertThat(b.last("knock").path("id").asText()).isEqualTo(ghostId);
         assertThat(b.last("knock").path("kb").asDouble()).isEqualTo(1.0);
 
-        // 다녀간 사람이 다시 들어온다: 방 사람들에게 그 기록을 지우라고 알리고, 새로 들어오는 사람에게는 그 기록을 보내지 않는다
         FakePeer back = new FakePeer("back");
         plaza.connect(back, new PlazaService.Profile(1L, "닉1", "끄적1", 3, "CHILD", "https://cdn.example/pet1.png", "pub1", null), null);
         plaza.onMessage(back, "{\"t\":\"hello\"}");
@@ -251,7 +247,7 @@ class PlazaServiceTest {
         FakePeer late = enter(null);
         assertThat(late.last("room").path("ghosts")).isEmpty();
 
-        plaza.disconnect(back);                                                    // 다시 나가면 같은 id의 기록으로 남는다
+        plaza.disconnect(back);
         plaza.disconnect(late);
         FakePeer next = enter(null);
         assertThat(next.last("room").path("ghosts")).extracting(g -> g.path("id").asText()).contains(ghostId);
@@ -265,17 +261,17 @@ class PlazaServiceTest {
         String aId = a.last("room").path("me").asText(), bId = b.last("room").path("me").asText();
         JsonNode idle = a.last("room").path("ev");
         assertThat(idle.path("phase").asText()).isEqualTo("idle");
-        assertThat(idle.path("next").asLong()).isEqualTo((now.get() / T.period() + 1) * T.period());   // 다음 정각
+        assertThat(idle.path("next").asLong()).isEqualTo((now.get() / T.period() + 1) * T.period());
         now.addAndGet(5000);
-        plaza.onMessage(a, SKILL);                                                 // 정각이 아니면 기술이 나가지 않는다
+        plaza.onMessage(a, SKILL);
         assertThat(b.count("skill")).isZero();
 
         now.set((now.get() / T.period() + 1) * T.period());
         plaza.tick();
-        assertThat(b.last("ev").path("phase").asText()).isEqualTo("gather");       // 정각: 모이기
+        assertThat(b.last("ev").path("phase").asText()).isEqualTo("gather");
         assertThat(b.last("ev").path("start").asLong()).isEqualTo(now.get());
         plaza.onMessage(a, SKILL);
-        plaza.onMessage(a, "{\"t\":\"join\"}");                                    // 모이는 동안에는 참가를 받지 않는다 (준비 때 놀이터 안에 있어야 한다)
+        plaza.onMessage(a, "{\"t\":\"join\"}");
         assertThat(b.count("skill")).isZero();
 
         now.addAndGet(T.gather());
@@ -291,30 +287,30 @@ class PlazaServiceTest {
         assertThat(ids(fight.path("players"))).containsExactly(aId, bId);
         assertThat(ids(fight.path("alive"))).containsExactly(aId, bId);
 
-        plaza.onMessage(watcher, SKILL);                                           // 참가하지 않은 사람은 구경만 한다
+        plaza.onMessage(watcher, SKILL);
         assertThat(a.count("skill")).isZero();
         plaza.onMessage(a, SKILL);
         assertThat(b.count("skill")).isEqualTo(1);
-        plaza.onMessage(watcher, "{\"t\":\"hit\",\"by\":\"" + aId + "\"}");        // 구경하는 끄적이는 맞지 않는다
+        plaza.onMessage(watcher, "{\"t\":\"hit\",\"by\":\"" + aId + "\"}");
         assertThat(b.count("knock")).isZero();
 
-        plaza.onMessage(watcher, "{\"t\":\"out\"}");                               // 참가자가 아니면 탈락도 없다
+        plaza.onMessage(watcher, "{\"t\":\"out\"}");
         assertThat(a.count("out")).isZero();
-        plaza.onMessage(b, "{\"t\":\"out\"}");                                     // b가 놀이터 밖으로 나갔다
+        plaza.onMessage(b, "{\"t\":\"out\"}");
         assertThat(a.last("out").path("id").asText()).isEqualTo(bId);
         assertThat(a.last("out").path("left").asInt()).isEqualTo(1);
         JsonNode done = watcher.last("ev");
-        assertThat(done.path("phase").asText()).isEqualTo("done");                 // 한 마리만 남으면 끝
+        assertThat(done.path("phase").asText()).isEqualTo("done");
         assertThat(ids(done.path("winners"))).containsExactly(aId);
         assertThat(done.path("winners").get(0).path("name").asText()).isEqualTo("닉1");
 
         now.addAndGet(5000);
-        plaza.onMessage(a, SKILL);                                                 // 끝난 뒤에는 다시 못 쓴다
+        plaza.onMessage(a, SKILL);
         assertThat(b.count("skill")).isEqualTo(1);
-        FakePeer late = enter(null);                                               // 뒤에 들어온 사람도 우승자를 본다
+        FakePeer late = enter(null);
         assertThat(ids(late.last("room").path("ev").path("winners"))).containsExactly(aId);
 
-        now.set((now.get() / T.period() + 1) * T.period());                        // 다음 정각에 새 판
+        now.set((now.get() / T.period() + 1) * T.period());
         plaza.tick();
         assertThat(a.last("ev").path("phase").asText()).isEqualTo("gather");
         assertThat(a.last("ev").path("winners")).isEmpty();
@@ -325,14 +321,14 @@ class PlazaServiceTest {
         FakePeer a = enter(null), b = enter(null), c = enter(null);
         String aId = a.last("room").path("me").asText(), bId = b.last("room").path("me").asText();
         startFight(a, b, c);
-        plaza.disconnect(c);                                                       // 셋 중 하나가 나가도 둘이 남아 이어진다
+        plaza.disconnect(c);
         assertThat(a.last("ev").path("phase").asText()).isEqualTo("fight");
-        now.addAndGet(T.length());                                                 // 10분이 다 됐다
+        now.addAndGet(T.length());
         plaza.tick();
         assertThat(a.last("ev").path("phase").asText()).isEqualTo("done");
         assertThat(ids(a.last("ev").path("winners"))).containsExactlyInAnyOrder(aId, bId);
 
-        startFight(a, b);                                                          // 다음 판: 둘 중 하나가 앱을 끄면 남은 쪽이 우승
+        startFight(a, b);
         plaza.disconnect(b);
         assertThat(a.last("ev").path("phase").asText()).isEqualTo("done");
         assertThat(ids(a.last("ev").path("winners"))).containsExactly(aId);
@@ -341,11 +337,11 @@ class PlazaServiceTest {
     @Test
     void 참가자가_둘이_안_되면_혼자_연습이고_탈락도_우승도_없다() {
         FakePeer a = enter(null), b = enter(null);
-        startFight(a);                                                             // b는 놀이터 밖에 있었다
+        startFight(a);
         JsonNode fight = b.last("ev");
         assertThat(fight.path("phase").asText()).isEqualTo("fight");
         assertThat(fight.path("solo").asBoolean()).isTrue();
-        plaza.onMessage(b, SKILL);                                                 // 연습 중에는 누구나 기술을 쓴다
+        plaza.onMessage(b, SKILL);
         assertThat(a.count("skill")).isEqualTo(1);
         plaza.onMessage(a, "{\"t\":\"out\"}");
         assertThat(b.count("out")).isZero();
@@ -357,7 +353,7 @@ class PlazaServiceTest {
 
     @Test
     void 모이기가_지난_뒤에_생긴_방은_혼자_연습으로_열린다() {
-        now.set((now.get() / T.period() + 1) * T.period() + T.gather() + 120_000);  // 정각 3분 뒤
+        now.set((now.get() / T.period() + 1) * T.period() + T.gather() + 120_000);
         FakePeer a = enter(null);
         plaza.tick();
         assertThat(a.last("ev").path("phase").asText()).isEqualTo("fight");
@@ -366,7 +362,7 @@ class PlazaServiceTest {
         plaza.onMessage(a, SKILL);
         assertThat(a.count("skill")).isEqualTo(1);
 
-        now.set((now.get() / T.period()) * T.period() + T.length() + 60_000);       // 밀어내기 시간이 끝난 뒤에 생긴 방은 열리지 않는다
+        now.set((now.get() / T.period()) * T.period() + T.length() + 60_000);
         plaza.tick();
         FakePeer b = enter(null);
         assertThat(b.last("room").path("ev").path("phase").asText()).isEqualTo("done");
@@ -384,7 +380,6 @@ class PlazaServiceTest {
         plaza.onMessage(b, "{\"t\":\"hello\"}");
         assertThat(b.last("room").path("members").get(1).path("image").asText()).isEqualTo("https://cdn.example/original.png");
 
-        // 서버가 줄인 그림이 있으면 앱이 무엇을 보내든 그것을 쓴다
         FakePeer c = new FakePeer("spare-c");
         plaza.connect(c, new PlazaService.Profile(903L, "닉903", "끄적", 3, "BABY", "data:image/png;base64,SERVER", "pub903", null), null, null);
         plaza.onMessage(c, "{\"t\":\"hello\",\"image\":\"" + PNG4 + "\"}");
@@ -397,14 +392,12 @@ class PlazaServiceTest {
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(160, 160, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", out);
         String blank = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(out.toByteArray());
 
-        // 서버에 그림이 없고 앱이 빈 그림을 보냈다: 이름표만 떠다니게 들이지 않는다
         FakePeer a = new FakePeer("blank-a");
         plaza.connect(a, new PlazaService.Profile(911L, "닉911", "끄적", 3, "BABY", null, "pub911", null), null);
         plaza.onMessage(a, "{\"t\":\"hello\",\"image\":\"" + blank + "\"}");
         assertThat(a.last("error")).isNotNull();
         assertThat(a.last("room")).isNull();
 
-        // 원본 주소가 있으면 그것을 쓴다
         FakePeer b = new FakePeer("blank-b");
         plaza.connect(b, new PlazaService.Profile(912L, "닉912", "끄적", 3, "BABY", null, "pub912", null), null, "https://cdn.example/original.png");
         plaza.onMessage(b, "{\"t\":\"hello\",\"image\":\"" + blank + "\"}");
@@ -420,7 +413,6 @@ class PlazaServiceTest {
         assertThat(egg.last("room")).isNotNull();
         assertThat(a.last("enter").path("m").path("stage").asText()).isEqualTo("EGG");
 
-        // 밀어내기가 열려도 알은 참가자가 되지 않는다
         startFight(a, egg);
         JsonNode ev = a.last("ev");
         assertThat(ids(ev.path("players"))).doesNotContain(egg.last("room").path("me").asText());

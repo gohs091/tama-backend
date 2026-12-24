@@ -7,11 +7,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * 유저가 처음 그린 그림의 정체(분석 결과). 낙서를 만들 때 한 번 분석해 저장해 두고,
- * 스케치·완성작 진화에서 같은 분석을 다시 쓴다(비전 호출을 또 하지 않고, 단계마다 해석이 달라지는 것을 막는다).
- * 다시 그리면 새 분석으로 덮어쓴다.
- */
 @Entity
 @Table(name = "doodle_origin")
 @Getter
@@ -37,7 +32,6 @@ public class DoodleOrigin {
     private String traits;
     @Column(name = "body_plan", length = 40)
     private String bodyPlan;
-    /** 도구 그림이 생물의 어느 부위가 되는지 (ears, shell, hands, wings). 도구가 아니면 null */
     @Column(length = 20)
     private String attach;
 

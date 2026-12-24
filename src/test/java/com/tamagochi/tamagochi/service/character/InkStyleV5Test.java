@@ -9,7 +9,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 잉크 진화 시안 v5: 낙서 측면·스케치 아기 체형·완성작 디자인 후보 3개·격자 다시 찍기 */
 class InkStyleV5Test {
 
     private static final DoodleSubject CAT = new DoodleSubject("a cat", "animal", "ears, tail", "고양이", "pointed ears", "four-legged", null);

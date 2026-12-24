@@ -16,11 +16,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 끄적이 농장 (유저마다 하나). 밭 9칸, 물, 오늘의 퀘스트, 광고 물 횟수.
- * 자란 정도는 들를 때마다 지난 시간만큼 한꺼번에 더한다(settle). 물이 있던 시간은 WATER_SPEED배로 센다.
- * 물은 "언제까지 있나(waterUntil)" 하나로 둔다. 물을 바꾸기 전에 항상 settle 하므로 지난 구간 계산이 맞는다.
- */
 @Entity
 @Table(name = "farm")
 @Getter
@@ -35,11 +30,9 @@ public class Farm {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    /** 자란 정도를 마지막으로 더한 시각 */
     @Column(nullable = false)
     private Instant settledAt;
 
-    /** 물이 이 시각까지 있다 (지났으면 물 없음) */
     @Column(nullable = false)
     private Instant waterUntil;
 
@@ -79,9 +72,6 @@ public class Farm {
         this.open.addAll(FarmCatalog.INITIAL_OPEN);
     }
 
-    // ── 자라기
-
-    /** 지난 시간만큼 자란 정도를 더한다. 물이 있던 구간은 빠르게 */
     public void settle(Instant now) {
         if (!now.isAfter(settledAt)) return;
         long dt = Duration.between(settledAt, now).toSeconds();
@@ -105,7 +95,6 @@ public class Farm {
         return p.getCrop() != null && p.getGrown() >= need(p);
     }
 
-    /** 다 자랄 때까지 실제로 남은 시간(초). 남은 물 동안은 빠르게 자란다고 보고 센다 */
     public long remainingSeconds(int i, Instant now) {
         FarmPlot p = plot(i);
         if (p.getCrop() == null) return 0;
@@ -119,7 +108,6 @@ public class Farm {
         return p.getCrop() == null ? 0 : Math.min(1.0, (double) p.getGrown() / need(p));
     }
 
-    /** 다음 심기의 번호 (씨앗값 결제 키) */
     public int nextSeq(int i) {
         return plot(i).getSeq() + 1;
     }
@@ -136,7 +124,6 @@ public class Farm {
         plots.put(i, plot(i).cleared());
     }
 
-    /** 다 자란 칸을 거둔다. replant면 같은 작물을 처음부터 다시 키우고, 아니면 칸을 비운다. 받은 열매 수를 돌려준다 */
     public int harvest(int i, boolean replant, Instant now) {
         settle(now);
         if (!ripe(i)) throw new IllegalStateException("아직 자라는 중이에요.");
@@ -145,9 +132,22 @@ public class Farm {
         return FarmCatalog.crop(p.getCrop()).fruit();
     }
 
-    // ── 밭 늘리기
+    public record Cleared(int fruit, int seedInk) {}
 
-    /** 다음 칸을 여는 값(열매). 다 열었으면 -1 */
+    public Cleared clearAll(Instant now) {
+        settle(now);
+        int fruit = 0, seedInk = 0;
+        for (int i = 0; i < FarmCatalog.PLOTS; i++) {
+            FarmPlot p = plot(i);
+            if (p.getCrop() == null) continue;
+            Crop crop = FarmCatalog.crop(p.getCrop());
+            if (ripe(i)) fruit += crop.fruit();
+            else seedInk += crop.seedCost();
+            plots.put(i, p.cleared());
+        }
+        return new Cleared(fruit, seedInk);
+    }
+
     public int unlockPrice() {
         int opened = open.size() - FarmCatalog.INITIAL_OPEN.size();
         return opened < FarmCatalog.UNLOCK_PRICES.size() ? FarmCatalog.UNLOCK_PRICES.get(opened) : -1;
@@ -158,8 +158,6 @@ public class Farm {
         if (isOpen(i)) throw new IllegalStateException("이미 열린 밭이에요.");
         open.add(i);
     }
-
-    // ── 물
 
     public long waterSeconds(Instant now) {
         return Math.max(0, Duration.between(now, waterUntil).toSeconds());
@@ -177,7 +175,6 @@ public class Farm {
         return Math.max(0, FarmCatalog.AD_PER_DAY - used);
     }
 
-    /** 광고를 본 뒤: 물을 받는다 (하루 횟수로 막는다) */
     public void adWater(LocalDate today, Instant now) {
         int left = adsLeft(today);
         if (left <= 0) throw new IllegalStateException("오늘은 광고로 물을 더 받을 수 없어요.");
@@ -185,8 +182,6 @@ public class Farm {
         adDate = today;
         addWater(FarmCatalog.AD_WATER, now);
     }
-
-    // ── 오늘의 퀘스트
 
     private void rollQuestDay(LocalDate today) {
         if (today.equals(questDate)) return;
@@ -208,14 +203,12 @@ public class Farm {
         return today.equals(questDate) && questClaimed.contains(q.name());
     }
 
-    /** 앱에서 한 행동을 센다 (오늘 없는 곁다리는 세지 않는다) */
     public void progress(Quest q, int n, LocalDate today) {
         if (n <= 0 || !questActive(q, today)) return;
         rollQuestDay(today);
         questCounts.merge(q.name(), n, (a, b) -> Math.min(q.need, a + b));
     }
 
-    /** 다 한 퀘스트의 보상을 받는다: 물(+곁다리는 열매). 받은 열매 수를 돌려준다 */
     public int claim(Quest q, LocalDate today, Instant now) {
         rollQuestDay(today);
         if (!questActive(q, today)) throw new IllegalStateException("오늘은 없는 퀘스트예요.");
@@ -234,7 +227,6 @@ public class Farm {
         return today.equals(questDate) && bonusClaimed;
     }
 
-    /** 매일 퀘스트를 다 받으면: 심어 둔 모든 밭이 바로 다 자란다 */
     public void claimBonus(LocalDate today, Instant now) {
         if (!bonusReady(today)) throw new IllegalStateException("오늘의 퀘스트를 먼저 다 받아 주세요.");
         settle(now);

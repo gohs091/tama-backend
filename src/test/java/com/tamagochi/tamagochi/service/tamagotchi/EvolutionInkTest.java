@@ -39,10 +39,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 진화의 검은 잉크 (12/12 주인): 직접 진화는 잉크를 받고(모자라면 NOT_ENOUGH_INK), 구간 끝을 넘겨 저절로 진화할 때는
- * 잉크가 있을 때만 받고 진화하고 모자라면 레벨이 구간 끝에서 멈춘다. 값은 끄적이 · 단계마다 한 번. 나만의 끄적이면 그 단계를 그리게 한다.
- */
 class EvolutionInkTest {
 
     private final TamagotchiRepository repository = mock(TamagotchiRepository.class);
@@ -71,7 +67,8 @@ class EvolutionInkTest {
             @Override public String put(String publicId, String stage, PetImage image) { return PetImage.key(publicId, stage, image); }
             @Override public Optional<String> url(String key) { return Optional.ofNullable(key); }
         };
-        OwnDoodleService ownDoodles = new OwnDoodleService(doodles, repository, pointService, store, painter, Clock.systemDefaultZone(), 27);
+        OwnDoodleService ownDoodles = new OwnDoodleService(doodles, repository, pointService, store, painter, mock(com.tamagochi.tamagochi.service.storage.PetImageFetcher.class),
+                mock(TamagotchiService.class), mock(com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository.class), Clock.systemDefaultZone(), 27);
         ObjectProvider<OwnDoodleService> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(ownDoodles);
         EvolutionInk ink = new EvolutionInk(pointService, provider);
@@ -133,7 +130,7 @@ class EvolutionInkTest {
         assertThat(pet.getEvolutionStage()).isEqualTo(EvolutionStage.BABY);
         assertThat(pet.level()).isEqualTo(end);
         assertThat(pet.exp()).isEqualTo(LevelRules.ZONE_EXP_PER_LEVEL * 3);
-        assertThat(pet.isEvolutionReady()).isTrue();   // 잉크를 모으면 직접 진화할 수 있다
+        assertThat(pet.isEvolutionReady()).isTrue();
         verify(pointService, never()).usePoint(any(), anyInt(), anyString());
 
         Tamagotchi next = keep(baby(end, LevelRules.ZONE_EXP_PER_LEVEL));
@@ -185,5 +182,17 @@ class EvolutionInkTest {
         assertThat(TamagotchiResponse.from(Tamagotchi.builder().evolutionStage(EvolutionStage.CHILD).build()).getEvolveInk()).isEqualTo(2000);
         assertThat(TamagotchiResponse.from(Tamagotchi.builder().evolutionStage(EvolutionStage.ADULT).build()).getEvolveInk()).isNull();
         assertThat(TamagotchiResponse.from(Tamagotchi.builder().evolutionStage(EvolutionStage.EGG).build()).getEvolveInk()).isNull();
+    }
+
+    @Test
+    @DisplayName("마을 끄적이는 진화에 검은 잉크를 받지 않는다: 값이 0 이고, 잉크가 없어도 진화하며 지갑에서 빠지지 않는다")
+    void villageDoodleEvolvesFree() {
+        Tamagotchi village = Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).starterId("rabbit").build();
+        assertThat(village.evolveInk(EvolutionStage.CHILD)).isZero();
+        assertThat(village.evolveInk(EvolutionStage.ADULT)).isZero();
+        assertThat(TamagotchiResponse.from(village).getEvolveInk()).isZero();
+        balance = 0;
+        new EvolutionInk(pointService, mock(ObjectProvider.class)).pay(user, village, EvolutionStage.CHILD);
+        org.mockito.Mockito.verify(pointService, org.mockito.Mockito.never()).usePoint(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyString());
     }
 }

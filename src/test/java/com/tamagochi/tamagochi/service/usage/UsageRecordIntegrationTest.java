@@ -54,10 +54,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 실제 앱(메모리 DB)에서 세 기록이 테이블에 남는지 확인한다: 요청 → 커밋 → 기록용 실행기 → 테이블.
- * 저장은 다른 스레드에서 하므로 줄이 나타날 때까지 잠깐 기다린다. Redis 는 흉내.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -99,7 +95,7 @@ class UsageRecordIntegrationTest {
         when(ops.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenReturn(true);
         tossUserId = "toss_usage_" + System.nanoTime();
         user = userService.createUser(tossUserId, "기록");
-        giveInk(100_000);   // 진화에는 검은 잉크가 든다 (EvolutionInk): 이 테스트는 기록만 본다
+        giveInk(100_000);
         bearer = "Bearer " + tokens.issue(tossUserId);
     }
 
@@ -111,7 +107,6 @@ class UsageRecordIntegrationTest {
         return Tamagotchi.builder().evolutionStage(stage).hunger(40).strength(60);
     }
 
-    /** 진화 가능 구간의 마지막 레벨에서, 경험치 1만 더 받으면 저절로 진화하는 낙서 */
     private static Tamagotchi.TamagotchiBuilder babyAboutToEvolve() {
         return pet(EvolutionStage.BABY).level(LevelRules.zoneEnd(EvolutionStage.BABY)).exp(LevelRules.ZONE_EXP_PER_LEVEL - 1)
                 .stageStartLevel(LevelRules.START_LEVEL).pendingExp(0).weightDg(LevelRules.START_WEIGHT_DG).might(0);
@@ -119,16 +114,11 @@ class UsageRecordIntegrationTest {
 
     private List<PetEvent> events() { return petEvents.findByUserIdOrderByIdAsc(user.getId()); }
 
-    /** 이 사용자의 사건이 n 줄이 될 때까지 기다렸다가 돌려준다 */
     private List<PetEvent> awaitEvents(int n) {
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(events()).hasSize(n));
         return events();
     }
 
-    /**
-     * 지금까지 넣은 기록이 모두 저장될 때까지 기다린다: 실행기는 스레드 하나라 순서대로 쓰므로,
-     * 다른 사용자 번호로 표시 줄을 하나 넣고 그것이 나타나면 앞의 것은 다 끝난 것이다
-     */
     private void drain() {
         long marker = -System.nanoTime();
         usageRecorder.petEvent(marker, "marker", PetEventType.HATCH, EvolutionStage.BABY, null);
@@ -157,7 +147,7 @@ class UsageRecordIntegrationTest {
         PetEvent restart = awaitEvents(2).get(1);
         assertThat(restart.getType()).isEqualTo("RESTART");
         assertThat(restart.getStage()).isEqualTo("BABY");
-        assertThat(restart.getPetPublicId()).isEqualTo(petId);   // 그만둔 끄적이. 새 알은 다른 ID 를 받았다
+        assertThat(restart.getPetPublicId()).isEqualTo(petId);
         assertThat(tamagotchiRepository.findActiveByUserId(user.getId()).orElseThrow().getPublicId()).isNotEqualTo(petId);
     }
 
@@ -167,9 +157,8 @@ class UsageRecordIntegrationTest {
         LocalDateTime now = LocalDateTime.now();
         Tamagotchi pet = save(pet(EvolutionStage.CHILD).hunger(100).hungryStartedAt(now.minusHours(7)));
 
-        scheduler.tick();   // 운영 규칙: 포만감 0 인 채 6시간이면 떠난다
+        scheduler.tick();
 
-        // 뒤에서 도는 1분 틱과 겹칠 수 있어 줄 수는 세지 않는다 (한 번만 남기는 것은 TamagotchiLeaveRecordTest 가 본다)
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(events()).isNotEmpty());
         PetEvent leave = events().get(0);
         assertThat(leave.getType()).isEqualTo("LEAVE");
@@ -248,7 +237,6 @@ class UsageRecordIntegrationTest {
         assertThat(dailyVisits.existsByUserIdAndVisitDate(user.getId(), day)).isTrue();
     }
 
-    /** 받은 것을 버리는 가짜 연결 */
     private static Peer peer(String id) {
         return new Peer() {
             @Override public String id() { return id; }

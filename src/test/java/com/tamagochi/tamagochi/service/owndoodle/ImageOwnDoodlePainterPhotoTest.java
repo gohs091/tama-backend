@@ -38,14 +38,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 사진으로 만든 끄적이를 그리는 일 (2026-12-14): 낙서는 사진용 길(ownPhotoBaby)로 그리고, 올린 뒤 원본 사진을 지운다.
- * 스케치 · 완성작의 "밑그림" 자리에는 앞 단계 그림을 넣는다. 사진 거절이면 PHOTO_REJECTED: 까닭으로 멈춘다(보관함이 그 끄적이를 치운다).
- * ImageOwnDoodlePainterTest 와 같은 꼴: 그림 모델은 가짜, 스프링 문맥 없이.
- */
 class ImageOwnDoodlePainterPhotoTest {
-
-    /** 1x1 PNG (사진 자리) */
     private static final String PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
     private final OwnDoodleRepository doodles = mock(OwnDoodleRepository.class);
@@ -78,8 +71,7 @@ class ImageOwnDoodlePainterPhotoTest {
             @Override public void paint(String id) { }
             @Override public String read(PetImage sketch) { return null; }
         };
-        service = spy(new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, recorder, Clock.systemUTC(), 27));
-        service.useEggs(eggs);
+        service = spy(new OwnDoodleService(doodles, mock(TamagotchiRepository.class), points, store, recorder, fetcher, mock(com.tamagochi.tamagochi.service.tamagotchi.TamagotchiService.class), eggs, Clock.systemUTC(), 27));
         painter = new ImageOwnDoodlePainter(images, store, fetcher, service);
 
         when(images.ownDoodleReady()).thenReturn(true);
@@ -112,7 +104,7 @@ class ImageOwnDoodlePainterPhotoTest {
         assertThat(d.getSketchData()).isNull();
         assertThat(d.getKind()).isEqualTo("강아지");
         assertThat(d.isReady()).isTrue();
-        assertThat(store.files.keySet()).noneMatch(k -> k.contains("/sketch."));   // 사진은 저장소에 없다
+        assertThat(store.files.keySet()).noneMatch(k -> k.contains("/sketch."));
     }
 
     @Test
@@ -120,7 +112,7 @@ class ImageOwnDoodlePainterPhotoTest {
     void photoRejected() {
         when(images.ownPhotoBaby(any(), anyString())).thenThrow(new PhotoRejectedException("person"));
         String id = hatchPhoto();
-        painter.paint(id);   // paint 는 실패를 삼키고 보관함에 적는다
+        painter.paint(id);
 
         verify(service).failed(eq(id), org.mockito.ArgumentMatchers.startsWith(PhotoRejectedException.PREFIX));
         verify(service).failed(id, "PHOTO_REJECTED:person");

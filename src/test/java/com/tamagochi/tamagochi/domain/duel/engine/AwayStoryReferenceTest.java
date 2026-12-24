@@ -11,12 +11,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 하루 이야기의 한 줄을 프론트와 맞춰 보기: 판정 기대값 파일의 388판마다 프론트가 낸
- * need(턴마다 "그 한 장이 없었으면 못 이겼을 계책")와 stories(그 판에 맞는 줄 전부)를 적은 파일(away-stories-40.json,
- * 프론트 src/duel/dev/__fixtures__/away-stories.json 과 같은 파일)과 서버가 낸 것이 한 줄도 다르지 않은지 본다.
- * 줄 · 까닭의 규칙을 바꾸면 프론트에서 기대값을 새로 만들어(AWAY_FIXTURE=write) 이 파일도 바꾼다.
- */
 class AwayStoryReferenceTest {
 
     static JsonNode cases, want;
@@ -57,7 +51,6 @@ class AwayStoryReferenceTest {
 
     @Test
     void 까닭을_물어도_판은_그대로다() {
-        // need 를 모으는 것이 판정을 바꾸지 않는다: 같은 판의 화면 모양이 judgeDuel 과 같다
         for (int k = 0; k < cases.size(); k += 13) {
             JsonNode c = cases.get(k);
             JudgePlayer a = DuelReferenceTest.player(c.get("players").get(0)), b = DuelReferenceTest.player(c.get("players").get(1));

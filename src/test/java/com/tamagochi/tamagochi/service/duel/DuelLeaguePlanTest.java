@@ -15,10 +15,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 매일 대회의 진행 (순수 계산): 인원마다의 방식 · 판 수, 짝 · 부전승 · 순위 · 결선, 같은 씨앗이면 같은 대회 */
 class DuelLeaguePlanTest {
-
-    /** 판 번호로 정하는 가짜 판 (센 사람이 이기기 쉽다: 번호가 작을수록 세다) */
     static DuelLeaguePlan.Judge judge() {
         return (a, b, seed) -> {
             SplittableRandom r = new SplittableRandom(seed);
@@ -63,7 +60,6 @@ class DuelLeaguePlanTest {
                     assertThat(last.stage()).isEqualTo("FINAL");
                     assertThat(o.ranking()[0]).isEqualTo(last.winnerPlayer());
                 }
-                // 같은 씨앗 → 같은 대회
                 Outcome again = DuelLeaguePlan.run(n, seed * 7919, judge());
                 assertThat(again.games()).isEqualTo(o.games());
             }
@@ -107,14 +103,12 @@ class DuelLeaguePlanTest {
         for (DuelLeaguePlan.Standing s : o.standings()) seedOf[s.player()] = s.seed();
         assertThat(qf.stream().map(g -> seedOf[g.a()] + "-" + seedOf[g.b()]).toList()).containsExactly("1-8", "4-5", "2-7", "3-6");
         assertThat(o.games().stream().filter(g -> g.stage().equals("FINAL")).count()).isEqualTo(7);
-        // 5 ~ 8위는 8강에서 진 넷, 예선 순위 순
         List<Integer> qfLosers = qf.stream().map(g -> g.winnerPlayer() == g.a() ? g.b() : g.a()).toList();
         int[] r = o.ranking();
         assertThat(new HashSet<>(List.of(r[4], r[5], r[6], r[7]))).isEqualTo(new HashSet<>(qfLosers));
         int[] swissRank = new int[20];
         for (DuelLeaguePlan.Standing s : o.standings()) swissRank[s.player()] = s.swissRank();
         assertThat(swissRank[r[4]]).isLessThan(swissRank[r[5]]);
-        // 9위부터는 예선 순위
         for (int k = 9; k < 20; k++) assertThat(swissRank[r[k]]).isGreaterThan(swissRank[r[k - 1]]);
     }
 
@@ -138,7 +132,7 @@ class DuelLeaguePlanTest {
     @Test
     @DisplayName("하트 차이는 화면 하트(0 아래는 0)로 센다")
     void diffUsesShownHearts() {
-        Outcome o = DuelLeaguePlan.run(2 + 1, 1, (a, b, s) -> new DuelLeaguePlan.Result(0, 10, -50, null));   // 늘 앞자리가 10:0 으로 이긴다
+        Outcome o = DuelLeaguePlan.run(2 + 1, 1, (a, b, s) -> new DuelLeaguePlan.Result(0, 10, -50, null));
         int total = 0;
         for (DuelLeaguePlan.Standing s : o.standings()) {
             assertThat(Math.abs(s.diff())).isLessThanOrEqualTo(20);

@@ -15,7 +15,6 @@ class PlazaRoomKindTest {
     private final PlazaService plaza = new PlazaService(now::get);
     private long seq = 0;
 
-    /** connect 만 한다 (hello 는 따로 보낸다) */
     private FakePeer connect(String inviteKey) {
         long n = ++seq;
         FakePeer p = new FakePeer("p" + n);
@@ -43,7 +42,7 @@ class PlazaRoomKindTest {
         assertThat(a.last("room").has("v")).isFalse();
         assertThat(a.last("room").has("now")).isFalse();
         assertThat(a.last("room").has("chat")).isFalse();
-        assertThat(a.last("enter")).isNull();   // 서로의 입장이 건너가지 않는다
+        assertThat(a.last("enter")).isNull();
         assertThat(plaza.roomCount()).isEqualTo(2);
     }
 
@@ -61,7 +60,6 @@ class PlazaRoomKindTest {
         String key = a.last("room").path("key").asText();
         FakePeer b = enter(key, true);
         assertThat(b.last("room").path("key").asText()).isNotEqualTo(key);
-        // 반대로 삼디 방의 열쇠로 이디 사람이 오면 이디 방으로 간다
         FakePeer c = enter(b.last("room").path("key").asText(), false);
         assertThat(c.last("room").path("key").asText()).isEqualTo(key);
     }
@@ -89,11 +87,10 @@ class PlazaRoomKindTest {
     @Test
     void 삼디는_이디_방에_잡아_둔_자리와_상관없이_삼디_방에_들어간다() {
         List<FakePeer> held = new ArrayList<>();
-        for (int i = 0; i < PlazaService.CAP + 5; i++) held.add(connect(null));   // hello 안 보낸 2D 연결들이 자리를 잡아 둔다
+        for (int i = 0; i < PlazaService.CAP + 5; i++) held.add(connect(null));
         FakePeer three = enter(null, true);
         assertThat(three.last("room").path("v").asInt()).isEqualTo(3);
         assertThat(three.last("room").path("members")).hasSize(1);
-        // 그 2D 연결들은 나중에 hello 를 보내면 원래대로 2D 방에 들어간다
         for (FakePeer p : held) hello(p, false);
         for (FakePeer p : held) {
             assertThat(p.last("room").has("v")).isFalse();
@@ -106,7 +103,7 @@ class PlazaRoomKindTest {
     void 삼디가_놓은_이디_자리의_방이_비면_사라진다() {
         FakePeer three = connect(null);
         hello(three, true);
-        assertThat(plaza.roomCount()).isEqualTo(1);   // 2D 방은 사라지고 3D 방만 남는다
+        assertThat(plaza.roomCount()).isEqualTo(1);
         plaza.onMessage(three, "{\"t\":\"leave\"}");
         assertThat(plaza.roomCount()).isEqualTo(0);
     }

@@ -11,7 +11,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** /api/** 요청에 유효한 로그인 토큰(Authorization: Bearer ...)이 있는지 확인하고 토큰 주인을 요청에 담는다. */
 @Component
 @RequiredArgsConstructor
 public class AuthInterceptor implements HandlerInterceptor {

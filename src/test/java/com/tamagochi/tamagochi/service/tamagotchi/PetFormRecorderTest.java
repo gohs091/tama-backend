@@ -28,16 +28,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** 모습 기록은 진화 직전 값을 그대로 남기고, 무슨 일이 있어도 예외를 밖으로 던지지 않는다 */
 class PetFormRecorderTest {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    private final Clock clock = Clock.fixed(Instant.parse("2026-11-30T03:00:00Z"), KST);   // 한국 시간 12:00
+    private final Clock clock = Clock.fixed(Instant.parse("2026-11-30T03:00:00Z"), KST);
     private final PetFormRepository repository = mock(PetFormRepository.class);
-    /** 넣자마자 그 자리에서 실행하는 실행기, 늘 같은 난수 */
     private final PetFormRecorder recorder = new PetFormRecorder(repository, clock, Runnable::run, () -> 0.25);
 
-    /** 진화 가능 구간에 들어선 낙서. 잉크 칸 셋이 모두 차 있다 */
     private static Tamagotchi babyInZoneWithInks() {
         int level = LevelRules.zoneStart(EvolutionStage.BABY) + 1;
         return Tamagotchi.builder().evolutionStage(EvolutionStage.BABY).hunger(30).strength(55).poopCount(2).feedCount(7)
@@ -59,7 +56,7 @@ class PetFormRecorderTest {
         int level = pet.level();
 
         pet.evolveIfReady();
-        assertThat(pet.getInkMain()).isNull();   // 진화는 그대로 칸을 비운다
+        assertThat(pet.getInkMain()).isNull();
         recorder.record(1L, pet);
 
         PetForm f = saved();
@@ -89,7 +86,7 @@ class PetFormRecorderTest {
         assertThat(f.getFeedCount()).isEqualTo(7);
         assertThat(f.getFaction()).isEqualTo("ns");
         assertThat(f.isLegendGlowBefore()).isFalse();
-        assertThat(pet.legendGlow()).isTrue();    // 금테는 원래대로 켜진다
+        assertThat(pet.legendGlow()).isTrue();
         assertThat(f.getChampionTier()).isZero();
         assertThat(f.getSparWins()).isEqualTo(4);
         assertThat(f.getSparLosses()).isEqualTo(3);
@@ -160,7 +157,7 @@ class PetFormRecorderTest {
 
         pet.evolveIfReady();
         recorder.record(1L, pet);
-        recorder.record(1L, pet);   // 같은 요청에서 또 불러도 꺼낸 것은 다시 없다
+        recorder.record(1L, pet);
         verify(repository, times(1)).saveAndFlush(any());
     }
 

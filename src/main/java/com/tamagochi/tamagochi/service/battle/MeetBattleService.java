@@ -20,19 +20,9 @@ import java.util.function.LongSupplier;
 
 import static com.tamagochi.tamagochi.service.battle.MeetBattleRules.*;
 
-/**
- * 만나서 배틀 방. 방장이 방을 만들면 QR 코드(방 코드)가 생기고, 같은 자리의 친구가 그 QR을 찍어 들어온다.
- * 들어오자마자(둘의 끄적이 그림이 모이면) 시작 연출 → 3초 카운트다운 → 5초 연타 줄다리기, 서버가 판정한다.
- * 결과 뒤에는 둘 다 "한 판 더"(ready)를 누르면 카운트다운부터 다시. 방은 서버 메모리에만 있다 (서버 한 대).
- *
- * 받는 메시지: hello{profile}, ready, tap{n}, taunt{id}, leave
- * 보내는 메시지: created{code,ttlMs}, room{phase,me,foe}, countdown{ms}, fight{ms}, bar{me,foe}, result{...}, taunt{from,id}, left, error{message}
- */
 @Slf4j
 @Service
 public class MeetBattleService {
-
-    /** 연결 하나 (WebSocket 세션을 감싼다. 테스트에서는 가짜로 바꾼다) */
     public interface Peer {
         String id();
         void send(String json);
@@ -67,7 +57,6 @@ public class MeetBattleService {
         Player foe(Peer p) { return isHost(p) ? guest : host; }
     }
 
-    /** 방 코드: 숫자 6자리. QR 대신 친구 화면을 보고 바로 입력할 수 있게 짧게 둔다 */
     private static final String CODE_CHARS = "0123456789";
     private static final int CODE_LENGTH = 6;
 
@@ -88,7 +77,6 @@ public class MeetBattleService {
             t.setDaemon(true);
             return t;
         }), System::currentTimeMillis);
-        // 오래된 방 코드 바꾸기·버려진 방 닫기
         scheduler.scheduleAtFixedRate(this::sweep, 5, 5, TimeUnit.SECONDS);
     }
 
@@ -104,9 +92,6 @@ public class MeetBattleService {
         scheduler.shutdownNow();
     }
 
-    // ── 연결 ──────────────────────────────────────────────
-
-    /** 방장: 새 방을 만든다 */
     public void create(Peer peer, Long userId) {
         Room room = new Room(peer.id(), clock.getAsLong());
         synchronized (room) {
@@ -116,7 +101,6 @@ public class MeetBattleService {
         }
     }
 
-    /** 손님: QR의 방 코드로 들어간다 */
     public void join(Peer peer, Long userId, String code) {
         Room room = code == null ? null : roomsByCode.get(code.toUpperCase());
         if (room == null) {
@@ -147,7 +131,6 @@ public class MeetBattleService {
             roomsByPeer.put(peer.id(), room);
             broadcastRoom(room);
             maybeStartIntro(room);
-            // 그림이 늦게 와도 기다리지 않고 시작한다
             scheduler.schedule(() -> { synchronized (room) {
                         if (room.phase != Phase.LOBBY) return;
                         log.info("Meet battle started without waiting for profile: hostProfile={}, guestProfile={}",
@@ -163,11 +146,9 @@ public class MeetBattleService {
         if (room == null) return;
         synchronized (room) {
             boolean fighting = room.phase == Phase.COUNTDOWN || room.phase == Phase.FIGHT;
-            // 시작 연출 중에 나가면 대결 없이 끝난다
             Player me = room.me(peer);
             Player foe = room.foe(peer);
             if (fighting && room.match != null && me != null && foe != null) {
-                // 대결 중에 나가면 진다 (보상 없음)
                 finish(room, room.isHost(peer) ? -1 : 1, me.userId, false);
             }
             close(room);
@@ -177,8 +158,6 @@ public class MeetBattleService {
             }
         }
     }
-
-    // ── 메시지 ────────────────────────────────────────────
 
     public void onMessage(Peer peer, String text) {
         Room room = roomsByPeer.get(peer.id());
@@ -202,13 +181,12 @@ public class MeetBattleService {
                     }
                 }
                 case "taunt" -> taunt(room, me, msg.path("id").asInt(-1));
-                case "leave" -> { /* 연결을 끊으면 disconnect에서 정리한다 */ }
+                case "leave" -> { }
                 default -> { }
             }
         }
     }
 
-    /** 상대 화면 이름표에 보일 끄적이 이름. 규칙에 맞지 않으면 빈 값(앱이 "친구 끄적이"로 보여준다) */
     static String battleName(String raw) {
         try {
             return com.tamagochi.tamagochi.service.tamagotchi.PetNameRules.clean(raw);
@@ -233,7 +211,6 @@ public class MeetBattleService {
         String image = profile.path("image").asText("");
         boolean imageOk = image.startsWith("data:image/") && image.length() <= THUMB_MAX_CHARS;
         if (!imageOk) {
-            // 상대 화면에 끄적이가 안 보이는 원인을 찾기 위한 로그 (그림 내용은 남기지 않는다)
             log.warn("Meet battle profile image dropped: user={}, stage={}, length={}, dataUrl={}",
                     me.userId, profile.path("stage").asText(""), image.length(), image.startsWith("data:image/"));
         }
@@ -242,7 +219,6 @@ public class MeetBattleService {
         p.put("stage", profile.path("stage").asText("BABY").replaceAll("[^A-Z]", ""));
         p.put("facing", "left".equals(profile.path("facing").asText()) ? "left" : "right");
         p.put("name", battleName(profile.path("name").asText("")));
-        // 닉네임은 화면이 보낸 값이 아니라 서버에 저장된 값을 쓴다 (남의 닉네임을 사칭하지 못하게)
         p.put("nickname", safeNickname(me.userId));
         me.profile = p;
         broadcastRoom(room);
@@ -265,7 +241,6 @@ public class MeetBattleService {
                 INTRO_MS, TimeUnit.MILLISECONDS);
     }
 
-    /** 결과 화면의 "한 판 더": 둘 다 누르면 카운트다운부터 다시 */
     private void ready(Room room, Player me) {
         if (room.phase != Phase.RESULT || room.guest == null) return;
         me.ready = true;
@@ -274,10 +249,6 @@ public class MeetBattleService {
         startCountdown(room);
     }
 
-    /**
-     * 무료 판을 다 쓰고 포만감·파워가 모자란 사람이 있으면 시작하지 않고 둘에게 알린다.
-     * 처음(first)이면 방을 닫고, 한 판 더라면 결과 화면에 그대로 둔다.
-     */
     private boolean blocked(Room room, boolean first) {
         String hostWhy, guestWhy;
         try {
@@ -355,7 +326,6 @@ public class MeetBattleService {
         send(p.peer, b);
     }
 
-    /** 판을 끝낸다. winner: 1 = 방장, -1 = 손님, 0 = 무승부 */
     private void finish(Room room, int winner, Long quitter, boolean ko) {
         if (room.tick != null) room.tick.cancel(false);
         room.tick = null;
@@ -387,8 +357,8 @@ public class MeetBattleService {
         r.put("reward", reward);
         r.put("ko", ko);
         r.put("foeQuit", quitter != null);
-        r.put("charged", charged);    // 이번 판에 포만감·파워를 썼다
-        r.put("freeLeft", freeLeft);  // 오늘 남은 무료 판
+        r.put("charged", charged);
+        r.put("freeLeft", freeLeft);
         send(p.peer, r);
     }
 
@@ -406,8 +376,6 @@ public class MeetBattleService {
         }
     }
 
-    // ── 방 관리 ───────────────────────────────────────────
-
     private void assignCode(Room room) {
         String code;
         do {
@@ -424,7 +392,6 @@ public class MeetBattleService {
         send(room.host.peer, c);
     }
 
-    /** 이 방에 낸 코드를 모두 지운다 (친구가 들어왔거나 방이 닫혔다) */
     private void forgetCodes(Room room) {
         roomsByCode.entrySet().removeIf(e -> {
             if (e.getValue() != room) return false;
@@ -502,9 +469,5 @@ public class MeetBattleService {
         } catch (Exception e) {
             log.debug("Meet battle send failed: {}", e.getMessage());
         }
-    }
-
-    int openRooms() {
-        return (int) roomsByPeer.values().stream().distinct().count();
     }
 }

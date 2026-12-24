@@ -32,6 +32,9 @@ services:
       HUNT_PAINTER_DOUBLE_KILLS: ${HUNT_PAINTER_DOUBLE_KILLS:-100}
       SPAR_LIGHT_COST: ${SPAR_LIGHT_COST:-2}
       SPAR_LIGHT_ROUNDS: ${SPAR_LIGHT_ROUNDS:-30}              # 0 이면 가벼운 스파링 끔 (예전 값 10)
+      SPAR_RESCUE_PER_DAY: ${SPAR_RESCUE_PER_DAY:-20}          # 하루에 구할 이웃 수. 넘으면 트레이닝 잉크만 멈춘다. 0 이면 이웃 없음
+      SPAR_RESCUE_WIN_INK: ${SPAR_RESCUE_WIN_INK:-30}
+      SPAR_RESCUE_LOSE_INK: ${SPAR_RESCUE_LOSE_INK:-5}
       ATTENDANCE_ENABLED: ${ATTENDANCE_ENABLED:-true}                # 출석 (/api/today). 끄려면 GitHub 변수 ATTENDANCE_ENABLED=false
       INK_QUEST_ENABLED: ${INK_QUEST_ENABLED:-true}                  # 잉크 퀘스트 (/api/today). 끄려면 GitHub 변수 INK_QUEST_ENABLED=false
       S3_ENABLED: ${S3_ENABLED:-false}                     # 끄적이 그림을 S3에 저장 (EC2 역할 권한 필요)

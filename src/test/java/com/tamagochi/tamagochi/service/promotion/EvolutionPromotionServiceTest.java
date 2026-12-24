@@ -61,7 +61,6 @@ class EvolutionPromotionServiceTest {
         assertThat(saved.get("evolution-ADULT-7-202610-1").getAmount()).isEqualTo(50);
         assertThat(saved.get("evolution-ADULT-7-202610-1").isEvolution()).isTrue();
         verify(events, times(2)).publishEvent(any(PromotionRecordedEvent.class));
-        // 스케치는 처음 한 번뿐이라 더 없고, 완성작은 이번 달 3번 남는다
         assertThat(s.info(user).rewards().get(0).remaining()).isZero();
         assertThat(s.info(user).rewards().get(0).firstOnly()).isTrue();
         assertThat(s.info(user).rewards().get(1).remaining()).isEqualTo(3);
@@ -97,7 +96,6 @@ class EvolutionPromotionServiceTest {
         EvolutionPromotionService october = service("grant", "2026-10-28T03:00:00Z");
         for (int i = 0; i < 4; i++) october.onEvolved(user, EvolutionStage.ADULT);
 
-        // 10/31 15:00 UTC = 11/1 00:00 KST
         EvolutionPromotionService november = service("grant", "2026-10-31T15:00:00Z");
         november.onEvolved(user, EvolutionStage.ADULT);
 
@@ -111,7 +109,7 @@ class EvolutionPromotionServiceTest {
         s.onEvolved(user, EvolutionStage.CHILD);
         saved.get("evolution-CHILD-7-202610-1").markFailed("test");
 
-        s.onEvolved(user, EvolutionStage.CHILD); // 첫 스케치 보상이 실패했으니 다시 받을 수 있다
+        s.onEvolved(user, EvolutionStage.CHILD);
 
         assertThat(saved).containsKey("evolution-CHILD-7-202610-2");
         assertThat(s.info(user).rewards().get(0).remaining()).isZero();

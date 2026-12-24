@@ -31,11 +31,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 잉크 주머니 정산: 그대로 · 광고 3배, 광고 정산은 혼자 보는 광고 보상과 하루 횟수 · 대기 시간을 나눠 쓴다,
- * 막히면 주머니를 비우지 않는다, 같은 requestId 는 한 번만, 빈 주머니는 POUCH_EMPTY.
- * Redis 는 메모리 표로 흉내 낸다 (setIfAbsent · increment · get · delete · getExpire 가 실제처럼 이어진다)
- */
 @SuppressWarnings("unchecked")
 class InkPouchServiceTest {
 
@@ -90,7 +85,6 @@ class InkPouchServiceTest {
         pouchService = new InkPouchService(walletRepository, transactionRepository, pointService, EconomyRules.legacy());
     }
 
-    /** 혼자 보는 광고의 대기 시간이 지난 것으로 만든다 */
     private void cooldownPassed() {
         redisValues.remove("point:ad-cooldown:1");
         withTtl.remove("point:ad-cooldown:1");
@@ -125,7 +119,7 @@ class InkPouchServiceTest {
         PointTransaction t = transactions.get("pouch-r1");
         assertThat(t.getType()).isEqualTo(TransactionType.EARN);
         assertThat(t.getAmount()).isEqualTo(40);
-        assertThat(t.getCurrency()).isNull();   // 검은 잉크
+        assertThat(t.getCurrency()).isNull();
     }
 
     @Test
@@ -143,7 +137,7 @@ class InkPouchServiceTest {
         assertThat(r.pouch().adRemaining()).isEqualTo(9);
         assertThat(r.pouch().adNextAt()).isGreaterThanOrEqualTo(before + 299_000L);
         assertThat(r.pouch().adNextInSeconds()).isBetween(299L, 300L);
-        assertThat(pointService.adRewardStatus(user).remainingToday()).isEqualTo(9);   // 혼자 보는 광고 쪽에도 보인다
+        assertThat(pointService.adRewardStatus(user).remainingToday()).isEqualTo(9);
     }
 
     @Test
@@ -154,7 +148,7 @@ class InkPouchServiceTest {
             cooldownPassed();
         }
         wallet.addToPouch(30, 100);
-        assertThat(pouchService.settle(user, true, "r1", 20_000L).settled()).isEqualTo(90);   // 10번째
+        assertThat(pouchService.settle(user, true, "r1", 20_000L).settled()).isEqualTo(90);
         cooldownPassed();
         assertThatThrownBy(() -> pointService.earnAdReward(user, "ad-10", 20_000L))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("모두 받았어요");
@@ -170,9 +164,9 @@ class InkPouchServiceTest {
 
         InkPouchService.PouchView v = pouchService.view(user);
         assertThat(v.adRemaining()).isZero();
-        assertThat(v.adNextAt()).isGreaterThan(System.currentTimeMillis());   // 내일 0시(KST)
+        assertThat(v.adNextAt()).isGreaterThan(System.currentTimeMillis());
 
-        assertThat(pouchService.settle(user, false, "r3", null).settled()).isEqualTo(20);   // 앱은 그대로 받기로 넘어간다
+        assertThat(pouchService.settle(user, false, "r3", null).settled()).isEqualTo(20);
     }
 
     @Test
@@ -186,7 +180,7 @@ class InkPouchServiceTest {
                 .satisfies(e -> assertThat(((CodedException) e).getCode()).isEqualTo("AD_COOLDOWN"));
         assertThat(wallet.pouchAmount()).isEqualTo(50);
         assertThat(wallet.getBalance()).isEqualTo(200);
-        assertThat(pointService.adRewardStatus(user).remainingToday()).isEqualTo(9);   // 막힌 정산은 횟수를 쓰지 않는다
+        assertThat(pointService.adRewardStatus(user).remainingToday()).isEqualTo(9);
     }
 
     @Test
@@ -215,15 +209,15 @@ class InkPouchServiceTest {
     void idempotent() {
         wallet.addToPouch(40, 100);
         InkPouchService.SettleResult first = pouchService.settle(user, true, "r1", 20_000L);
-        wallet.addToPouch(5, 100);   // 그 사이 한 마리 더 잡았다
+        wallet.addToPouch(5, 100);
 
         InkPouchService.SettleResult again = pouchService.settle(user, true, "r1", 20_000L);
 
         assertThat(again.settled()).isEqualTo(first.settled()).isEqualTo(120);
         assertThat(again.balance()).isEqualTo(120);
         assertThat(wallet.getBalance()).isEqualTo(120);
-        assertThat(wallet.pouchAmount()).isEqualTo(5);   // 새로 쌓인 것은 건드리지 않는다
-        assertThat(again.pouch().adRemaining()).isEqualTo(9);   // 광고 횟수를 또 쓰지 않았다
+        assertThat(wallet.pouchAmount()).isEqualTo(5);
+        assertThat(again.pouch().adRemaining()).isEqualTo(9);
 
         InkPouchService.SettleResult plainAgain = pouchService.settle(user, false, "r1", null);
         assertThat(plainAgain.settled()).isEqualTo(120);

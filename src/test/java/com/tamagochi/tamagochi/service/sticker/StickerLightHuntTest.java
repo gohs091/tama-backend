@@ -19,11 +19,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 
-/**
- * 가벼운 사냥(PR #101: 하루 칸을 사냥과 같은 트랜잭션에서 센다)과 스티커 덤이 함께 켜진 사냥.
- * 하루 칸 → 끄적이 → 지갑을 잡은 사냥 트랜잭션 안에서 스티커 덤이 따로(새 트랜잭션, NOWAIT) 돌아도
- * 사냥 몫 · 하루 칸 · 덤이 모두 들어간다.
- */
 @TestPropertySource(properties = {"economy.hunt.light-kills-per-day=1000", "economy.hunt.pouch-per-kill=3"})
 class StickerLightHuntTest extends StickerTestSupport {
 
@@ -49,11 +44,11 @@ class StickerLightHuntTest extends StickerTestSupport {
         assertThat(first.ok()).isTrue();
         assertThat(first.ink()).isEqualTo(3);
         assertThat(first.sticker()).isNotNull();
-        assertThat(first.sticker().coupon()).isNull();   // 쿠폰은 떨어지지 않는다
+        assertThat(first.sticker().coupon()).isNull();
         assertThat(first.sticker().sticker()).isNotNull();
         assertThat(second.sticker().sticker()).isNotNull();
         assertThat(third.sticker().sticker()).isNotNull();
-        assertThat(fourth.sticker()).isNull();   // 오늘 스티커 3장은 다 받음
+        assertThat(fourth.sticker()).isNull();
         assertThat(fourth.ink()).isEqualTo(3);
         assertThat(pouch(u)).isEqualTo(12);
         assertThat(ink(u)).isZero();

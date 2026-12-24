@@ -29,7 +29,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** /api/point/pouch: 조회 · 정산의 JSON 모양, 빈 주머니의 code, 본인만 */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -98,7 +97,7 @@ class InkPouchApiTest {
                 .andExpect(jsonPath("$.pouch.adRemaining").value(10));
         assertThat(balance()).isEqualTo(before + 35);
 
-        settle(false, "req-1").andExpect(status().isOk()).andExpect(jsonPath("$.settled").value(35));   // 다시 보내도 한 번만
+        settle(false, "req-1").andExpect(status().isOk()).andExpect(jsonPath("$.settled").value(35));
         assertThat(balance()).isEqualTo(before + 35);
     }
 

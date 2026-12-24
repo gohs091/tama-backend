@@ -21,12 +21,6 @@ import java.util.HexFormat;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/**
- * 스토어판의 로그인 (2026-12-17): 토스가 없는 앱은 기기 번호와 비밀값으로 들어온다.
- * 처음 보는 기기면 손님 사용자(store_…)를 만들어 묶고, 아는 기기면 비밀값이 맞을 때만 토큰을 준다.
- * tamagotchi.store.enabled 가 꺼져 있으면(기본) 아무도 들어오지 못한다: 스토어판을 내기 전에는 닫아 둔다.
- * 누구나 부를 수 있는 주소라 새 계정은 하루에 max-new-per-day 개까지만 만든다 (계정마다 그림 값이 들 수 있다. 구매 확인을 붙이기 전의 임시 울타리다).
- */
 @Service
 @Slf4j
 public class DeviceAuthService {
@@ -55,7 +49,6 @@ public class DeviceAuthService {
         this.maxNewPerDay = maxNewPerDay;
     }
 
-    /** userId: 앱이 요청마다 tossUserId 자리에 넣는 값 (store_…) */
     public record LoginResult(String tossUserId, String token, long expiresInSeconds, boolean fresh) {}
 
     @Transactional
@@ -67,7 +60,6 @@ public class DeviceAuthService {
         String hash = sha256(secret);
         DeviceAccount known = devices.findByDeviceId(deviceId).orElse(null);
         if (known != null) {
-            // 번호만 알아서는 들어올 수 없다
             if (!MessageDigest.isEqual(known.getSecretHash().getBytes(StandardCharsets.UTF_8), hash.getBytes(StandardCharsets.UTF_8))) {
                 throw new UnauthorizedException("로그인에 실패했어요.");
             }

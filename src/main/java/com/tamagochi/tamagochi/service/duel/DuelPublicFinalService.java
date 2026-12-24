@@ -20,14 +20,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * 지난 결승 다시 보기 (final-replay-api-note.md): 가장 최근에 끝난(DONE) 매일 대회의 결승 한 판을 누구나 (로그인한 사람) 본다. 아무것도 쓰지 않는다.
- * - 결승 = 결선(FINAL)이 있으면 그 마지막 판 (2명 대회의 한 판 · 스위스 뒤 결선의 마지막 판), 없으면(3 ~ 4명 리그) 1위와 2위가 맞붙은 판
- * - 우승자 쪽 기준으로 다시 계산하고 두 쪽 가방을 다 가린다 ({@link DuelMatchBook#spectate})
- * - 열리지 않은(CANCELLED) · 실패한(FAILED) 대회는 건너뛴다. 끝난 대회가 하나도 없으면 빈 값 (API 는 404)
- * 모두에게 같은 답이라 {@link #TTL} 동안 기억해 둔다 (판을 다시 계산하는 값을 아끼려고. 새 대회가 끝나도 그만큼 늦게 보일 수 있다).
- * 듀얼 · 대회 · 이 기능 스위치(tamagotchi.duel.public-final-enabled, 기본 켬)가 모두 켜져 있을 때만 만들어진다 (아니면 404).
- */
 @Service
 @RequiredArgsConstructor
 @ConditionalOnExpression("${tamagotchi.duel.enabled:false} and ${tamagotchi.duel.league-enabled:false} and ${tamagotchi.duel.public-final-enabled:true}")
@@ -45,7 +37,6 @@ public class DuelPublicFinalService {
 
     private volatile Memo memo;
 
-    /** 가장 최근에 끝난 대회의 결승 (없으면 빈 값). TTL 동안은 기억해 둔 답 */
     public Optional<PublicFinal> latest() {
         Memo m = memo;
         long now = System.nanoTime();
@@ -55,12 +46,10 @@ public class DuelPublicFinalService {
         return v;
     }
 
-    /** 테스트: 기억해 둔 답을 버린다 */
     void forget() {
         memo = null;
     }
 
-    /** 이 대회의 결승 (끝나지 않았거나 결승 판이 없으면 빈 값) */
     Optional<PublicFinal> finalOf(DuelLeague l) {
         if (!DuelLeague.DONE.equals(l.getStatus())) return Optional.empty();
         DuelLeagueGame g = finalGame(l.getId());
@@ -74,7 +63,6 @@ public class DuelPublicFinalService {
         });
     }
 
-    /** 결선(FINAL)의 마지막 판, 결선이 없으면 1위와 2위가 맞붙은 판 (부전승은 판이 없어 빼고) */
     private DuelLeagueGame finalGame(Long leagueId) {
         List<DuelLeagueGame> played = games.findByLeagueIdOrderByIdAsc(leagueId).stream().filter(g -> g.getMatchId() != null).toList();
         Optional<DuelLeagueGame> last = played.stream().filter(g -> DuelLeaguePlan.STAGE_FINAL.equals(g.getStage()))

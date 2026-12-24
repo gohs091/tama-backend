@@ -14,13 +14,6 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.List;
 
-/**
- * 서버가 켜질 때 한 번: 끄적이를 한 유저가 여러 마리 가질 수 있게 DB를 맞춘다. 여러 번 돌아도 안전하다.
- * 1) 예전 끄적이 행에 공개 ID(public_id)를 채운다.
- * 2) (MySQL만) 1:1 관계 때 생긴 tamagotchi.user_id 유일 인덱스를 지운다. 다대일 인덱스(idx_tamagotchi_user)는 JPA가 만든다.
- *    ddl-auto: update는 인덱스를 지우지 않아서 여기서 직접 지운다. 실패해도 서버는 뜨고 로그만 남긴다
- *    (지금은 유저당 한 마리라 유일 인덱스가 남아 있어도 동작에는 문제가 없다).
- */
 @Component
 @org.springframework.core.annotation.Order(1)
 @RequiredArgsConstructor

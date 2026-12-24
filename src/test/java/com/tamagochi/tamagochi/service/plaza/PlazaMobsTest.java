@@ -39,7 +39,6 @@ class PlazaMobsTest {
 
     @Test
     void 어떤_몬스터_자리도_시작_자리에서_세상_단위_둘_안이_아니다() {
-        // 시작 자리 천분율 x 167..257, y 132..217 사각형까지의 거리를 잰다
         for (PlazaMobs.Spawn s : PlazaMobs.load()) {
             double dx = Math.max(0, Math.max(167 - s.x(), s.x() - 257)) * 72 / 1000.0;
             double dz = Math.max(0, Math.max(132 - s.y(), s.y() - 217)) * 30.4 / 1000.0;
@@ -69,8 +68,8 @@ class PlazaMobsTest {
     @Test
     void 다섯_안이면_가깝다() {
         PlazaMobs.Spawn s = new PlazaMobs.Spawn(500, 500, "ns-rabbit");
-        assertThat(PlazaMobs.near(569, 500, s)).isTrue();    // 4.97
-        assertThat(PlazaMobs.near(570, 500, s)).isFalse();   // 5.04
+        assertThat(PlazaMobs.near(569, 500, s)).isTrue();
+        assertThat(PlazaMobs.near(570, 500, s)).isFalse();
         assertThat(PlazaMobs.near(500, 500, s)).isTrue();
     }
 }

@@ -46,7 +46,7 @@ class AdventureServiceTest {
     PointWalletRepository walletRepo = mock(PointWalletRepository.class);
     PointService pointService = mock(PointService.class);
     TamagotchiRepository petRepo = mock(TamagotchiRepository.class);
-    MutableClock clock = new MutableClock(Instant.parse("2026-10-27T01:00:00Z")); // KST 10:00
+    MutableClock clock = new MutableClock(Instant.parse("2026-10-27T01:00:00Z"));
     AdventureService service = new AdventureService(adventureRepo, progressRepo, inkRepo, walletRepo, pointService, petRepo, clock);
 
     User user = mock(User.class);
@@ -81,7 +81,6 @@ class AdventureServiceTest {
         assertThat(s.found()).extracting(f -> f.ink().id()).containsExactly("family.beast");
         assertThat(s.found().get(0).atSeconds()).isEqualTo(60);
         assertThat(inks).extracting(LandInk::getInkId).containsExactly("family.beast");
-        // 하루 첫 모험: 1분에 +6 줍고 -2 썼다
         assertThat(s.pickedInk()).isEqualTo(6);
         assertThat(s.spentInk()).isEqualTo(2);
         assertThat(s.balance()).isEqualTo(504);
@@ -93,7 +92,6 @@ class AdventureServiceTest {
         clock.advanceMinutes(10);
         AdventureService.Status s = service.stop(user);
 
-        // 줍기 18(보너스) + 7(4~10분) = 25, 소모 20 → +5
         verify(pointService).earnPoint(eq(user), eq(5), anyString());
         assertThat(s.running()).isFalse();
         assertThat(s.endedNow()).isTrue();
@@ -114,7 +112,6 @@ class AdventureServiceTest {
         service.start(user, "nature-spirits");
         clock.advanceMinutes(10);
         service.stop(user);
-        // 줍기 10, 소모 20 → -10
         verify(pointService).usePoint(eq(user), eq(10), anyString());
     }
 
@@ -134,7 +131,7 @@ class AdventureServiceTest {
         pet.setBathing(true);
         assertThatThrownBy(() -> service.start(user, "nature-spirits")).hasMessageContaining("잉크통");
         pet.setBathing(false);
-        pet.sleep(java.time.LocalDateTime.of(2026, 10, 23, 3, 0)); // 새벽 3시는 어느 끄적이에게나 졸린 시간
+        pet.sleep(java.time.LocalDateTime.of(2026, 10, 23, 3, 0));
         assertThatThrownBy(() -> service.start(user, "nature-spirits")).hasMessageContaining("자고");
         assertThat(pet.isAdventuring()).isFalse();
     }

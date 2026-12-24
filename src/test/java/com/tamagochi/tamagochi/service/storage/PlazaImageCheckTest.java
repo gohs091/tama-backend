@@ -48,11 +48,9 @@ class PlazaImageCheckTest {
     @Test
     void 머리에_8000칸이라고만_적힌_작은_PNG도_받지_않는다() throws Exception {
         byte[] png = encode(8, 8, "png");
-        // IHDR 가로 · 세로(16~23바이트)만 8000 으로 고친다. 파일은 그대로 작다
         for (int off : new int[]{16, 20}) {
             png[off] = 0; png[off + 1] = 0; png[off + 2] = 0x1F; png[off + 3] = 0x40;
         }
-        // IHDR 의 CRC 도 다시 맞춘다: 크기 규칙 때문에 거절되는 것을 보이려는 것이지 CRC 오류 때문이 아니다
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();
         crc.update(png, 12, 17);
         long c = crc.getValue();

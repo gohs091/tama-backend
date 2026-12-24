@@ -15,17 +15,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 오늘의 드래프트 규칙 (draft/draft-rules.json 한 곳)과 계책 고르기의 세 장 (draft-api-note.md).
- * 세 장은 씨앗(날짜) · 칸 번호 · 몸 · 이미 고른 것으로 정해진다: 같은 것을 다시 물으면 같은 세 장. 상태가 없다.
- * 계책 등급은 스티커 표(stickers.json)의 등급, 판정이 아는 가방 계책만 (진화 · 합체 진화 빼고).
- */
 public final class DraftRules {
 
     public static final String RESOURCE = "/draft/draft-rules.json";
     static final StickerTier[] TIERS = StickerTier.values();
 
-    /** 드래프트에서 빼는 계책: 지름길은 진화값을 깎는 계책인데 드래프트 판은 진화가 연필심 0 이라 뜻이 없다 (주인 12/2) */
     static final java.util.Set<String> OUT = java.util.Set.of("shortcut");
 
     private final int picks, maxWins, maxLosses, lookbackDays;
@@ -33,10 +27,8 @@ public final class DraftRules {
     private final int[] rewardInk, rewardRedInk;
     private final Map<StickerTier, List<String>> pool;
 
-    /** 세 장: 등급 · 계책 id 셋 */
     public record Offer(int n, StickerTier tier, List<String> cards) {}
 
-    /** 승수 하나의 보상 */
     public record Reward(int ink, int redInk) {}
 
     DraftRules(int picks, int maxWins, int maxLosses, int lookbackDays, List<Map<StickerTier, Integer>> tierOdds,
@@ -60,7 +52,6 @@ public final class DraftRules {
         }
     }
 
-    /** 깨진 값은 예외를 던진다 */
     public static DraftRules parse(JsonNode root, StickerCatalog catalog) {
         int picks = root.path("picks").asInt(5), maxWins = root.path("maxWins").asInt(5), maxLosses = root.path("maxLosses").asInt(2);
         int lookback = root.path("lookbackDays").asInt(3);
@@ -101,7 +92,6 @@ public final class DraftRules {
     public int maxLosses() { return maxLosses; }
     public int lookbackDays() { return lookbackDays; }
 
-    /** 승수의 보상 (0 ~ maxWins) */
     public Reward reward(int wins) {
         int w = Math.max(0, Math.min(maxWins, wins));
         return new Reward(rewardInk[w], rewardRedInk[w]);
@@ -113,21 +103,15 @@ public final class DraftRules {
         return out;
     }
 
-    /** 오늘 씨앗: 날짜 하나에 하나 (모두 같은 출발선) */
     public static int daySeed(LocalDate day) {
         return day.getYear() * 10000 + day.getMonthValue() * 100 + day.getDayOfMonth();
     }
 
-    /** 이 계책의 등급 (표에 없으면 null) */
     public StickerTier tierOf(String card) {
         for (StickerTier t : TIERS) if (pool.get(t).contains(card)) return t;
         return null;
     }
 
-    /**
-     * n 번째(0부터) 칸의 세 장. 등급을 굴리고 그 등급에서 몸에 맞고 아직 안 고른 것 셋. 모자라면 가까운 등급(아래 먼저)에서 채운다.
-     * 고를 것이 셋이 안 되면 있는 만큼 (빈 목록일 수도 있다)
-     */
     public Offer offer(int seed, int n, String body, List<String> taken) {
         Rng r = new Rng(mix(seed, 101, n));
         StickerTier tier = roll(r, tierOdds.get(Math.max(0, Math.min(n, tierOdds.size() - 1))));
@@ -178,14 +162,12 @@ public final class DraftRules {
         return a;
     }
 
-    /** 정수 몇 개를 하나로 (시안 draftData.ts 의 mix 와 같은 식) */
     public static int mix(int... xs) {
         int h = 0x2F6B3C1D;
         for (int x : xs) h = (h ^ x) * 0x9E3779B1;
         return h;
     }
 
-    /** 작은 운 (mulberry32, 시안 rng 와 같은 식): 0 이상 1 미만 */
     static final class Rng {
         private int a;
 

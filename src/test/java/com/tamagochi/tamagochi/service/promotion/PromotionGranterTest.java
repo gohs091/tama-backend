@@ -102,7 +102,7 @@ class PromotionGranterTest {
         PromotionGrant evo = PromotionGrant.evolution(user, "ADULT", LocalDate.of(2026, 10, 26), 1, 50);
         when(repository.findWithUserById(1L)).thenReturn(Optional.of(evo));
 
-        granter.grant(1L); // 트레이닝만 켜져 있는 granter
+        granter.grant(1L);
 
         verify(api, never()).getKey();
         verify(repository).claim(eq(1L), eq(PromotionGrantStatus.SENDING), eq(PromotionGrantStatus.RECORDED), any());
@@ -120,7 +120,7 @@ class PromotionGranterTest {
         PromotionGrant real = PromotionGrant.evolution(user, "CHILD", LocalDate.of(2026, 10, 26), 1, 10);
         when(repository.findWithUserById(1L)).thenReturn(Optional.of(real));
         evoTest.grant(1L);
-        verify(api, never()).getKey(); // 실제 진화 보상은 mode=grant 가 아니면 보내지 않는다
+        verify(api, never()).getKey();
 
         PromotionGrant test = PromotionGrant.evolutionTest(user, LocalDate.of(1970, 1, 1), 1);
         when(repository.findWithUserById(1L)).thenReturn(Optional.of(test));
@@ -166,14 +166,14 @@ class PromotionGranterTest {
     @Test
     @DisplayName("이미 지급된 키(4113)로 다시 요청하면 중복 지급 없이 결과로 확정한다")
     void alreadyGranted() throws Exception {
-        grant.saveGrantKey("K1"); // 앞선 시도에서 키를 받아 둔 상태
+        grant.saveGrantKey("K1");
         when(api.execute(ANON, CODE, "K1", 2)).thenReturn(fail("4113"));
         when(api.result(ANON, CODE, "K1")).thenReturn(ok("\"SUCCESS\""));
 
         granter.grant(1L);
 
         assertThat(grant.getStatus()).isEqualTo(PromotionGrantStatus.GRANTED);
-        verify(api, never()).getKey(); // 받아 둔 키를 그대로 쓴다
+        verify(api, never()).getKey();
     }
 
     @Test
@@ -214,7 +214,6 @@ class PromotionGranterTest {
     @DisplayName("재시도 횟수를 다 쓰면 실패로 둔다")
     void attemptsExhausted() throws Exception {
         when(api.getKey()).thenReturn(fail("4095"));
-        // 한도에서 한 번 모자란 상태(MAX_ATTEMPTS - 1회 실패)를 만들고, 한 번 더 실패시킨다
         PromotionGrant almost = newGrant("toss_" + ANON);
         for (int i = 0; i < PromotionGrant.MAX_ATTEMPTS - 1; i++) almost.retryLater("x");
         assertThat(almost.getStatus()).isEqualTo(PromotionGrantStatus.RECORDED);

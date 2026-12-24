@@ -1,12 +1,5 @@
 package com.tamagochi.tamagochi.service.owndoodle;
 
-/**
- * 나만의 끄적이의 뒷모습 · 큰 그림 프롬프트. 옆모습 한 장을 참고로 넣고 같은 아이를 다시 그리게 한다.
- * 큰 그림은 스타팅 끄적이(토끼 · 호랑이)를 뽑을 때 통한 문장이다 (2026-12-03). 완성작만 다르다: 스타팅은 주먹을 내지르는 사람 꼴에 맞춘 문장이었는데,
- * 직접 그린 끄적이는 몸이 무엇이든 될 수 있어 자세를 정해 주지 않는다.
- * 뒷모습은 2026-12-07 시험에서 고쳤다: 스타팅 때의 문장("카메라가 뒤에 있다")은 네발 몸에서 옆모습을 조금 돌린 그림이 나왔다.
- * "몸의 어느 쪽이 가장 가깝고 무엇이 안 보이는지"로 말하니 세 단계 모두 엉덩이 · 꼬리가 앞에 오고 얼굴이 가려졌다.
- */
 public final class OwnDoodlePrompts {
 
     private OwnDoodlePrompts() {}
@@ -36,12 +29,10 @@ public final class OwnDoodlePrompts {
             + "The background must be fully transparent: no backdrop, no dark vignette, no glow, no speed lines, no scenery. "
             + KEEP;
 
-    /** 뒷모습 (stage: baby · child · adult. 세 단계가 같은 문장을 쓴다) */
     public static String back(String stage) {
         return BACK;
     }
 
-    /** 큰 그림: 결판 컷인 · 카드 고르기에 쓰는 가까운 그림 */
     public static String thumb(String stage) {
         return "adult".equals(stage) ? THUMB_ADULT : THUMB;
     }

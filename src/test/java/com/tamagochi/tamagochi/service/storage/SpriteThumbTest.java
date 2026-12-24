@@ -24,7 +24,6 @@ class SpriteThumbTest {
         return ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(dataUrl.substring(dataUrl.indexOf(',') + 1))));
     }
 
-    /** 운영 그림처럼 1024px에 64칸 격자로 찍은 그림: (cx, cy) 칸의 색은 칸마다 다르다 */
     private static BufferedImage grid() {
         BufferedImage image = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 1024; y++) {
@@ -90,7 +89,6 @@ class SpriteThumbTest {
     @Test
     @DisplayName("몸이 반투명하게 그려진 그림은 지우지 않고 그대로 둔다 (자르면 이름표만 떠다닌다)")
     void translucentBodyStays() throws Exception {
-        // 또렷한 눈 두 점만 불투명하고 몸은 알파 0x60인 유령
         BufferedImage ghost = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         for (int y = 16; y < 48; y++) {
             for (int x = 16; x < 48; x++) ghost.setRGB(x, y, 0x60FFFFFF);
@@ -109,7 +107,6 @@ class SpriteThumbTest {
     @DisplayName("그려진 것이 없는 그림은 null (빈 그림을 보내지 않는다)")
     void blankIsNull() throws Exception {
         assertThat(SpriteThumb.dataUrl(png(new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB)))).isNull();
-        // 거의 안 보이는 얼룩뿐인 그림
         assertThat(SpriteThumb.dataUrl(png(filled(256, 256, 0x08FFFFFF)))).isNull();
     }
 

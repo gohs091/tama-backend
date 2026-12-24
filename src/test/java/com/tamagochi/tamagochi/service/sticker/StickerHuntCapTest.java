@@ -24,10 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 
-/**
- * 광장 덤의 하루 상한(스티커 3장)이 동시 사냥에서도 넘지 않는다 (덤이 막혀도 사냥이 되는 것은 StickerHuntFailureTest).
- * 운영 MySQL 처럼 REPEATABLE READ 로 띄운다 (트랜잭션은 첫 읽기 때 본 것을 끝까지 본다).
- */
 @TestPropertySource(properties = "spring.datasource.hikari.transaction-isolation=TRANSACTION_REPEATABLE_READ")
 class StickerHuntCapTest extends StickerTestSupport {
 
@@ -59,7 +55,7 @@ class StickerHuntCapTest extends StickerTestSupport {
                 for (int i = 0; i < 10; i++) {
                     try {
                         if (stickerService.huntDrop(id, "boar", false, true, Math.random(), null) != null) given.incrementAndGet();
-                    } catch (RuntimeException e) {   // 잠겨 있음(NOWAIT): 이번 마리 몫은 건너뜀
+                    } catch (RuntimeException e) {
                         skipped.incrementAndGet();
                     }
                 }
@@ -84,10 +80,8 @@ class StickerHuntCapTest extends StickerTestSupport {
         assertThat(stickerService.huntDrop(id, "boar", false, true, 0.1, null)).isNotNull();
         assertThat(stickerService.huntDrop(id, "boar", false, true, 0.2, null)).isNotNull();
 
-        // 첫 잠금 직전에 한 번만: 다른 사냥(새 트랜잭션)이 3장째를 넣고 커밋한다
         AtomicReference<Runnable> beforeLock = new AtomicReference<>(
                 () -> assertThat(stickerService.huntDrop(id, "rival", false, true, 0.3, null)).isNotNull());
-        // 저장소는 JDK 프록시라 callRealMethod 를 못 쓴다: 진짜 빈에 넘기는 기본 답(스파이가 쓰는 것)에 맡긴다
         Answer<?> real = Mockito.mockingDetails(spiedAccounts).getMockCreationSettings().getDefaultAnswer();
         doAnswer(inv -> {
             Runnable r = beforeLock.getAndSet(null);

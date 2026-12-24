@@ -13,10 +13,6 @@ import java.io.ByteArrayOutputStream;
 import java.util.Base64;
 import java.util.Random;
 
-/**
- * 외부 AI API 없이 Java AWT만으로 손그림 합성·필터링을 수행하는 모듈.
- * 파이프라인: 실루엣 추출 → 팩션 배경 합성 → 빈티지 필터 → base64 반환
- */
 @Service
 @Slf4j
 public class LocalImageCompositeService {
@@ -40,9 +36,6 @@ public class LocalImageCompositeService {
         return "data:image/png;base64," + Base64.getEncoder().encodeToString(baos.toByteArray());
     }
 
-    // ----------------------------------------------------------------
-    // Step 1: 밝은 픽셀(배경)을 투명하게 처리, 어두운 픽셀(선)은 유지
-    // ----------------------------------------------------------------
     private BufferedImage extractSilhouette(BufferedImage src) {
         int w = src.getWidth();
         int h = src.getHeight();
@@ -52,7 +45,6 @@ public class LocalImageCompositeService {
             for (int x = 0; x < w; x++) {
                 int argb = src.getRGB(x, y);
                 int srcAlpha = (argb >> 24) & 0xFF;
-                // 원본에 알파가 있으면 그 알파를 사용, 없으면 밝기로 판단
                 if (srcAlpha < 128) {
                     out.setRGB(x, y, 0x00000000);
                     continue;
@@ -63,10 +55,8 @@ public class LocalImageCompositeService {
                 int brightness = (r * 299 + g * 587 + b * 114) / 1000;
 
                 if (brightness < 200) {
-                    // 어두운 픽셀: 선으로 간주하여 그대로 유지
                     out.setRGB(x, y, (255 << 24) | (r << 16) | (g << 8) | b);
                 } else {
-                    // 밝은 픽셀: 배경이므로 투명화
                     out.setRGB(x, y, 0x00000000);
                 }
             }
@@ -74,19 +64,14 @@ public class LocalImageCompositeService {
         return out;
     }
 
-    // ----------------------------------------------------------------
-    // Step 2: 팩션 배경(뒤) + 실루엣(앞) 합성
-    // ----------------------------------------------------------------
     private BufferedImage composite(BufferedImage background, BufferedImage silhouette) {
         BufferedImage result = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = result.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // 배경 그리기
         g.drawImage(background, 0, 0, SIZE, SIZE, null);
 
-        // 실루엣 중앙 배치 (75% 크기로 스케일)
         int maxDim = (int) (SIZE * 0.75);
         float scaleRatio = Math.min((float) maxDim / silhouette.getWidth(),
                                     (float) maxDim / silhouette.getHeight());
@@ -100,9 +85,6 @@ public class LocalImageCompositeService {
         return result;
     }
 
-    // ----------------------------------------------------------------
-    // Step 3: 빈티지 필터 (세피아 50% + 노이즈 + 비네트 + 소프트 블러)
-    // ----------------------------------------------------------------
     private BufferedImage applyVintageFilter(BufferedImage src) {
         int w = src.getWidth();
         int h = src.getHeight();
@@ -121,7 +103,6 @@ public class LocalImageCompositeService {
                 int g = (argb >> 8) & 0xFF;
                 int b = argb & 0xFF;
 
-                // 세피아 50% 믹스
                 int sr = clamp((int) (r * 0.393 + g * 0.769 + b * 0.189));
                 int sg = clamp((int) (r * 0.349 + g * 0.686 + b * 0.168));
                 int sb = clamp((int) (r * 0.272 + g * 0.534 + b * 0.131));
@@ -129,13 +110,11 @@ public class LocalImageCompositeService {
                 g = (g + sg) / 2;
                 b = (b + sb) / 2;
 
-                // 노이즈 (±10)
                 int noise = (int) (rng.nextGaussian() * 5);
                 r = clamp(r + noise);
                 g = clamp(g + noise);
                 b = clamp(b + noise);
 
-                // 비네트 (가장자리 어둡게)
                 double dx = x - cx;
                 double dy = y - cy;
                 double dist = Math.sqrt(dx * dx + dy * dy) / maxDist;
@@ -148,7 +127,6 @@ public class LocalImageCompositeService {
             }
         }
 
-        // 소프트 가우시안 블러 (3×3)
         float[] kernel = {
             1/16f, 2/16f, 1/16f,
             2/16f, 4/16f, 2/16f,
@@ -160,9 +138,6 @@ public class LocalImageCompositeService {
         return blurred;
     }
 
-    // ----------------------------------------------------------------
-    // 팩션별 배경 생성 (Java2D 그라디언트 + 장식 도형)
-    // ----------------------------------------------------------------
     private BufferedImage generateFactionBackground(String faction) {
         BufferedImage bg = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = bg.createGraphics();
@@ -311,9 +286,6 @@ public class LocalImageCompositeService {
         }
     }
 
-    // ----------------------------------------------------------------
-    // 팩션 테마 색상
-    // ----------------------------------------------------------------
     private record FactionTheme(Color top, Color bottom, Color accent) {}
 
     private FactionTheme getTheme(String faction) {
@@ -332,9 +304,6 @@ public class LocalImageCompositeService {
         };
     }
 
-    // ----------------------------------------------------------------
-    // 유틸
-    // ----------------------------------------------------------------
     private byte[] decodeBase64(String base64) {
         String clean = base64.contains(",") ? base64.substring(base64.indexOf(',') + 1) : base64;
         return Base64.getDecoder().decode(clean);

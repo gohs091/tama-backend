@@ -5,12 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 맨 바깥 테두리를 한 칸으로: 겹친 테두리는 걷고, 끊긴 곳은 잇고, 안쪽 그림은 그대로 */
 class OuterOutlineTest {
 
-    private static final int K = 0xFF2A1B22, B = 0xFFFFD9A8, R = 0xFFE5303F;   // 테두리 · 몸 · 빨간 무늬
+    private static final int K = 0xFF2A1B22, B = 0xFFFFD9A8, R = 0xFFE5303F;
 
-    /** 글자 한 줄 = 그림 한 줄. '.' 투명 · 'k' 테두리 · 'b' 몸 · 'r' 무늬 */
     private static int[] grid(String... rows) {
         int n = rows.length;
         int[] cells = new int[n * n];
@@ -63,7 +61,7 @@ class OuterOutlineTest {
                 "..........",
                 ".kkkkkkkk.",
                 ".kbbbbbbk.",
-                ".kkkkkbbk.",   // 왼쪽 테두리에서 안쪽으로 네 칸 이어진 줄무늬
+                ".kkkkkbbk.",
                 ".kbbbbbbk.",
                 ".kbbrrbbk.",
                 ".kbbbbbbk.",
@@ -80,10 +78,10 @@ class OuterOutlineTest {
     void closesGaps() {
         int[] cells = grid(
                 "........",
-                ".kkbkkk.",   // 위쪽이 한 칸 끊겼다
+                ".kkbkkk.",
                 ".kbbbbk.",
                 ".kbbbbk.",
-                ".kbbbbb.",   // 오른쪽이 한 칸 끊겼다
+                ".kbbbbb.",
                 ".kbbbbk.",
                 ".kkkkkk.",
                 "........");

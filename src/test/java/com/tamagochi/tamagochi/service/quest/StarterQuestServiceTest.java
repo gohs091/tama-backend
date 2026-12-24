@@ -63,14 +63,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 실제 앱(메모리 DB)에서 첫걸음 퀘스트의 완료 판정·보상 받기·기존 유저 채우기를 확인한다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(StarterQuestServiceTest.ClockConfig.class)
 class StarterQuestServiceTest {
-
-    /** 트레이닝 제출까지 5초를 실제로 기다리지 않기 위한 시계 */
     static class MutableClock extends Clock {
         volatile Instant now = Instant.parse("2026-11-17T03:00:00Z");
 
@@ -90,7 +87,7 @@ class StarterQuestServiceTest {
 
     @MockitoBean
     @SuppressWarnings("unused")
-    StringRedisTemplate redisTemplate; // Redis의 1차 중복 방지는 끈다: 한 번만 지급되는 것은 DB가 보장해야 한다
+    StringRedisTemplate redisTemplate;
 
     @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
@@ -121,7 +118,6 @@ class StarterQuestServiceTest {
         return userService.createUser("toss_sq_" + System.nanoTime(), "첫걸음");
     }
 
-    /** 갓 태어난 낙서 (아무것도 안 해 봤다) */
     private Tamagotchi.TamagotchiBuilder baby(User user) {
         return Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.BABY).hunger(40).strength(60);
     }
@@ -172,7 +168,7 @@ class StarterQuestServiceTest {
 
         TrainingSession session = tamagotchiService.startTraining(user, null);
         clock.now = clock.now.plusSeconds(11);
-        tamagotchiService.training(user, session.getId(), 20, key());
+        tamagotchiService.training(user, session.getId(), 20, key(), false);
         assertThat(quest(quests.get(user), StarterQuest.TRAIN).done()).isTrue();
 
         tamagotchiService.sleep(user);
@@ -182,7 +178,6 @@ class StarterQuestServiceTest {
         assertThat(view.doneCount()).isEqualTo(4);
         assertThat(view.quests()).filteredOn(StarterQuestService.QuestView::done)
                 .allMatch(v -> v.claimable() && !v.claimed() && v.reward() > 0);
-        // 다시 해도 줄은 하나다
         tamagotchiService.wakeUp(user);
         tamagotchiService.feed(user, key());
         assertThat(progressRepository.findByUserId(user.getId())).hasSize(9);
@@ -206,9 +201,9 @@ class StarterQuestServiceTest {
         assertThat(quest(quests.get(user), StarterQuest.FARM).done()).isTrue();
 
         yardService.devAddFruit(user, 50);
-        yardService.buyProp(user, "bush", "s0", null, null); // 마당 소품
+        yardService.buyProp(user, "bush", "s0", null, null, false);
         assertThat(quest(quests.get(user), StarterQuest.ROOM).done()).isFalse();
-        yardService.buyProp(user, "plant", "r-s0", 500, 800); // 방 가구
+        yardService.buyProp(user, "plant", "r-s0", 500, 800, false);
         assertThat(quest(quests.get(user), StarterQuest.ROOM).done()).isTrue();
 
         meetBattleRecorder.record(user.getId(), friend.getId(), 1, null, 30, 10);
@@ -226,7 +221,7 @@ class StarterQuestServiceTest {
         String body = "{\"tossUserId\":\"" + id + "\"}";
         while (!tamagotchiService.getByUserId(user.getId()).isInEvolutionZone()) tamagotchiService.devLevelUp(user);
         com.tamagochi.tamagochi.domain.point.PointWallet wallet = walletRepository.findByUserId(user.getId()).orElseThrow();
-        wallet.charge(1500);   // 진화에는 검은 잉크가 든다 (EvolutionInk)
+        wallet.charge(1500);
         walletRepository.save(wallet);
 
         mvc.perform(post("/api/tamagotchi/evolve").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body))
@@ -262,7 +257,6 @@ class StarterQuestServiceTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("없는 퀘스트예요."));
 
-        // 남의 퀘스트는 보거나 받을 수 없다
         String other = newUserWithBaby().getTossUserId();
         mvc.perform(get("/api/quests/starter").param("tossUserId", other).header("Authorization", bearer))
                 .andExpect(status().isForbidden());
@@ -295,7 +289,7 @@ class StarterQuestServiceTest {
         User user = newUserWithBaby();
         assertThatThrownBy(() -> quests.claim(user, "train"))
                 .isInstanceOf(IllegalStateException.class).hasMessage("아직 끝내지 않은 퀘스트예요.");
-        quests.get(user); // 빈 줄이 생긴 뒤에도
+        quests.get(user);
         assertThatThrownBy(() -> quests.claim(user, "train"))
                 .isInstanceOf(IllegalStateException.class).hasMessage("아직 끝내지 않은 퀘스트예요.");
         assertThatThrownBy(() -> quests.claim(user, "없는퀘스트"))
@@ -363,7 +357,6 @@ class StarterQuestServiceTest {
         assertThat(quest(quests.get(user), StarterQuest.BAG).claimable()).isTrue();
     }
 
-    /** 이 기능이 생기기 전부터 키우던 유저: 스케치까지 진화했고, 먹이고 재워 봤고, 밭에 심었고, 방에 가구를 놓았고, 친구와 배틀했다 */
     private User veteran() {
         User user = newUser();
         tamagotchiRepository.save(Tamagotchi.builder().user(user).name("끄적이").evolutionStage(EvolutionStage.CHILD)
@@ -395,18 +388,16 @@ class StarterQuestServiceTest {
             assertThat(v.claimable()).as(q.id).isFalse();
             assertThat(v.reward()).as(q.id).isZero();
         }
-        // 서버가 알 수 없는 것(청소, 보관함)은 그대로 남고 보상도 그대로다
         for (StarterQuest q : List.of(StarterQuest.CLEAN, StarterQuest.BAG)) {
             assertThat(quest(view, q).done()).as(q.id).isFalse();
             assertThat(quest(view, q).reward()).as(q.id).isEqualTo(q.reward);
         }
         assertThat(view.doneCount()).isEqualTo(7);
-        assertThat(view.balance()).isEqualTo(UserService.WELCOME_INK); // 소급 보상 없음
+        assertThat(view.balance()).isEqualTo(UserService.WELCOME_INK);
         assertThatThrownBy(() -> quests.claim(user, "evolve"))
                 .isInstanceOf(IllegalStateException.class).hasMessage("이미 받은 보상이에요.");
         assertThat(balance(user)).isEqualTo(UserService.WELCOME_INK);
 
-        // 남은 항목은 새로 하면 보상을 받는다
         quests.reportDone(user, "bag");
         assertThat(quests.claim(user, "bag").granted()).isEqualTo(StarterQuest.BAG.reward);
         assertThat(quests.get(user).doneCount()).isEqualTo(8);
@@ -416,7 +407,7 @@ class StarterQuestServiceTest {
     @DisplayName("기능이 생긴 뒤 직접 끝낸 항목은 처음 조회해도 보상 없이 닫히지 않는다")
     void doneBeforeFirstGetStaysClaimable() {
         User user = newUserWithBaby();
-        tamagotchiService.feed(user, key()); // feedCount가 올라 '이미 해 본 항목'처럼 보이지만 먼저 적힌 줄이 우선이다
+        tamagotchiService.feed(user, key());
 
         StarterQuestService.QuestView care = quest(quests.get(user), StarterQuest.CARE);
         assertThat(care.done()).isTrue();
@@ -427,7 +418,7 @@ class StarterQuestServiceTest {
     @Test
     @DisplayName("소급 지급을 켜면 기존 유저도 이미 해 본 항목의 보상을 직접 받는다")
     void retroRewardSwitch() {
-        assertThat(StarterQuestService.RETRO_REWARD).isFalse(); // 기본은 꺼짐 (결정 전)
+        assertThat(StarterQuestService.RETRO_REWARD).isFalse();
         User user = veteran();
         quests.setRetroReward(true);
         try {

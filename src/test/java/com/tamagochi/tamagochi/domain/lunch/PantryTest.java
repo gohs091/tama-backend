@@ -5,10 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 찬장·가방: 가방 용량과, 예전 세 종류를 지금 도시락 개수로 바꾸는 환산 */
 class PantryTest {
 
-    private static final int ROOMY = 99; // 가방 넘침을 보지 않는 테스트용 용량
+    private static final int ROOMY = 99;
 
     private static Pantry pantry() {
         return new Pantry(null);
@@ -49,12 +48,12 @@ class PantryTest {
     @DisplayName("같은 칸에 여러 종류(지금 도시락 포함)가 있으면 합치고, 예전 키는 남기지 않는다. 찬장과 가방은 따로 센다")
     void migratesMixed() {
         Pantry pantry = pantry();
-        pantry.getCupboard().put("riceball", 2); // 2
-        pantry.getCupboard().put("hearty", 1);   // 2
-        pantry.getCupboard().put("feast", 1);    // 3
-        pantry.getCupboard().put("lunchbox", 4); // 4
-        pantry.getBag().put("riceball", 1);      // 1
-        pantry.getBag().put("hearty", 1);        // 2
+        pantry.getCupboard().put("riceball", 2);
+        pantry.getCupboard().put("hearty", 1);
+        pantry.getCupboard().put("feast", 1);
+        pantry.getCupboard().put("lunchbox", 4);
+        pantry.getBag().put("riceball", 1);
+        pantry.getBag().put("hearty", 1);
 
         assertThat(pantry.cupboardCount()).as("바꾸기 전에도 지금 개수로 센다").isEqualTo(11);
         assertThat(pantry.bagUsed()).isEqualTo(3);
@@ -99,7 +98,7 @@ class PantryTest {
     @DisplayName("바꾼 뒤 가방이 용량을 넘으면 넘는 만큼은 찬장으로 간다: 합계는 줄지 않는다")
     void bagOverflowGoesToCupboard() {
         Pantry pantry = pantry();
-        pantry.getBag().put("feast", 2);        // 6개 몫, 가방 용량은 2
+        pantry.getBag().put("feast", 2);
         pantry.getCupboard().put("riceball", 1);
 
         assertThat(pantry.migrateLegacy(pantry.bagCapacity(0))).isTrue();

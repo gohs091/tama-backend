@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** 스파링에서 모은 잉크 조각. 잉크마다 한 줄이고, 다 모으면 보관함(LandInk)에 잉크가 들어간다 */
 @Entity
 @Table(name = "ink_fragment", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "ink_id"}))
 @Getter

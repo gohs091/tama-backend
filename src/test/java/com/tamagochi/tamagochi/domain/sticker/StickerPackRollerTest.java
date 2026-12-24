@@ -15,7 +15,6 @@ import java.util.SplittableRandom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/** 봉지 뜯기 (순수 함수): 표의 확률대로 나오는지, 한 봉지 안에서 안 겹치는지, 천장 */
 class StickerPackRollerTest {
 
     private final StickerCatalog catalog = StickerCatalog.load();
@@ -29,20 +28,18 @@ class StickerPackRollerTest {
         Map<StickerTier, Integer> firstTier = new EnumMap<>(StickerTier.class);
         Map<String, Integer> seen = new HashMap<>();
         for (int i = 0; i < N; i++) {
-            Roll roll = StickerPackRoller.roll(forest, 0, r);   // 세기 0: 천장이 끼지 않는다
+            Roll roll = StickerPackRoller.roll(forest, 0, r);
             assertThat(roll.cards()).hasSize(2);
             assertThat(roll.cards().get(0)).isNotEqualTo(roll.cards().get(1));
             assertThat(roll.pity()).isFalse();
             firstTier.merge(roll.cards().get(0).tier(), 1, Integer::sum);
             for (Sticker s : roll.cards()) seen.merge(s.id(), 1, Integer::sum);
         }
-        // 첫 장: 등급 확률 그대로 (4 시그마 안)
         for (StickerTier t : StickerTier.values()) {
             double p = StickerCatalog.tierChance(forest, t).doubleValue();
             double got = firstTier.getOrDefault(t, 0) / (double) N;
             assertThat(got).as(t.name()).isCloseTo(p, within(4 * Math.sqrt(p * (1 - p) / N)));
         }
-        // 두 장 모두: P(둘째 = s) = Σ_{f ≠ s} c_f · c_s / (1 − c_f)
         for (Sticker s : forest.contents()) {
             double cs = StickerCatalog.chance(forest, s).doubleValue();
             double second = 0;
@@ -51,7 +48,7 @@ class StickerPackRollerTest {
                 double cf = StickerCatalog.chance(forest, f).doubleValue();
                 second += cf * cs / (1 - cf);
             }
-            double expect = (cs + second) / 2;   // 한 장마다 평균
+            double expect = (cs + second) / 2;
             double got = seen.getOrDefault(s.id(), 0) / (2.0 * N);
             assertThat(got).as(s.id()).isCloseTo(expect, within(4 * Math.sqrt(expect * (1 - expect) / (2.0 * N))));
         }
@@ -66,7 +63,7 @@ class StickerPackRollerTest {
         for (int i = 0; i < 20_000; i++) {
             Roll roll = StickerPackRoller.roll(forest, 10, r);
             boolean firstTop = roll.cards().get(0).tier() == StickerTier.RAINBOW;
-            assertThat(roll.top()).isTrue();   // 어느 쪽이든 무지개는 하나 이상
+            assertThat(roll.top()).isTrue();
             if (firstTop) {
                 assertThat(roll.pity()).isFalse();
             } else {
@@ -77,11 +74,9 @@ class StickerPackRollerTest {
             }
             assertThat(StickerPackRoller.nextSinceTop(forest, 10, roll)).isZero();
         }
-        // 천장으로 나온 무지개는 넷이 25%씩
         for (Sticker s : forest.contents().stream().filter(s -> s.tier() == StickerTier.RAINBOW).toList()) {
             assertThat(forcedIds.getOrDefault(s.id(), 0) / (double) forced).as(s.id()).isCloseTo(0.25, within(0.02));
         }
-        // 세기 9 까지는 천장이 끼지 않는다
         SplittableRandom r2 = new SplittableRandom(8L);
         for (int i = 0; i < 2_000; i++) assertThat(StickerPackRoller.roll(forest, 9, r2).pity()).isFalse();
     }

@@ -8,7 +8,6 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** 닉네임이 정해지거나 바뀔 때마다 남긴다. 예전 닉네임으로 문의가 와도 유저를 찾을 수 있게 한다. */
 @Entity
 @Table(name = "nickname_history", indexes = {
         @Index(name = "idx_nickname_history_user", columnList = "user_id"),

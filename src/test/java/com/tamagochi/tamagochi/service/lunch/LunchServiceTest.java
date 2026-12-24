@@ -20,9 +20,8 @@ class LunchServiceTest extends TowerLunchTestSupport {
     @Autowired PantryRepository pantryRepository;
     @Autowired PlatformTransactionManager transactionManager;
 
-    /** 예전 세 종류였을 때 저장된 것처럼 찬장·가방에 예전 키를 넣는다 */
     private void storeLegacy(User user, Map<String, Integer> cupboard, Map<String, Integer> bag) {
-        lunchService.get(user); // 찬장 행을 만든다
+        lunchService.get(user);
         new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
             Pantry pantry = pantryRepository.findByUserId(user.getId()).orElseThrow();
             pantry.getCupboard().putAll(cupboard);
@@ -74,13 +73,13 @@ class LunchServiceTest extends TowerLunchTestSupport {
     @DisplayName("만들면 열매가 값 × 개수만큼 빠지고 찬장에 개수가 쌓인다. 하루 상한은 없다")
     void cookSpendsFruitAndFillsCupboard() {
         User user = newUser(30, 50);
-        rescueHamster(); // 한 번에 여러 개 만들기는 햄스터를 구한 뒤에 된다
+        rescueHamster();
         LunchService.View v = lunchService.cook(user, "lunchbox", 2);
         assertThat(v.fruit()).isEqualTo(24);
         assertThat(v.cupboard()).containsEntry("lunchbox", 2);
         assertThat(v.bag()).isEmpty();
 
-        for (int i = 0; i < 5; i++) v = lunchService.cook(user, "lunchbox", 1); // 여러 번 만들어도 막지 않는다
+        for (int i = 0; i < 5; i++) v = lunchService.cook(user, "lunchbox", 1);
         assertThat(v.fruit()).isEqualTo(9);
         assertThat(v.cupboard()).containsOnly(Map.entry("lunchbox", 7));
         assertThat(v.cupboardCount()).isEqualTo(7);
@@ -91,7 +90,7 @@ class LunchServiceTest extends TowerLunchTestSupport {
     @DisplayName("열매가 모자라면 만들지 않고 아무것도 바뀌지 않는다")
     void cookRejectsWhenFruitShort() {
         User user = newUser(5, 50);
-        rescueHamster(); // 여러 개를 한 번에 만들 때의 열매 검사 (구하기 전에는 하나만 만든다)
+        rescueHamster();
         assertCode(() -> lunchService.cook(user, "lunchbox", 2), "NOT_ENOUGH_FRUIT");
         assertThat(fruit(user)).isEqualTo(5);
         assertThat(lunchService.get(user).cupboard()).isEmpty();
@@ -106,7 +105,6 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(v.catalog()).extracting(LunchService.LunchView::locked).containsExactly(false);
         assertThat(v.catalog().get(0).unlock()).isNull();
 
-        // 예전에 잠겨 있던 id로 보내도 거절하지 않고 지금 도시락을 만든다
         v = lunchService.cook(user, "feast", 1);
         assertThat(v.cupboard()).containsOnly(Map.entry("lunchbox", 1));
         assertThat(fruit(user)).isEqualTo(47);
@@ -119,7 +117,7 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(lunchService.cook(user, "riceball", 1).cupboard()).containsOnly(Map.entry("lunchbox", 1));
         assertThat(lunchService.cook(user, "hearty", 1).cupboard()).containsOnly(Map.entry("lunchbox", 2));
         assertThat(lunchService.cook(user, "feast", 1).cupboard()).containsOnly(Map.entry("lunchbox", 3));
-        assertThat(fruit(user)).isEqualTo(11); // 어느 id든 열매 3
+        assertThat(fruit(user)).isEqualTo(11);
 
         LunchService.View v = lunchService.pack(user, "hearty", 2);
         assertThat(v.bag()).containsOnly(Map.entry("lunchbox", 2));
@@ -129,7 +127,7 @@ class LunchServiceTest extends TowerLunchTestSupport {
 
         towerService.depart(user, null);
         v = lunchService.eat(user, "riceball");
-        assertThat(v.recovered()).isEqualTo(35); // 예전 주먹밥 +20이 아니라 지금 도시락 +35
+        assertThat(v.recovered()).isEqualTo(35);
         assertThat(v.satiety()).isEqualTo(65);
         assertThat(v.bag()).isEmpty();
 
@@ -197,7 +195,7 @@ class LunchServiceTest extends TowerLunchTestSupport {
 
         assertCode(() -> lunchService.pack(user, "lunchbox", 1), "ON_EXPEDITION");
         assertCode(() -> lunchService.unpack(user, "lunchbox", 1), "ON_EXPEDITION");
-        assertThat(lunchService.cook(user, "lunchbox", 1).cupboard()).containsEntry("lunchbox", 2); // 만들기는 막지 않는다
+        assertThat(lunchService.cook(user, "lunchbox", 1).cupboard()).containsEntry("lunchbox", 2);
 
         towerService.returnHome(user);
         LunchService.View v = lunchService.get(user);
@@ -260,22 +258,18 @@ class LunchServiceTest extends TowerLunchTestSupport {
     @Test
     @DisplayName("동시에 만들어도 열매는 만든 만큼만 빠진다 (이중 차감·공짜 도시락 없음)")
     void concurrentCookSpendsFruitExactly() throws Exception {
-        // 열매가 하나 몫뿐: 둘이 동시에 만들면 하나만 된다
         User poor = newUser(3, 50);
         List<String> results = together(2, () -> lunchService.cook(poor, "lunchbox", 1));
         assertThat(results).containsExactlyInAnyOrder("OK", "NOT_ENOUGH_FRUIT");
         assertThat(fruit(poor)).isZero();
         assertThat(lunchService.get(poor).cupboard()).containsEntry("lunchbox", 1);
 
-        // 열매가 넉넉: 넷이 동시에 만들면 넷 다 되고 정확히 네 개 값만 빠진다
         User rich = newUser(20, 50);
         results = together(4, () -> lunchService.cook(rich, "lunchbox", 1));
         assertThat(results).containsOnly("OK");
         assertThat(fruit(rich)).isEqualTo(8);
         assertThat(lunchService.get(rich).cupboard()).containsEntry("lunchbox", 4);
     }
-
-    // ── 예전 세 종류 → 지금 도시락 (저장된 것 바꾸기) ──
 
     @Test
     @DisplayName("예전 종류로 저장된 찬장·가방은 처음 읽을 때 지금 도시락 개수로 바뀌고, DB에 예전 키가 남지 않는다")
@@ -285,7 +279,7 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(stored(user).hasLegacy()).isTrue();
 
         LunchService.View v = lunchService.get(user);
-        assertThat(v.cupboard()).containsOnly(Map.entry("lunchbox", 7)); // 2×1 + 1×2 + 1×3
+        assertThat(v.cupboard()).containsOnly(Map.entry("lunchbox", 7));
         assertThat(v.cupboardCount()).isEqualTo(7);
         assertThat(v.bag()).containsOnly(Map.entry("lunchbox", 1));
         assertThat(v.bagCount()).isEqualTo(1);
@@ -295,7 +289,6 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(stored.getCupboard()).containsOnly(Map.entry("lunchbox", 7));
         assertThat(stored.getBag()).containsOnly(Map.entry("lunchbox", 1));
 
-        // 다시 읽어도 더 늘지 않는다
         lunchService.get(user);
         assertThat(lunchService.get(user).cupboardCount()).isEqualTo(7);
         assertThat(stored(user).getCupboard()).containsOnly(Map.entry("lunchbox", 7));
@@ -352,13 +345,10 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(stored(empty).getCupboard()).isEmpty();
         assertThat(stored(empty).getVersion()).isEqualTo(emptyVersion);
 
-        // 한 번 더 돌려도 다시 바꾸지 않는다
         lunchService.migrateLegacyPantries();
         assertThat(stored(legacy).getCupboard()).containsOnly(Map.entry("lunchbox", 3));
         assertThat(stored(legacy).getBag()).containsOnly(Map.entry("lunchbox", 2));
     }
-
-    // ── 햄스터 보상: 한 번에 여러 개 만들기 + 가방 +1 ──
 
     @Test
     @DisplayName("햄스터를 구하기 전: 여러 개를 만들라고 해도 거절하지 않고 하나만 만들고, 열매도 하나 몫(3)만 빠진다")
@@ -375,12 +365,10 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(v.bagSlots()).isEqualTo(2);
         assertThat(v.catalog().get(0).locked()).as("도시락 자체는 잠그지 않는다").isFalse();
 
-        // 열매가 하나 몫뿐이어도, 여러 개를 보냈다고 NOT_ENOUGH_FRUIT가 되지 않는다
         User poor = newUser(3, 50);
         assertThat(lunchService.cook(poor, "lunchbox", 5).cupboardCount()).isEqualTo(1);
         assertThat(fruit(poor)).isZero();
 
-        // 개수가 없으면 지금처럼 하나, 0·음수·상한 초과는 구하기 전에도 INVALID_COUNT
         assertThat(lunchService.cook(user, "lunchbox", null).cupboardCount()).isEqualTo(2);
         assertCode(() -> lunchService.cook(user, "lunchbox", 0), "INVALID_COUNT");
         assertCode(() -> lunchService.cook(user, "lunchbox", -1), "INVALID_COUNT");
@@ -403,7 +391,6 @@ class LunchServiceTest extends TowerLunchTestSupport {
         assertThat(v.bagSlots()).isEqualTo(3);
         assertThat(v.catalog().get(0).locked()).isFalse();
 
-        // 늘어난 칸까지 담을 수 있고, 그 이상은 넘치지 않는다
         v = lunchService.pack(user, "lunchbox", 3);
         assertThat(v.bagUsed()).isEqualTo(3);
         assertCode(() -> lunchService.pack(user, "lunchbox", 1), "BAG_FULL");
@@ -415,14 +402,14 @@ class LunchServiceTest extends TowerLunchTestSupport {
     void packAndUnpackManyRegardlessOfHamster() {
         User user = newUser(30, 50);
         cookOneByOne(user, 3);
-        LunchService.View v = lunchService.pack(user, "lunchbox", 2); // 구하기 전
+        LunchService.View v = lunchService.pack(user, "lunchbox", 2);
         assertThat(v.bag()).containsOnly(Map.entry("lunchbox", 2));
         assertThat(v.cupboardCount()).isEqualTo(1);
         v = lunchService.unpack(user, "lunchbox", 2);
         assertThat(v.bag()).isEmpty();
         assertThat(v.cupboardCount()).isEqualTo(3);
 
-        rescueHamster(); // 구한 뒤
+        rescueHamster();
         v = lunchService.pack(user, "lunchbox", 3);
         assertThat(v.bag()).containsOnly(Map.entry("lunchbox", 3));
         v = lunchService.unpack(user, "lunchbox", 2);

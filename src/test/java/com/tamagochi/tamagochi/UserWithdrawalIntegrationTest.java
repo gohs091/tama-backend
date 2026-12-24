@@ -41,11 +41,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 탈퇴: 그림 · 닉네임 · 토스 계정과의 연결을 지우고, 결제 기록이 가리키는 유저 행과 지갑은 남긴다.
- * 같은 계정으로 다시 들어오면 새 유저로 시작한다. 자동 결제가 켜진 화가 회원 · 남의 계정은 거절한다.
- * (StarterPetIntegrationTest 와 같은 설정을 쓴다: 테스트 문맥을 새로 만들지 않는다)
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -80,7 +75,7 @@ class UserWithdrawalIntegrationTest {
         userId = "toss_withdraw_" + System.nanoTime();
         user = userProfileService.ensureProfile(userService.createUser(userId, userId));
         userProfileService.changeNickname(user, "지울이름");
-        String publicId = java.util.UUID.randomUUID().toString().replace("-", "");   // 끄적이마다 달라야 한다 (0-9a-f 32자)
+        String publicId = java.util.UUID.randomUUID().toString().replace("-", "");
         petId = tamagotchiRepository.save(Tamagotchi.builder()
                 .user(user).name("내끄적이").evolutionStage(EvolutionStage.BABY).hatchCount(1).eggSince(LocalDateTime.now())
                 .hunger(50).strength(50).publicId(publicId)
@@ -128,7 +123,7 @@ class UserWithdrawalIntegrationTest {
         withdraw(userId).andExpect(status().isOk());
 
         mvc.perform(get("/api/user/me/" + userId).header("Authorization", bearer)).andExpect(status().isBadRequest());
-        withdraw(userId).andExpect(status().isBadRequest());   // 두 번 탈퇴할 수 없다
+        withdraw(userId).andExpect(status().isBadRequest());
 
         mvc.perform(post("/api/user/join").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tossUserId\":\"" + userId + "\",\"nickname\":\"" + userId + "\"}")).andExpect(status().isOk());

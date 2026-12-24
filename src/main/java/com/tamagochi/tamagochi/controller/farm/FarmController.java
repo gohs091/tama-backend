@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** 끄적이 농장: 밭·물·오늘의 퀘스트. 모든 응답은 농장 전체 상태(FarmService.View) */
 @RestController
 @RequestMapping("/api/farm")
 @RequiredArgsConstructor
@@ -54,6 +53,11 @@ public class FarmController {
     @PostMapping("/water/ad")
     public ResponseEntity<?> adWater(@RequestBody FarmRequest r) {
         return ResponseEntity.ok(farmService.adWater(userIdentity.resolve(r.getTossUserId())));
+    }
+
+    @PostMapping("/close")
+    public ResponseEntity<?> close(@RequestBody FarmRequest r) {
+        return ResponseEntity.ok(farmService.close(userIdentity.resolve(r.getTossUserId())));
     }
 
     private static int plot(FarmRequest r) {
