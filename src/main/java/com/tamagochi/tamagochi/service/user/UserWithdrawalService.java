@@ -14,6 +14,7 @@ import com.tamagochi.tamagochi.repository.tamagotchi.PetFormRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
 import com.tamagochi.tamagochi.repository.away.AwayStateRepository;
 import com.tamagochi.tamagochi.repository.usage.PlazaVisitRepository;
+import com.tamagochi.tamagochi.repository.usage.UsageEventRepository;
 import com.tamagochi.tamagochi.repository.user.NicknameHistoryRepository;
 import com.tamagochi.tamagochi.repository.user.UserRepository;
 import com.tamagochi.tamagochi.service.storage.PetImageStore;
@@ -48,6 +49,7 @@ public class UserWithdrawalService {
     private final com.tamagochi.tamagochi.repository.friend.FriendNoteRepository friendNoteRepository;
     private final PlazaMuteRepository plazaMuteRepository;
     private final PlazaVisitRepository plazaVisitRepository;
+    private final UsageEventRepository usageEventRepository;
     private final AwayStateRepository awayStateRepository;
     private final PainterMembershipRepository membershipRepository;
     private final com.tamagochi.tamagochi.repository.owndoodle.EggSketchRepository eggSketchRepository;
@@ -91,6 +93,7 @@ public class UserWithdrawalService {
         friendTreatRepository.deleteByGiverIdOrReceiverId(userId, userId);
         friendNoteRepository.deleteByFromUserIdOrToUserId(userId, userId);
         plazaVisitRepository.deleteByUserId(userId);
+        usageEventRepository.deleteAllOfUser(userId);
         awayStateRepository.deleteByUserId(userId);
         if (plazaMuteRepository.existsById(userId)) plazaMuteRepository.deleteById(userId);
 

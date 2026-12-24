@@ -2,6 +2,7 @@ package com.tamagochi.tamagochi.service.auth;
 
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.ForbiddenException;
+import com.tamagochi.tamagochi.exception.UnauthorizedException;
 import com.tamagochi.tamagochi.repository.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,7 +29,18 @@ public class UserIdentity {
 
     public User resolve(String claimedTossUserId) {
         requireSame(claimedTossUserId);
-        return userRepository.findByTossUserId(claimedTossUserId)
+        return find(claimedTossUserId);
+    }
+
+    public User current() {
+        Object authed = RequestContextHolder.currentRequestAttributes()
+                .getAttribute(AUTH_USER_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+        if (authed == null) throw new UnauthorizedException("로그인이 필요해요.");
+        return find(authed.toString());
+    }
+
+    private User find(String tossUserId) {
+        return userRepository.findByTossUserId(tossUserId)
                 .orElseThrow(() -> new IllegalStateException("유저가 존재하지 않습니다."));
     }
 }
