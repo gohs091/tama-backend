@@ -1,7 +1,9 @@
 package com.tamagochi.tamagochi.repository.economy;
 
 import com.tamagochi.tamagochi.domain.economy.DailyPlay;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -41,6 +43,10 @@ public interface DailyPlayRepository extends JpaRepository<DailyPlay, Long> {
     @Query(value = "insert ignore into daily_play (user_id, play_date, hunts, spars, cares, created_at, updated_at) "
             + "values (:userId, :day, 0, 0, 0, :now, :now)", nativeQuery = true)
     int open(@Param("userId") Long userId, @Param("day") LocalDate day, @Param("now") LocalDateTime now);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from DailyPlay d where d.userId = :userId and d.playDate = :day")
+    Optional<DailyPlay> lock(@Param("userId") Long userId, @Param("day") LocalDate day);
 
     @Transactional
     @Modifying
