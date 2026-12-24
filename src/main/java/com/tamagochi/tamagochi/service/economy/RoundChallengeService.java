@@ -32,22 +32,20 @@ public class RoundChallengeService {
     private final OptimisticRetry retry;
     private final Clock clock;
 
-    public record Started(String runId, int todayInk, int dailyCap) {}
+    public record Started(String runId, int todayInk, int dailyCap, int finishedRuns) {}
 
-    public record Progressed(int earned, int granted, int runGranted, int todayInk, int dailyCap, int ink) {}
+    public record Progressed(int rounds, int runEarned, int todayInk, int dailyCap) {}
 
-    public record Resumed(String runId, int rounds, int runGranted, int todayInk, int dailyCap) {}
+    public record Resumed(String runId, int rounds, int runGranted, int todayInk, int dailyCap, int finishedRuns) {}
 
     public record Finished(int earned, int granted, int runEarned, int runGranted, int todayInk, int dailyCap, int ink, int adBonus, int adLeft) {}
 
     public record AdBonus(int bonus, int ink) {}
 
-    private record Paid(int earned, int granted, int todayInk) {}
-
     public Started start(User user) {
         LocalDateTime now = LocalDateTime.now(clock);
         RoundChallengeRun run = runs.save(new RoundChallengeRun(UUID.randomUUID().toString(), user.getId(), now));
-        return new Started(run.getId(), todayInk(user, now.toLocalDate()), rules.dailyCap());
+        return new Started(run.getId(), todayInk(user, now.toLocalDate()), rules.dailyCap(), finishedRuns(user));
     }
 
     public Progressed progress(User user, String runId, Integer rounds) {
@@ -60,7 +58,7 @@ public class RoundChallengeService {
         RoundChallengeRun run = runs.findByIdAndUserId(runId, user.getId()).orElseThrow(RoundChallengeService::runNotFound);
         LocalDateTime now = LocalDateTime.now(clock);
         requireOpen(run, now);
-        return new Resumed(run.getId(), run.clearedRounds(), run.grantedInk(), todayInk(user, now.toLocalDate()), rules.dailyCap());
+        return new Resumed(run.getId(), run.clearedRounds(), 0, todayInk(user, now.toLocalDate()), rules.dailyCap(), finishedRuns(user));
     }
 
     public Finished finish(User user, String runId, Integer rounds, boolean clear) {
@@ -77,30 +75,31 @@ public class RoundChallengeService {
         RoundChallengeRun run = runs.lockMine(runId, user.getId()).orElseThrow(RoundChallengeService::runNotFound);
         LocalDateTime now = LocalDateTime.now(clock);
         requireOpen(run, now);
-        if (rounds <= run.clearedRounds()) return progressed(user, run, new Paid(0, 0, todayInk(user, now.toLocalDate())));
-
-        requireNotTooFast(run, rounds, now);
-        Paid paid = pay(user, run, rules.roundInk(rounds) - run.earnedInk(), "-" + rounds, now);
-        run.progress(rounds, paid.earned(), paid.granted(), now);
-        log.info("라운드 도전 기록 - user: {}, run: {}, rounds: {}, earned: {}, granted: {}, today: {}",
-                user.getId(), run.getId(), rounds, paid.earned(), paid.granted(), paid.todayInk());
-        return progressed(user, run, paid);
+        if (rounds > run.clearedRounds()) {
+            requireNotTooFast(run, rounds, now);
+            run.progress(rounds, now);
+        }
+        return new Progressed(run.clearedRounds(), rules.roundInk(run.clearedRounds()), todayInk(user, now.toLocalDate()), rules.dailyCap());
     }
 
     private Finished settle(User user, String runId, int rounds, boolean clear) {
         RoundChallengeRun run = runs.lockMine(runId, user.getId()).orElseThrow(RoundChallengeService::runNotFound);
         LocalDateTime now = LocalDateTime.now(clock);
-        if (run.finished()) return finished(user, run, todayInk(user, now.toLocalDate()), now);
+        LocalDate day = now.toLocalDate();
+        if (run.finished()) return finished(user, run, todayInk(user, day), now);
 
         requireOpen(run, now);
         int cleared = Math.max(rounds, run.clearedRounds());
         requireNotTooFast(run, cleared, now);
-        Paid paid = pay(user, run, rules.ink(cleared, clear) - run.earnedInk(), "", now);
-        run.finish(cleared, paid.earned(), paid.granted(), now);
-        log.info("라운드 도전 끝 - user: {}, run: {}, rounds: {}, seconds: {}, earned: {}, granted: {}, runGranted: {}, today: {}",
-                user.getId(), run.getId(), cleared, Duration.between(run.getStartedAt(), now).toSeconds(),
-                paid.earned(), paid.granted(), run.grantedInk(), paid.todayInk());
-        return finished(user, run, paid.todayInk(), now);
+        lockDay(user, now);
+        int before = todayInk(user, day);
+        int earned = rules.ink(cleared, clear);
+        int granted = rules.grant(earned, before);
+        run.finish(cleared, earned, granted, now);
+        if (granted > 0) pointService.earnOnce(user, granted, KEY_PREFIX + run.getId(), false);
+        log.info("라운드 도전 끝 - user: {}, run: {}, rounds: {}, seconds: {}, earned: {}, granted: {}, today: {}",
+                user.getId(), run.getId(), cleared, Duration.between(run.getStartedAt(), now).toSeconds(), earned, granted, before + granted);
+        return finished(user, run, before + granted, now);
     }
 
     private AdBonus payAdBonus(User user, String runId, Long watchMs) {
@@ -117,7 +116,7 @@ public class RoundChallengeService {
         LocalDate day = now.toLocalDate();
         lockDay(user, now);
         if (adLeft(user, day) == 0) throw new CodedException("AD_LIMIT", "오늘은 광고로 더 받을 수 없어요.");
-        int bonus = rules.adBonus(run.earnedInk());
+        int bonus = rules.adBonus(run.getEarned());
         run.payAdBonus(bonus, day);
         pointService.earnOnce(user, bonus, KEY_PREFIX + run.getId() + "-ad", false);
         log.info("라운드 도전 광고 보상 - user: {}, run: {}, bonus: {}, watchMs: {}", user.getId(), run.getId(), bonus, watchMs);
@@ -126,11 +125,15 @@ public class RoundChallengeService {
 
     private int adBonusFor(RoundChallengeRun run, int adLeft, LocalDateTime now) {
         boolean open = adLeft > 0 && run.clearedRounds() > 0 && !run.adBonusPaid() && !adBonusExpired(run, now);
-        return open ? rules.adBonus(run.earnedInk()) : 0;
+        return open ? rules.adBonus(run.getEarned()) : 0;
     }
 
     private boolean adBonusExpired(RoundChallengeRun run, LocalDateTime now) {
         return run.sinceFinished(now).compareTo(rules.maxElapsed()) > 0;
+    }
+
+    private int finishedRuns(User user) {
+        return runs.countByUserIdAndFinishedAtIsNotNull(user.getId());
     }
 
     private int adLeft(User user, LocalDate day) {
@@ -141,15 +144,6 @@ public class RoundChallengeService {
         LocalDate day = now.toLocalDate();
         dailyPlays.open(user.getId(), day, now);
         dailyPlays.lock(user.getId(), day);
-    }
-
-    private Paid pay(User user, RoundChallengeRun run, int earned, String keySuffix, LocalDateTime now) {
-        LocalDate day = now.toLocalDate();
-        lockDay(user, now);
-        int before = todayInk(user, day);
-        int granted = rules.grant(earned, before);
-        if (granted > 0) pointService.earnOnce(user, granted, KEY_PREFIX + run.getId() + keySuffix, false);
-        return new Paid(earned, granted, before + granted);
     }
 
     private void requireInput(String runId, Integer rounds) {
@@ -168,13 +162,9 @@ public class RoundChallengeService {
         }
     }
 
-    private Progressed progressed(User user, RoundChallengeRun run, Paid paid) {
-        return new Progressed(paid.earned(), paid.granted(), run.grantedInk(), paid.todayInk(), rules.dailyCap(), balance(user));
-    }
-
     private Finished finished(User user, RoundChallengeRun run, int todayInk, LocalDateTime now) {
         int adLeft = adLeft(user, now.toLocalDate());
-        return new Finished(run.finishEarnedInk(), run.finishGrantedInk(), run.earnedInk(), run.grantedInk(), todayInk, rules.dailyCap(), balance(user),
+        return new Finished(run.getEarned(), run.getGranted(), run.getEarned(), run.getGranted(), todayInk, rules.dailyCap(), balance(user),
                 adBonusFor(run, adLeft, now), adLeft);
     }
 
