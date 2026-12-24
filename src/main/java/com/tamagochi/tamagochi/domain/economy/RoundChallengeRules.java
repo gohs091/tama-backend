@@ -38,9 +38,12 @@ public record RoundChallengeRules(int rounds, int inkBase, int inkPerRound, int 
         return cleared != null && cleared >= 0 && cleared <= rounds;
     }
 
+    public int roundInk(int cleared) {
+        return inkBase * cleared + inkPerRound * cleared * (cleared + 1) / 2;
+    }
+
     public int ink(int cleared) {
-        int sum = inkBase * cleared + inkPerRound * cleared * (cleared + 1) / 2;
-        return cleared == rounds ? sum + clearBonus : sum;
+        return cleared == rounds ? roundInk(cleared) + clearBonus : roundInk(cleared);
     }
 
     public int grant(int earned, int todayInk) {

@@ -40,6 +40,21 @@ public class RoundChallengeRun {
     @Column(name = "granted")
     private Integer granted;
 
+    @Column(name = "progress_at")
+    private LocalDateTime progressAt;
+
+    @Column(name = "paid_date")
+    private LocalDate paidDate;
+
+    @Column(name = "paid_on_date")
+    private Integer paidOnDate;
+
+    @Column(name = "finish_earned")
+    private Integer finishEarned;
+
+    @Column(name = "finish_granted")
+    private Integer finishGranted;
+
     public RoundChallengeRun(String id, Long userId, LocalDateTime startedAt) {
         this.id = id;
         this.userId = userId;
@@ -50,15 +65,48 @@ public class RoundChallengeRun {
         return finishedAt != null;
     }
 
-    public Duration elapsed(LocalDateTime now) {
-        return Duration.between(startedAt, now);
+    public int clearedRounds() {
+        return rounds == null ? 0 : rounds;
+    }
+
+    public int earnedInk() {
+        return earned == null ? 0 : earned;
+    }
+
+    public int grantedInk() {
+        return granted == null ? 0 : granted;
+    }
+
+    public int finishEarnedInk() {
+        return finishEarned == null ? earnedInk() : finishEarned;
+    }
+
+    public int finishGrantedInk() {
+        return finishGranted == null ? grantedInk() : finishGranted;
+    }
+
+    public Duration sinceActive(LocalDateTime now) {
+        return Duration.between(progressAt == null ? startedAt : progressAt, now);
+    }
+
+    public void progress(int rounds, int earned, int granted, LocalDateTime now) {
+        pay(rounds, earned, granted, now.toLocalDate());
+        this.progressAt = now;
     }
 
     public void finish(int rounds, int earned, int granted, LocalDateTime now) {
-        this.rounds = rounds;
-        this.earned = earned;
-        this.granted = granted;
+        pay(rounds, earned, granted, now.toLocalDate());
+        this.finishEarned = earned;
+        this.finishGranted = granted;
         this.finishedAt = now;
         this.finishDate = now.toLocalDate();
+    }
+
+    private void pay(int rounds, int earned, int granted, LocalDate day) {
+        this.rounds = rounds;
+        this.earned = earnedInk() + earned;
+        this.granted = grantedInk() + granted;
+        this.paidOnDate = day.equals(paidDate) ? paidOnDate + granted : granted;
+        this.paidDate = day;
     }
 }

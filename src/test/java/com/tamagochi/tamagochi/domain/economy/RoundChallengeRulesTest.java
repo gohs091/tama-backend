@@ -24,6 +24,13 @@ class RoundChallengeRulesTest {
     }
 
     @Test
+    void 라운드_잉크만_셀_때는_덤이_없다() {
+        assertThat(rules.roundInk(0)).isZero();
+        assertThat(rules.roundInk(24)).isEqualTo(396);
+        assertThat(rules.roundInk(25)).isEqualTo(425);
+    }
+
+    @Test
     void 하루_상한을_넘지_않게_자른다() {
         assertThat(rules.grant(525, 0)).isEqualTo(525);
         assertThat(rules.grant(525, 525)).isEqualTo(475);
