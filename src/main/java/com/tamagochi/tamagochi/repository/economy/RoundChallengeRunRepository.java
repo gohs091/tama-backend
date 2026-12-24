@@ -16,7 +16,7 @@ public interface RoundChallengeRunRepository extends JpaRepository<RoundChalleng
     @Query("select r from RoundChallengeRun r where r.id = :id and r.userId = :userId")
     Optional<RoundChallengeRun> lockMine(@Param("id") String id, @Param("userId") Long userId);
 
-    int countByUserIdAndFinishedAtIsNotNull(Long userId);
+    int countByUserIdAndFinishedAtIsNotNullAndRoundsGreaterThanEqual(Long userId, int rounds);
 
     int countByUserIdAndAdBonusDate(Long userId, LocalDate adBonusDate);
 

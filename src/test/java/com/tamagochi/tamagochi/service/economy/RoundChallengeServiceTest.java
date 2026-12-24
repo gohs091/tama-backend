@@ -256,7 +256,8 @@ class RoundChallengeServiceTest {
     }
 
     @Test
-    void 끝낸_판_수는_끝낸_판만_센다() {
+    void 끝낸_판_수는_한_라운드라도_깨고_끝낸_판만_센다() {
+        play(0);
         Started first = service.start(user);
         assertThat(first.finishedRuns()).isZero();
         advance(first.runId(), 0, 2);
@@ -284,10 +285,10 @@ class RoundChallengeServiceTest {
     @Test
     void 이어_하기는_기록을_돌려주기만_한다() {
         String runId = service.start(user).runId();
-        assertThat(service.resume(user, runId)).isEqualTo(new Resumed(runId, 0, 0, 0, 1000, 0));
+        assertThat(service.resume(user, runId)).isEqualTo(new Resumed(runId, 0, 0, 1000, 0));
         advance(runId, 0, 4);
         Resumed resumed = service.resume(user, runId);
-        assertThat(resumed).isEqualTo(new Resumed(runId, 4, 0, 0, 1000, 0));
+        assertThat(resumed).isEqualTo(new Resumed(runId, 4, 0, 1000, 0));
         assertThat(service.resume(user, runId)).isEqualTo(resumed);
         assertThat(ink()).isEqualTo(base);
     }
@@ -527,7 +528,7 @@ class RoundChallengeServiceTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.runId").value(runId))
                 .andExpect(jsonPath("$.rounds").value(2))
-                .andExpect(jsonPath("$.runGranted").value(0))
+                .andExpect(jsonPath("$.runGranted").doesNotExist())
                 .andExpect(jsonPath("$.todayInk").value(0))
                 .andExpect(jsonPath("$.dailyCap").value(1000))
                 .andExpect(jsonPath("$.finishedRuns").value(0));
