@@ -1,0 +1,4 @@
+{
+  "costs": [400, 1000, 2000],
+  "skills": ["heavy", "burn", "weaken", "drain", "bind", "multi"]
+}

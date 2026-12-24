@@ -4,16 +4,20 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tamagochi.tamagochi.domain.battle.BattleSkill;
+import com.tamagochi.tamagochi.domain.economy.MasteryRules;
+import com.tamagochi.tamagochi.domain.economy.SkillMastery;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
 import com.tamagochi.tamagochi.domain.invasion.BuyBackPrice;
 import com.tamagochi.tamagochi.domain.invasion.InvasionState;
 import com.tamagochi.tamagochi.domain.owndoodle.OwnDoodle;
+import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionRules;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.SickRules;
 import com.tamagochi.tamagochi.domain.tamagotchi.StarterCatalog;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.exception.CodedException;
+import com.tamagochi.tamagochi.repository.economy.SkillMasteryRepository;
 import com.tamagochi.tamagochi.repository.invasion.InvasionStateRepository;
 import com.tamagochi.tamagochi.repository.owndoodle.OwnDoodleRepository;
 import com.tamagochi.tamagochi.service.battle.BattleSkillService;
@@ -21,6 +25,7 @@ import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Fight;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Foe;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.Home;
+import com.tamagochi.tamagochi.service.invasion.InvasionViews.Mastered;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.PowerView;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.ResultView;
 import com.tamagochi.tamagochi.service.invasion.InvasionViews.QuestView;
@@ -51,6 +56,8 @@ public class InvasionService {
     static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     static final int MAX_RUN = 6000;
     static final int MAX_REQUEST_ID = 64;
+    static final String LOCK_FIGHT = "FIGHT";
+    static final String LOCK_EVOLVE = "EVOLVE";
     private static final BattleSkill PLAIN_SKILL = new BattleSkill("slash", "한 방", List.of("#ff9f1c", "#3a2a20", "#fff3d6"), "spark");
 
     private final InvasionStateRepository states;
@@ -59,13 +66,15 @@ public class InvasionService {
     private final PointService points;
     private final OwnDoodleRepository ownDoodles;
     private final InvasionRules rules;
+    private final SkillMasteryRepository masteries;
+    private final MasteryRules masteryRules;
     private volatile Clock clock;
     private final TransactionTemplate tx;
     private volatile int intervalSeconds;
     private final boolean rushEnabled;
 
     public InvasionService(InvasionStateRepository states, TamagotchiRepository pets, TamagotchiService tamagotchiService, PointService points,
-                           OwnDoodleRepository ownDoodles, InvasionRules rules, Clock clock, PlatformTransactionManager txManager,
+                           OwnDoodleRepository ownDoodles, InvasionRules rules, SkillMasteryRepository masteries, MasteryRules masteryRules, Clock clock, PlatformTransactionManager txManager,
                            @Value("${tamagotchi.invasion.interval-seconds:0}") int intervalSeconds,
                            @Value("${tamagotchi.invasion.rush-enabled:false}") boolean rushEnabled) {
         this.states = states;
@@ -74,6 +83,8 @@ public class InvasionService {
         this.points = points;
         this.ownDoodles = ownDoodles;
         this.rules = rules;
+        this.masteries = masteries;
+        this.masteryRules = masteryRules;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
         this.intervalSeconds = Math.max(0, intervalSeconds);
@@ -331,6 +342,51 @@ public class InvasionService {
         });
     }
 
+    public Mastered master(User user, String skill, Integer level) {
+        if (!masteryRules.knows(skill)) throw new CodedException("BAD_SKILL", "단련할 수 없는 기술이에요.");
+        if (level == null || level < 1) throw badLevel();
+        return locked(user, (s, pet, now) -> {
+            int have = masteryOf(user.getId()).get(skill);
+            if (level > have) raise(user, s, pet, skill, have, level, now);
+            return new Mastered(masteryOf(user.getId()), masteryLock(s, pet, now), points.getWallet(user).getBalance());
+        });
+    }
+
+    private void raise(User user, InvasionState s, Tamagotchi pet, String skill, int have, int level, LocalDateTime now) {
+        if (have >= masteryRules.max()) throw new CodedException("MASTERY_MAX", "끝까지 단련한 기술이에요.");
+        if (level != have + 1) throw badLevel();
+        String lock = masteryLock(s, pet, now);
+        if (LOCK_FIGHT.equals(lock)) throw new CodedException("MASTERY_LOCKED_FIGHT", "오늘 침공을 치른 뒤에 단련할 수 있어요.");
+        if (LOCK_EVOLVE.equals(lock)) throw new CodedException("MASTERY_LOCKED_EVOLVE", "진화를 먼저 해 주세요.");
+        int cost = masteryRules.cost(level);
+        if (points.getWallet(user).getBalance() < cost) throw new CodedException("NOT_ENOUGH_INK", "잉크가 모자라요.");
+        points.useOnce(user, cost, "mastery-" + user.getId() + "-" + skill + "-" + level);
+        SkillMastery mastery = masteries.findById(user.getId()).orElseGet(() -> new SkillMastery(user.getId()));
+        mastery.raise(skill, level, now);
+        masteries.save(mastery);
+        log.info("기술 단련 - user={}, {} {}단계 · 잉크 {}", user.getId(), skill, level, cost);
+    }
+
+    private static CodedException badLevel() {
+        return new CodedException("BAD_LEVEL", "단련은 한 단계씩 할 수 있어요.");
+    }
+
+    private Map<String, Integer> masteryOf(Long userId) {
+        return masteryRules.levels(masteries.findById(userId).map(SkillMastery::levelMap).orElse(Map.of()));
+    }
+
+    private String masteryLock(InvasionState s, Tamagotchi pet, LocalDateTime now) {
+        if (!now.toLocalDate().equals(s.getFoughtOn()) || invasionLeftToday(s, now)) return LOCK_FIGHT;
+        boolean evolveFirst = pet.isInEvolutionZone() && pet.evolveInk(EvolutionRules.next(pet.getEvolutionStage())) > 0;
+        return evolveFirst ? LOCK_EVOLVE : null;
+    }
+
+    private boolean invasionLeftToday(InvasionState s, LocalDateTime now) {
+        if (s.isFighting() && !s.isBonusFight()) return true;
+        LocalDateTime next = InvasionState.WAIT.equals(s.getPhase()) && s.getNextAt() != null ? s.getNextAt() : nextAfter(now);
+        return !next.toLocalDate().isAfter(now.toLocalDate());
+    }
+
     public Home claim(User user, String questId) {
         return locked(user, (s, pet, now) -> {
             InvasionRules.Quest quest = rules.quests().stream().filter(q -> q.id().equals(questId)).findFirst()
@@ -576,7 +632,8 @@ public class InvasionService {
                 bonus ? s.getBonusAt().atZone(clock.getZone()).toInstant().toEpochMilli() : 0, s.isOfferBonus(), result,
                 s.getNotice() == null ? null : s.getNotice().toLowerCase(), s.isBossBeaten(), s.isBossBeaten() && ownDoodles.countByUserId(s.getUserId()) == 0,
                 Math.max(0, rules.bossAt() - s.getWins()), s.getSkillRun(), recordInk(s),
-                s.isCornered(), s.cornerItemsBought(), rules.cornerItemMax(), rules.cornerItemPrice(), stolen);
+                s.isCornered(), s.cornerItemsBought(), rules.cornerItemMax(), rules.cornerItemPrice(), stolen,
+                masteryOf(s.getUserId()), masteryRules.costs(), masteryLock(s, pet, now));
     }
 
     private PowerView powerView(Tamagotchi pet, Map<String, Integer> levels, LocalDateTime now) {

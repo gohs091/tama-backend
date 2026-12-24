@@ -24,6 +24,8 @@ public class InvasionRequest {
     private String run;
     private Boolean corner;
     private String requestId;
+    private String skill;
+    private Integer level;
     private Integer digested;
     private Integer strength;
 }

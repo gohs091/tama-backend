@@ -22,7 +22,10 @@ public final class InvasionViews {
                        List<QuestView> quests, boolean fighting, int granted, InvasionRules.PassiveRule passiveRule, PowerView power,
                        long bonusAt, boolean offerBonus, ResultView result, String notice, boolean bossBeaten, boolean freeDraw, int bossIn,
                        String skillRun, int winInk, boolean cornered, int cornerItemsBought, int cornerItemMax, int cornerItemPrice,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) Integer stolen) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Integer stolen,
+                       Map<String, Integer> mastery, List<Integer> masteryCosts, String masteryLock) {}
+
+    public record Mastered(Map<String, Integer> mastery, String masteryLock, int ink) {}
 
     public record Foe(String name, String deptId) {}
 

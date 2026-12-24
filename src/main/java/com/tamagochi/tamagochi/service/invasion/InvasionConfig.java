@@ -1,5 +1,6 @@
 package com.tamagochi.tamagochi.service.invasion;
 
+import com.tamagochi.tamagochi.domain.economy.MasteryRules;
 import com.tamagochi.tamagochi.domain.invasion.InvasionRules;
 import com.tamagochi.tamagochi.domain.sticker.StickerCatalog;
 import org.springframework.beans.factory.ObjectProvider;
@@ -14,5 +15,10 @@ public class InvasionConfig {
     @Bean
     public InvasionRules invasionRules(ObjectProvider<StickerCatalog> catalog) {
         return InvasionRules.load(catalog.getIfAvailable(StickerCatalog::load));
+    }
+
+    @Bean
+    public MasteryRules masteryRules() {
+        return MasteryRules.load();
     }
 }
