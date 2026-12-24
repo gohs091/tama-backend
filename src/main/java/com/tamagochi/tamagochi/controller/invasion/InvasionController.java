@@ -98,6 +98,11 @@ public class InvasionController {
         return ResponseEntity.ok(invasionService.unlearn(userIdentity.resolve(r.getTossUserId())));
     }
 
+    @PostMapping("/mastery")
+    public ResponseEntity<?> mastery(@RequestBody InvasionRequest r) {
+        return ResponseEntity.ok(invasionService.master(userIdentity.resolve(r.getTossUserId()), r.getSkill(), r.getLevel()));
+    }
+
     @PostMapping("/claim")
     public ResponseEntity<?> claim(@RequestBody InvasionRequest r) {
         return ResponseEntity.ok(invasionService.claim(userIdentity.resolve(r.getTossUserId()), r.getQuest()));

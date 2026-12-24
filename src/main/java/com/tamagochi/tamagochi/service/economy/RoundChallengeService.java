@@ -36,7 +36,7 @@ public class RoundChallengeService {
 
     public record Progressed(int rounds, int runEarned, int todayInk, int dailyCap) {}
 
-    public record Resumed(String runId, int rounds, int runGranted, int todayInk, int dailyCap, int finishedRuns) {}
+    public record Resumed(String runId, int rounds, int todayInk, int dailyCap, int finishedRuns) {}
 
     public record Finished(int earned, int granted, int runEarned, int runGranted, int todayInk, int dailyCap, int ink, int adBonus, int adLeft) {}
 
@@ -58,7 +58,7 @@ public class RoundChallengeService {
         RoundChallengeRun run = runs.findByIdAndUserId(runId, user.getId()).orElseThrow(RoundChallengeService::runNotFound);
         LocalDateTime now = LocalDateTime.now(clock);
         requireOpen(run, now);
-        return new Resumed(run.getId(), run.clearedRounds(), 0, todayInk(user, now.toLocalDate()), rules.dailyCap(), finishedRuns(user));
+        return new Resumed(run.getId(), run.clearedRounds(), todayInk(user, now.toLocalDate()), rules.dailyCap(), finishedRuns(user));
     }
 
     public Finished finish(User user, String runId, Integer rounds, boolean clear) {
@@ -133,7 +133,7 @@ public class RoundChallengeService {
     }
 
     private int finishedRuns(User user) {
-        return runs.countByUserIdAndFinishedAtIsNotNull(user.getId());
+        return runs.countByUserIdAndFinishedAtIsNotNullAndRoundsGreaterThanEqual(user.getId(), 1);
     }
 
     private int adLeft(User user, LocalDate day) {

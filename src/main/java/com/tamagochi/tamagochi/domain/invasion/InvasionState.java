@@ -94,6 +94,9 @@ public class InvasionState {
     @Column(name = "fight_corner")
     private Boolean fightCorner;
 
+    @Column(name = "fought_on")
+    private LocalDate foughtOn;
+
     @Column(name = "skill_run", columnDefinition = "TEXT")
     private String skillRun;
 
@@ -374,6 +377,7 @@ public class InvasionState {
     }
 
     private void closeFight(LocalDateTime now) {
+        if (!isBonusFight() && this.fightStartedAt != null) this.foughtOn = this.fightStartedAt.toLocalDate();
         this.fightJson = null;
         this.fightStartedAt = null;
         this.fightKind = null;

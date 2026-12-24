@@ -1203,4 +1203,191 @@ class InvasionServiceTest {
                 .andExpect(jsonPath("$.cornered").value(false))
                 .andExpect(jsonPath("$.stolen").doesNotExist());
     }
+
+    private void refuseMastery(User u, String skill, Integer level, String code) {
+        int before = ink(u);
+        assertThatThrownBy(() -> service.master(u, skill, level)).isInstanceOf(CodedException.class).hasFieldOrPropertyWithValue("code", code);
+        assertThat(ink(u)).isEqualTo(before);
+    }
+
+    private User daily(String tag) {
+        service.useInterval(0);
+        User u = starter(tag, EvolutionStage.BABY, "rabbit");
+        service.home(u);
+        setInk(u, 10_000);
+        return u;
+    }
+
+    private Home early(User u, boolean won) {
+        service.fight(u, false, true, true);
+        clock.plusSeconds(60);
+        return service.night(u, won, RUN, true);
+    }
+
+    @Test
+    @DisplayName("단련: 저녁 침공을 치르면 열리고 한 단계씩 400 · 1000 · 2000 을 낸다. 이미 산 단계는 차감 없이 지금 상태만, 건너뛰면 BAD_LEVEL, 끝이면 MASTERY_MAX")
+    void mastery() {
+        User u = daily("ms");
+        assertThat(service.home(u)).extracting(Home::masteryLock, Home::masteryCosts).containsExactly("FIGHT", List.of(400, 1000, 2000));
+        assertThat(service.home(u).mastery()).hasSize(6).allSatisfy((skill, level) -> assertThat(level).isZero());
+        clock.setKst("2026-12-04T20:00:00");
+        assertThat(cornerBout(u, true).masteryLock()).isNull();
+        setInk(u, 3500);
+
+        refuseMastery(u, "slash", 1, "BAD_SKILL");
+        refuseMastery(u, null, 1, "BAD_SKILL");
+        refuseMastery(u, "burn", null, "BAD_LEVEL");
+        refuseMastery(u, "burn", 0, "BAD_LEVEL");
+        refuseMastery(u, "burn", 2, "BAD_LEVEL");
+        assertThat(service.master(u, "burn", 1)).satisfies(m -> {
+            assertThat(m.mastery()).containsEntry("burn", 1).containsEntry("heavy", 0);
+            assertThat(m.masteryLock()).isNull();
+            assertThat(m.ink()).isEqualTo(3100);
+        });
+        assertThat(service.master(u, "burn", 1).ink()).isEqualTo(3100);
+        assertThat(service.master(u, "heavy", 1).ink()).isEqualTo(2700);
+        assertThat(service.master(u, "burn", 2).ink()).isEqualTo(1700);
+        refuseMastery(u, "burn", 3, "NOT_ENOUGH_INK");
+        setInk(u, 2000);
+        assertThat(service.master(u, "burn", 3)).satisfies(m -> {
+            assertThat(m.mastery()).containsEntry("burn", 3);
+            assertThat(m.ink()).isZero();
+        });
+        refuseMastery(u, "burn", 4, "MASTERY_MAX");
+        assertThat(service.home(u).mastery()).containsEntry("burn", 3).containsEntry("heavy", 1).containsEntry("multi", 0);
+    }
+
+    @Test
+    @DisplayName("단련: 낮에 먼저 맞서면 저녁 침공까지 치른 뒤에, 7시 30분 뒤에 먼저 맞서면 바로 열린다. 날이 바뀌면 다시 잠기고 산 단계는 그대로 돌려준다")
+    void masteryAfterTheLastInvasion() {
+        User noon = daily("msnoon");
+        assertThat(early(noon, true).masteryLock()).isEqualTo("FIGHT");
+        assertThat(service.reward(noon, RUN).masteryLock()).isEqualTo("FIGHT");
+        refuseMastery(noon, "heavy", 1, "MASTERY_LOCKED_FIGHT");
+        clock.setKst("2026-12-04T20:00:00");
+        service.fight(noon, false, true);
+        refuseMastery(noon, "heavy", 1, "MASTERY_LOCKED_FIGHT");
+        clock.plusSeconds(60);
+        assertThat(service.night(noon, false, RUN, true)).extracting(Home::cornered, Home::masteryLock).containsExactly(true, null);
+        assertThat(service.master(noon, "heavy", 1).mastery()).containsEntry("heavy", 1);
+
+        clock.setKst("2026-12-05T09:00:00");
+        assertThat(service.home(noon).masteryLock()).isEqualTo("FIGHT");
+        refuseMastery(noon, "heavy", 2, "MASTERY_LOCKED_FIGHT");
+        assertThat(service.master(noon, "heavy", 1).masteryLock()).isEqualTo("FIGHT");
+
+        clock.setKst("2026-12-04T19:31:00");
+        User late = daily("mslate");
+        clock.setKst("2026-12-05T19:31:00");
+        assertThat(early(late, true).masteryLock()).isNull();
+        assertThat(service.reward(late, RUN).masteryLock()).isNull();
+        service.fight(late, false, true, true);
+        refuseMastery(late, "heavy", 1, "MASTERY_LOCKED_FIGHT");
+    }
+
+    @Test
+    @DisplayName("단련: 덤 침공은 치른 것으로 치지 않고, 어제 두고 나간 싸움이 오늘 결판나도 오늘 치른 것이 아니다")
+    void masteryIgnoresBonusAndYesterday() {
+        User bonus = daily("msbonus");
+        clock.setKst("2026-12-04T20:00:00");
+        service.rush(bonus, true);
+        service.fight(bonus, true, true);
+        clock.plusSeconds(60);
+        assertThat(service.night(bonus, true, RUN, true).masteryLock()).isEqualTo("FIGHT");
+        assertThat(states.findByUserId(bonus.getId()).orElseThrow().getFoughtOn()).isNull();
+
+        clock.setKst("2026-12-04T10:00:00");
+        User left = daily("msleft");
+        clock.setKst("2026-12-04T23:50:00");
+        service.fight(left, false, true);
+        clock.setKst("2026-12-05T21:00:00");
+        assertThat(service.home(left).masteryLock()).isEqualTo("FIGHT");
+        assertThat(states.findByUserId(left.getId()).orElseThrow().getFoughtOn()).isEqualTo("2026-12-04");
+    }
+
+    @Test
+    @DisplayName("단련: 진화 잉크를 안 낸 끄적이는 진화가 먼저다. 값이 없는 스타팅은 잠기지 않는다")
+    void masteryAfterEvolution() {
+        service.useInterval(0);
+        for (boolean own : List.of(true, false)) {
+            User u = userService.createUser("toss_inv_msevo_" + own + System.nanoTime(), "진화");
+            Tamagotchi pet = Tamagotchi.builder().user(u).name("끄적이").evolutionStage(EvolutionStage.BABY).starterId(own ? null : "rabbit").ownDoodleId(own ? "msdoodle" : null)
+                    .eggSince(LocalDateTime.now()).hunger(50).strength(50).build();
+            org.springframework.test.util.ReflectionTestUtils.setField(pet, "level", pet.evolutionLevel());
+            pets.save(pet);
+            clock.setKst("2026-12-04T10:00:00");
+            service.home(u);
+            clock.setKst("2026-12-04T20:00:00");
+            assertThat(cornerBout(u, true).masteryLock()).isEqualTo(own ? "EVOLVE" : null);
+            setInk(u, 1000);
+            if (own) refuseMastery(u, "bind", 1, "MASTERY_LOCKED_EVOLVE");
+            else assertThat(service.master(u, "bind", 1).ink()).isEqualTo(600);
+        }
+    }
+
+    @Test
+    @DisplayName("단련: 잡혀가서 끄적이가 바뀌어도 단계는 남는다")
+    void masteryStaysWithTheUser() {
+        User u = daily("msstay");
+        clock.setKst("2026-12-04T20:00:00");
+        cornerBout(u, false);
+        service.master(u, "drain", 1);
+        clock.setKst("2026-12-05T20:00:00");
+        assertThat(cornerBout(u, false).phase()).isEqualTo("captured");
+        service.restart(u, "tiger");
+        tamagotchiService.forceEvolve(u);
+        assertThat(service.home(u)).satisfies(h -> {
+            assertThat(h.starter()).isEqualTo("tiger");
+            assertThat(h.mastery()).containsEntry("drain", 1);
+        });
+    }
+
+    @Test
+    @DisplayName("단련: 같은 요청이 겹쳐도 한 번만 빠진다")
+    void masteryOnce() throws Exception {
+        User u = daily("msonce");
+        clock.setKst("2026-12-04T20:00:00");
+        cornerBout(u, true);
+        setInk(u, 5000);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        try {
+            List<java.util.concurrent.Future<Integer>> all = new java.util.ArrayList<>();
+            for (int i = 0; i < 6; i++) all.add(pool.submit(() -> {
+                go.await();
+                return service.master(u, "weaken", 1).ink();
+            }));
+            go.countDown();
+            for (var f : all) assertThat(f.get()).isEqualTo(4600);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(ink(u)).isEqualTo(4600);
+    }
+
+    @Test
+    @DisplayName("단련 API: 침공 응답에 단계 · 값 · 잠김이 실리고, 로그인한 본인만 산다")
+    void masteryApi() throws Exception {
+        User u = daily("msapi");
+        clock.setKst("2026-12-04T20:00:00");
+        cornerBout(u, true);
+        setInk(u, 500);
+        String id = u.getTossUserId(), bearer = "Bearer " + tokens.issue(id);
+        String body = "{\"tossUserId\":\"" + id + "\",\"skill\":\"multi\",\"level\":1}";
+        mvc.perform(get("/api/invasion/" + id).header("Authorization", bearer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mastery.multi").value(0))
+                .andExpect(jsonPath("$.masteryCosts[2]").value(2000))
+                .andExpect(jsonPath("$.masteryLock").value(org.hamcrest.Matchers.nullValue()));
+        mvc.perform(post("/api/invasion/mastery").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/invasion/mastery").header("Authorization", "Bearer " + tokens.issue("someone")).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/invasion/mastery").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mastery.multi").value(1))
+                .andExpect(jsonPath("$.mastery.heavy").value(0))
+                .andExpect(jsonPath("$.masteryLock").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.ink").value(100));
+        mvc.perform(post("/api/invasion/mastery").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(body.replace(":1}", ":2}")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NOT_ENOUGH_INK"));
+    }
 }
