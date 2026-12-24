@@ -108,7 +108,7 @@ public class TamagotchiService {
         LocalDateTime now = LocalDateTime.now(clock);
         tamagotchi.markLegacyEggIfMissing(now);
         boolean waitedFree = tamagotchi.hatchFreeByWait(now);
-        if (paysRedInk && !tamagotchi.hatchFree(now)) {
+        if (paysRedInk && !com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user) && !tamagotchi.hatchFree(now)) {
             pointService.useRedInk(user, Tamagotchi.HATCH_RED_INK, "hatch-" + tamagotchi.getPublicId());
         }
         tamagotchi.hatch();

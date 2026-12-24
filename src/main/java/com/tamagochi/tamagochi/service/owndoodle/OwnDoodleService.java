@@ -89,6 +89,7 @@ public class OwnDoodleService {
     }
 
     private int priceFor(User user) {
+        if (com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user)) return 0;
         return doodles.countByUserId(user.getId()) == 0 ? 0 : price;
     }
 
@@ -312,6 +313,10 @@ public class OwnDoodleService {
     }
 
     private OwnDoodleViews.Item create(User user, PetImage sketch, String sketchBase64, String requestId, String faction, String kind, int cost, String why, boolean photo) {
+        if (com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user)
+                && doodles.countByUserId(user.getId()) >= com.tamagochi.tamagochi.domain.auth.StoreUsers.DOODLE_CAP) {
+            throw new CodedException("OWN_DOODLE_LIMIT", "끄적이는 " + com.tamagochi.tamagochi.domain.auth.StoreUsers.DOODLE_CAP + "마리까지 만들 수 있어요.");
+        }
         OwnDoodle d = OwnDoodle.bought(user.getId(), requestId, faction, kind, cost, LocalDateTime.now(clock));
         if (photo) d.keepPhoto(sketchBase64);
         else d.keepSketch(store.enabled() ? store.put(d.getPublicId(), "sketch", sketch) : null, sketchBase64);

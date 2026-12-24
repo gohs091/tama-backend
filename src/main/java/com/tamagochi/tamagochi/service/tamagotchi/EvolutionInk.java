@@ -28,8 +28,13 @@ public class EvolutionInk {
         return "evolve-ink-" + id + "-" + next.name();
     }
 
+    static int price(User user, Tamagotchi pet, EvolutionStage next) {
+        if (com.tamagochi.tamagochi.domain.auth.StoreUsers.is(user)) return 0;
+        return pet.evolveInk(next);
+    }
+
     public void pay(User user, Tamagotchi pet, EvolutionStage next) {
-        int price = pet.evolveInk(next);
+        int price = price(user, pet, next);
         if (price <= 0) return;
         if (pointService.getWallet(user).getBalance() < price) throw new CodedException("NOT_ENOUGH_INK", "진화하려면 잉크 " + price + "개가 필요해요.");
         pointService.usePoint(user, price, key(pet, next));
@@ -38,7 +43,7 @@ public class EvolutionInk {
 
     public void gate(User user, Tamagotchi pet) {
         pet.gateOverdueEvolution(next -> {
-            int price = pet.evolveInk(next);
+            int price = price(user, pet, next);
             if (price <= 0) return true;
             if (pointService.getWallet(user).getBalance() < price) {
                 log.info("진화 잉크 모자람 - 저절로 진화하지 않고 레벨을 멈춤: user={}, pet={}, -> {}, 잉크 {}", user.getId(), pet.getPublicId(), next, price);
