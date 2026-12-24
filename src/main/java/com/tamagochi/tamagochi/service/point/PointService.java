@@ -124,8 +124,12 @@ public class PointService {
         public String message() { return message; }
     }
 
+    public boolean watchedTooShort(Long watchMs) {
+        return adMinWatchMs > 0 && watchMs != null && watchMs < adMinWatchMs;
+    }
+
     AdBlock takeAdSlot(User user, Long watchMs) {
-        if (adMinWatchMs > 0 && watchMs != null && watchMs < adMinWatchMs) {
+        if (watchedTooShort(watchMs)) {
             return AdBlock.SHORT_WATCH;
         }
 

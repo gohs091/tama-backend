@@ -35,6 +35,11 @@ public class RoundChallengeController {
 
     @PostMapping("/finish")
     public ResponseEntity<?> finish(@RequestBody RoundChallengeRequest r) {
-        return ResponseEntity.ok(roundChallengeService.finish(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getRounds()));
+        return ResponseEntity.ok(roundChallengeService.finish(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getRounds(), Boolean.TRUE.equals(r.getClear())));
+    }
+
+    @PostMapping("/ad-bonus")
+    public ResponseEntity<?> adBonus(@RequestBody RoundChallengeRequest r) {
+        return ResponseEntity.ok(roundChallengeService.adBonus(userIdentity.resolve(r.getTossUserId()), r.getRunId(), r.getWatchMs()));
     }
 }
