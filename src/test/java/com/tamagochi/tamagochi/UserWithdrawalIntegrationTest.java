@@ -4,10 +4,12 @@ import com.tamagochi.tamagochi.domain.membership.PainterMembership;
 import com.tamagochi.tamagochi.domain.tamagotchi.EvolutionStage;
 import com.tamagochi.tamagochi.domain.tamagotchi.PetStatus;
 import com.tamagochi.tamagochi.domain.tamagotchi.Tamagotchi;
+import com.tamagochi.tamagochi.domain.usage.UsageEvent;
 import com.tamagochi.tamagochi.domain.user.User;
 import com.tamagochi.tamagochi.repository.membership.PainterMembershipRepository;
 import com.tamagochi.tamagochi.repository.point.PointWalletRepository;
 import com.tamagochi.tamagochi.repository.tamagotchi.TamagotchiRepository;
+import com.tamagochi.tamagochi.repository.usage.UsageEventRepository;
 import com.tamagochi.tamagochi.repository.user.NicknameHistoryRepository;
 import com.tamagochi.tamagochi.repository.user.UserRepository;
 import com.tamagochi.tamagochi.service.auth.AuthTokenService;
@@ -59,6 +61,7 @@ class UserWithdrawalIntegrationTest {
     @Autowired NicknameHistoryRepository nicknameHistoryRepository;
     @Autowired PointWalletRepository pointWalletRepository;
     @Autowired PainterMembershipRepository membershipRepository;
+    @Autowired UsageEventRepository usageEventRepository;
 
     private String userId;
     private String bearer;
@@ -146,6 +149,20 @@ class UserWithdrawalIntegrationTest {
 
         assertThat(userRepository.findByTossUserId(userId)).isPresent();
         assertThat(tamagotchiRepository.findById(petId).orElseThrow().getBabyImageKey()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("탈퇴하면 그 사람의 앱 사용 기록이 지워지고, 다른 사람의 기록은 남는다")
+    void withdrawDeletesUsageEvents() throws Exception {
+        String otherId = "toss_withdraw_usage_other_" + System.nanoTime();
+        User other = userService.createUser(otherId, otherId);
+        usageEventRepository.save(new UsageEvent(user.getId(), "app_open", null, 1L, 1L));
+        usageEventRepository.save(new UsageEvent(other.getId(), "app_open", null, 1L, 1L));
+
+        withdraw(userId).andExpect(status().isOk());
+
+        assertThat(usageEventRepository.findByUserIdOrderByIdAsc(user.getId())).isEmpty();
+        assertThat(usageEventRepository.findByUserIdOrderByIdAsc(other.getId())).hasSize(1);
     }
 
     @Test
